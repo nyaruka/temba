@@ -130,8 +130,12 @@
         }
       });
 
+      // the list keeps up with ticket changes even under the sheet, so it's current the moment the sheet closes -
+      // but while it's open, the sheet's own list refreshes the menu for those changes
       table.addEventListener("temba-refreshed", function() {
-        refreshMenu();
+        if (!sheet.open) {
+          refreshMenu();
+        }
       });
 
       if (picker) {
