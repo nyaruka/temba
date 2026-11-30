@@ -1,3 +1,6 @@
+## v26.3.240 (2026-11-30)
+ * Add log_uuids to MsgSegment and include them in a message's logs
+
 ## v26.3.239 (2026-11-30)
  * Remove the WhatsApp HTTP log types and the channel sync logs page
  * Stop logging Turn.io token refreshes
