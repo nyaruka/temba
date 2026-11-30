@@ -77,7 +77,8 @@
 
       function query(params) {
         var parts = [];
-        if (assignee) {
+        // only the All folder filters by assignee, the same rule as the sheet's
+        if (assignee && folder === "all") {
           parts.push("assignee=" + assignee);
         }
         return parts.concat(params || []).join("&");

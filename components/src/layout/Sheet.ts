@@ -5,6 +5,7 @@ import { RapidElement } from '../RapidElement';
 import { CustomEventType } from '../interfaces';
 import { Icon } from '../Icons';
 import { Modal } from './Modal';
+import { getStore } from '../store/Store';
 import {
   clearLightContent,
   getClasses,
@@ -264,9 +265,24 @@ export class Sheet extends RapidElement {
     }
   }
 
-  public close(): void {
+  /**
+   * Closes the sheet, first asking whether to throw away any unsaved changes
+   * in it, e.g. an edited note, unless forced.
+   */
+  public close(force = false): void {
     if (!this.open) {
       return;
+    }
+    if (!force) {
+      const store = getStore();
+      const unsaved = store?.getDirtyMessage();
+      if (unsaved) {
+        if (!window.confirm(unsaved)) {
+          return;
+        }
+        // what was unsaved goes with the sheet's content
+        store.cleanAll();
+      }
     }
     this.open = false;
     this.loadId++;

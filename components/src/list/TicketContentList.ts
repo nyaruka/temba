@@ -13,8 +13,10 @@ const EMPTY = '--';
 
 export type TicketOrder = 'newest' | 'oldest';
 
-// the sort which shows oldest open tickets first, the folder view's default being newest first
+// the sorts which show oldest open tickets first, and newest activity first,
+// which is the folder's default so it needn't ask for it
 const ORDER_OLDEST_SORT = 'last_activity_on';
+const ORDER_NEWEST_SORT = '-last_activity_on';
 
 // the least time between refreshes driven by tickets_changed, so however many
 // events a busy workspace publishes the list makes at most one fetch per window
@@ -147,12 +149,20 @@ export class TicketContentList extends ContentList<Contact> {
     return sort === ORDER_OLDEST_SORT ? 'oldest' : 'newest';
   }
 
+  /** The list is always in one order or the other, so its header just switches between them */
+  protected nextSort(): string {
+    return this.order === 'oldest' ? ORDER_NEWEST_SORT : ORDER_OLDEST_SORT;
+  }
+
   protected willUpdate(changes: PropertyValues): void {
     if (changes.has('order')) {
       // given an order, sort to show it, fetching again if we've already shown another
-      if (this.orderOf(this.sort) !== this.order) {
-        this.sort = this.order === 'oldest' ? ORDER_OLDEST_SORT : '';
-        if (this.hasUpdated) {
+      const sort =
+        this.order === 'oldest' ? ORDER_OLDEST_SORT : ORDER_NEWEST_SORT;
+      if (this.sort !== sort) {
+        const refetch = this.orderOf(this.sort) !== this.order;
+        this.sort = sort;
+        if (this.hasUpdated && refetch) {
           this.refreshKey = String(Date.now());
         }
       }

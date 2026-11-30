@@ -2417,15 +2417,18 @@ export class ContentList<T = any> extends RapidElement {
     this.writeUrlState();
   }
 
+  /** The sort a click on a sortable column's header moves to: ascending,
+   * then descending, then back to unsorted. */
+  protected nextSort(column: ContentListColumn): string {
+    if (this.sort === column.key) {
+      return '-' + column.key;
+    }
+    return this.sort === '-' + column.key ? '' : column.key;
+  }
+
   private handleSortClick(column: ContentListColumn): void {
     if (!column.sortable) return;
-    if (this.sort === column.key) {
-      this.sort = '-' + column.key;
-    } else if (this.sort === '-' + column.key) {
-      this.sort = '';
-    } else {
-      this.sort = column.key;
-    }
+    this.sort = this.nextSort(column);
     this.page = 1;
     // fetchPage first so currentUrl reflects the new sort before the
     // state bubbles — see commitSearch for the full reasoning.

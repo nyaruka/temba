@@ -320,6 +320,28 @@ describe('temba-ticket-content-list', () => {
     expect(await changed).to.equal('newest');
     expect(names()).to.deep.equal(['Bob', 'Ann']);
 
+    // it's always one order or the other, so the next click is oldest again
+    changed = new Promise<any>((resolve) =>
+      list.addEventListener(
+        CustomEventType.OrderChanged,
+        (e: CustomEvent) => resolve(e.detail.order),
+        { once: true }
+      )
+    );
+    done = fetched();
+    header().click();
+    await done;
+    await list.updateComplete;
+    expect(await changed).to.equal('oldest');
+    expect(names()).to.deep.equal(['Ann', 'Bob']);
+
+    // and back to newest
+    done = fetched();
+    header().click();
+    await done;
+    await list.updateComplete;
+    expect(list.order).to.equal('newest');
+
     // an order given, e.g. picked in the sheet, sorts to show it without firing
     let fired = false;
     list.addEventListener(CustomEventType.OrderChanged, () => (fired = true));

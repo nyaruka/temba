@@ -416,6 +416,10 @@ class TicketCRUDL(SmartCRUDL):
                     if str(ticket.uuid) == uuid:
                         return folder, ticket, True
 
+                # if it's in the folder but further down, e.g. on a later page of the list page, keep the folder
+                if ticket := folder.get_queryset(org, user, ordered=False).filter(uuid=uuid).first():
+                    return folder, ticket, False
+
                 # if not, see if we can access it in the All or Mine tickets folders and if so switch to that
                 mine_folder = TicketFolder.from_slug(org, user, MineFolder.slug)
                 all_folder = TicketFolder.from_slug(org, user, AllFolder.slug)

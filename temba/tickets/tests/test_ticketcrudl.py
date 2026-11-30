@@ -195,6 +195,30 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         ticket.save(update_fields=("status", "closed_on", "outcome"))
         self.assertContentMenu(deep_link, self.admin, [])
 
+    def test_list_ticket_past_first_page(self):
+        old = self.create_ticket(self.contact, topic=self.support)
+        new = self.create_ticket(self.create_contact("Bob", phone="+593979000111"), topic=self.support)
+        mine = self.create_ticket(self.create_contact("Ann", phone="+593979000222"), assignee=self.admin)
+
+        with patch("temba.tickets.views.TicketCRUDL.Folder.paginate_by", 1):
+            # a ticket further down its folder, e.g. on a later page of the list page, opens in that folder
+            response = self.assertListFetch(f"/ticket/unassigned/{old.uuid}/", [self.admin])
+            self.assertEqual("unassigned", response.context["folder"])
+            self.assertEqual(str(old.uuid), response.context["uuid"])
+
+            response = self.assertListFetch(f"/ticket/{self.support.uuid}/{old.uuid}/", [self.admin])
+            self.assertEqual(str(self.support.uuid), response.context["folder"])
+            self.assertEqual(str(old.uuid), response.context["uuid"])
+
+            response = self.assertListFetch(f"/ticket/unassigned/{new.uuid}/", [self.admin])
+            self.assertEqual("unassigned", response.context["folder"])
+            self.assertEqual(str(new.uuid), response.context["nextUUID"])
+
+            # one that isn't in the folder at all opens in the folder that has it
+            response = self.assertListFetch(f"/ticket/unassigned/{mine.uuid}/", [self.admin])
+            self.assertEqual("mine", response.context["folder"])
+            self.assertEqual(str(mine.uuid), response.context["uuid"])
+
     def test_list_closed_ticket_oldest_first(self):
         ticket = self.create_ticket(self.contact, closed_on=timezone.now())
 
