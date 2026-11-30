@@ -886,7 +886,8 @@ class MsgSegment(models.Model):
         # Django won't mix a database level cascade with the Python level PROTECTs on Msg's own foreign keys, but those
         # never delete a message so can't skip the database cascade. Cascading in the database means messages deleted
         # outside of Django, e.g. by the archiver, don't leave segments behind.
-        return [e for e in super().check(**kwargs) if e.id != "fields.E323"]
+        msg_field = cls._meta.get_field("msg")
+        return [e for e in super().check(**kwargs) if not (e.id == "fields.E323" and e.obj is msg_field)]
 
 
 class BroadcastMsgCount(BaseSquashableCount):

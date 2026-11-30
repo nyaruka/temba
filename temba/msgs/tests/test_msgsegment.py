@@ -5,6 +5,9 @@ from temba.tests import TembaTest
 
 
 class MsgSegmentTest(TembaTest):
+    def test_check(self):
+        self.assertEqual([], MsgSegment.check())
+
     def test_model(self):
         contact = self.create_contact("Ann", phone="+250788000001")
         msg = self.create_outgoing_msg(contact, "Hi")
