@@ -11,6 +11,7 @@ from django.utils import timezone
 from temba.channels.models import ChannelTally
 from temba.flows.models import FlowTally
 from temba.knowledge.models import ArticleTally
+from temba.users.models import User
 from temba.utils.crons import cron_task
 from temba.utils.models import delete_in_batches
 
@@ -98,6 +99,26 @@ def suspend_restricted_orgs():
                 num_suspended += 1
 
     return {"suspended": num_suspended}
+
+
+@cron_task()
+def delete_suspended_orgs():
+    """
+    Deletes suspended orgs whose time to be reactivated is up
+    """
+    now = timezone.now()
+    due = Org.objects.filter(deleted_on=None, status=Org.STATUS_SUSPENDED, deletes_on__lte=now)
+
+    num_deleted = 0
+    for org_id in due.values_list("id", flat=True):
+        # locked like when suspending, so that a reactivation can't happen between checking and deleting
+        with transaction.atomic():
+            org = Org.objects.select_for_update().get(id=org_id)
+            if not org.deleted_on and org.status == Org.STATUS_SUSPENDED and org.deletes_on and org.deletes_on <= now:
+                org.release(User.get_system_user())
+                num_deleted += 1
+
+    return {"deleted": num_deleted}
 
 
 @cron_task(lock_timeout=7 * 24 * 60 * 60)
