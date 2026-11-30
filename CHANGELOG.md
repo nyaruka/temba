@@ -1,3 +1,7 @@
+## v26.3.238 (2026-11-30)
+ * Add MsgSegment model for per-part external identifiers of outgoing messages
+ * Remove Org.is_active and released_on from the model, keeping their columns
+
 ## v26.3.237 (2026-11-30)
  * Claim Turn.io channels with an API token instead of login credentials
  * Use Org.deleted_on to tell whether a workspace is active
