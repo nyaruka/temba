@@ -1156,12 +1156,15 @@ class OrgCRUDL(SmartCRUDL):
                         return HttpResponseRedirect(f"{reverse('staff.org_list')}?filter=active")
 
                 else:
-                    # grab the most recent org membership
-                    membership = (
+                    # grab the most recent org membership, preferring orgs which don't require two-factor
+                    # authentication that the user doesn't have, as they'd only be sent away from one that does
+                    memberships = list(
                         OrgMembership.objects.filter(user=user, org__in=user_orgs)
+                        .select_related("org")
                         .order_by(F("last_seen_on").desc(nulls_last=True), "-id")
-                        .first()
                     )
+                    accessible = [m for m in memberships if not m.org.needs_mfa(user, request)]
+                    membership = (accessible or memberships or [None])[0]
 
                     if membership:
                         org = membership.org
@@ -1449,14 +1452,19 @@ class OrgCRUDL(SmartCRUDL):
                 widget=CheckboxWidget(),
             )
 
-            def __init__(self, user, *args, **kwargs):
+            def __init__(self, request, *args, **kwargs):
                 super().__init__(*args, **kwargs)
 
-                self.user = user
+                self.request = request
 
-                # say how many users this would keep out
-                missing = self.instance.get_users().filter(is_system=False, authenticator__isnull=True)
-                num_missing = sum(1 for u in missing if not u.is_sso_only)
+                # say how many users this would keep out, leaving out those whose email domain can only login with SSO
+                org = self.instance
+                missing = User.objects.filter(is_active=True, is_system=False, authenticator__isnull=True)
+                missing = missing.filter(Q(orgmembership__org=org) | Q(groups__admin_orgs=org))
+                for domain in settings.SSO_ONLY_DOMAINS:
+                    missing = missing.exclude(email__iendswith=f"@{domain}")
+
+                num_missing = missing.distinct().count()
                 if num_missing:
                     field = self.fields["require_mfa"]
                     field.help_text = "%s %s" % (
@@ -1473,9 +1481,10 @@ class OrgCRUDL(SmartCRUDL):
                 cleaned_data = super().clean()
 
                 # don't let users lock themselves out - as a form error because a checkbox only shows its own on hover
-                is_member = self.instance.get_user_role(self.user) is not None
+                user = self.request.user
+                is_member = self.instance.get_user_role(user) is not None
                 if cleaned_data.get("require_mfa") and is_member:
-                    if not (self.user.is_sso_only or self.user.is_mfa_enabled):
+                    if not (user.is_mfa_enabled or user.is_sso_session(self.request)):
                         raise forms.ValidationError(
                             _("Enable two-factor authentication on your own account before requiring it.")
                         )
@@ -1490,7 +1499,7 @@ class OrgCRUDL(SmartCRUDL):
 
         def get_form_kwargs(self):
             kwargs = super().get_form_kwargs()
-            kwargs["user"] = self.request.user
+            kwargs["request"] = self.request
             return kwargs
 
         def derive_exclude(self):
@@ -1503,7 +1512,12 @@ class OrgCRUDL(SmartCRUDL):
 
         def pre_save(self, obj):
             obj = super().pre_save(obj)
-            obj.config = obj.config | {Org.CONFIG_REQUIRE_MFA: self.form.cleaned_data["require_mfa"]}
+
+            # as a new dict so that it's seen as changed
+            config = {k: v for k, v in obj.config.items() if k != Org.CONFIG_REQUIRE_MFA}
+            if self.form.cleaned_data["require_mfa"]:
+                config[Org.CONFIG_REQUIRE_MFA] = True
+            obj.config = config
             return obj
 
     class Locations(FormaxSectionMixin, InferOrgMixin, OrgPermsMixin, ScopedUpdateMixin, SmartUpdateView):

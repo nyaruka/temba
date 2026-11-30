@@ -2840,10 +2840,6 @@ msgstr ""
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr ""
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr ""
-
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr ""
 
@@ -4067,6 +4063,13 @@ msgid "Logs"
 msgstr ""
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
+msgstr ""
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr ""
+
+msgid "Switch Workspace"
 msgstr ""
 
 msgid "Profile"
@@ -5839,9 +5842,6 @@ msgstr ""
 
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
-msgstr ""
-
-msgid "Switch Workspace"
 msgstr ""
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."

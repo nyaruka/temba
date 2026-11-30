@@ -248,28 +248,38 @@ class EndpointsTest(APITest):
     @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_HTTPS", "https"))
     def test_require_mfa(self):
         fields_url = reverse("api.v2.fields") + ".json"
+        explorer_url = reverse("api.v2.explorer")
 
         self.org.config[Org.CONFIG_REQUIRE_MFA] = True
         self.org.save(update_fields=("config",))
 
         # session access needs MFA, same as the UI
         self.login(self.editor, choose_org=self.org)
-        self.assertEqual(403, self.client.get(fields_url).status_code)
+        response = self.client.get(fields_url)
+        self.assertResponseError(response, None, "Authentication credentials were not provided.", status_code=403)
+        self.assertRedirect(self.client.get(explorer_url), reverse("mfa_index"))
 
-        # unless the user's email domain can only login with SSO
+        # but a token sent with that session still works
+        token = APIToken.create(self.org, self.admin)
+        self.assertEqual(200, self.client.get(fields_url, HTTP_AUTHORIZATION=f"Token {token.key}").status_code)
+
+        # users whose email domain can only login with SSO don't need it if that's how they logged in
         with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
+            self.assertEqual(403, self.client.get(fields_url).status_code)
+
+            self.login_with_sso(self.editor, choose_org=self.org)
             self.assertEqual(200, self.client.get(fields_url).status_code)
 
         Authenticator.objects.create(user=self.editor, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
         self.assertEqual(200, self.client.get(fields_url).status_code)
+        self.assertEqual(200, self.client.get(explorer_url).status_code)
 
-        # or it's staff servicing the workspace
+        # nor do staff servicing the workspace
         self.login(self.customer_support, choose_org=self.org)
         self.assertEqual(200, self.client.get(fields_url).status_code)
 
-        # tokens are unaffected
+        # or requests with only a token
         self.client.logout()
-        token = APIToken.create(self.org, self.admin)
         self.assertEqual(200, self.client.get(fields_url, HTTP_AUTHORIZATION=f"Token {token.key}").status_code)
 
     def test_root(self):

@@ -1109,13 +1109,13 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
         return self.config.get(Org.CONFIG_REQUIRE_MFA, False)
 
-    def needs_mfa(self, user: User) -> bool:
+    def needs_mfa(self, user: User, request) -> bool:
         """
-        Returns whether the given user has to enable two-factor authentication before they can access this org. Users
-        who can only login with SSO are left to their identity provider.
+        Returns whether the given user has to enable two-factor authentication before they can access this org with the
+        given request. Users who can only login with SSO, and did, are left to their identity provider.
         """
 
-        return self.require_mfa and not user.is_sso_only and not user.is_mfa_enabled
+        return self.require_mfa and not user.is_mfa_enabled and not user.is_sso_session(request)
 
     def has_group_admin(self, user: User) -> bool:
         """

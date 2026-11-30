@@ -2867,10 +2867,6 @@ msgstr "Esta consulta é complexa demais. Por favor simplifique-a e tente novame
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr "Esta área de trabalho atingiu seu limite de %(limit)s contatos."
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr "%(org)s exige autenticação de dois fatores. Ative-a na sua conta para continuar."
-
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr "Usar um template de mensagem pode gerar taxas adicionais do seu provedor de canal."
 
@@ -4097,6 +4093,13 @@ msgstr "Registros"
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
 msgstr "Você não é membro de nenhuma área de trabalho e precisa de um convite para continuar."
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige autenticação de dois fatores. Ative-a na sua conta para continuar."
+
+msgid "Switch Workspace"
+msgstr "Trocar de área de trabalho"
 
 msgid "Profile"
 msgstr "Perfil"
@@ -5883,9 +5886,6 @@ msgstr "Área de trabalho diferente"
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
 msgstr "A página que você está solicitando pertence a uma das suas outras áreas de trabalho, <b>%(org)s</b>. Para vê-la, você precisará trocar para essa área de trabalho."
-
-msgid "Switch Workspace"
-msgstr "Trocar de área de trabalho"
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."
 msgstr "Se você tem um arquivo de exportação com fluxos e campanhas, selecione-o abaixo para importá-lo para sua área de trabalho."

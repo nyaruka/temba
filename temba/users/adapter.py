@@ -10,7 +10,6 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.providers.base import AuthProcess
 from allauth.socialaccount.signals import social_account_added
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.core.exceptions import ValidationError
@@ -22,7 +21,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import Invitation
-from temba.users.models import User
+from temba.users.models import User, get_sso_only_message
 from temba.utils import audit
 from temba.utils.email.send import EmailSender
 
@@ -91,8 +90,7 @@ class TembaAccountAdapter(InviteAdapterMixin, DefaultAccountAdapter):
         """
         Returns the error for an email address whose domain requires SSO, or None.
         """
-        domain = email.rsplit("@", 1)[-1].lower() if email else ""
-        return {d.lower(): m for d, m in settings.SSO_ONLY_DOMAINS.items()}.get(domain)
+        return get_sso_only_message(email)
 
     def pre_login(self, request, user, *, email_verification, signal_kwargs, email, signup, redirect_url):
         # users whose email domain requires SSO can't login any other way
