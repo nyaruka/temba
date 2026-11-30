@@ -36,7 +36,7 @@ class OrgCRUDL(SmartCRUDL):
     class Read(StaffOnlyMixin, SpaMixin, ContextMenuMixin, SmartReadView):
         def build_context_menu(self, menu):
             obj = self.get_object()
-            if not obj.is_active:
+            if obj.deleted_on:
                 return
 
             menu.add_modax(
@@ -85,7 +85,7 @@ class OrgCRUDL(SmartCRUDL):
                     users_roles.append(dict(role_display=role.display_plural, users=role_users))
 
             context["users_roles"] = users_roles
-            context["children"] = Org.objects.filter(parent=org, is_active=True).order_by("-created_on", "name")
+            context["children"] = Org.objects.filter(parent=org, deleted_on=None).order_by("-created_on", "name")
             return context
 
     class Suspend(StaffOnlyMixin, ModalFormMixin, ScopedUpdateMixin, SmartUpdateView):
@@ -146,7 +146,7 @@ class OrgCRUDL(SmartCRUDL):
             return f"{owner.name} ({owner.email})"
 
         def derive_queryset(self, **kwargs):
-            qs = super().derive_queryset(**kwargs).filter(is_active=True)
+            qs = super().derive_queryset(**kwargs).filter(deleted_on=None)
             filter = self.get_filter()
             if filter:
                 _, _, filter_kwargs, ordering = filter
@@ -304,14 +304,14 @@ class OrgCRUDL(SmartCRUDL):
 
             def __init__(self, *args, **kwargs):
                 super().__init__(**kwargs)
-                self.fields["other_org"].queryset = Org.objects.filter(is_active=True)
+                self.fields["other_org"].queryset = Org.objects.filter(deleted_on=None)
 
         form_class = ServiceForm
         fields = ("other_org", "next")
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
-            context["other_org"] = Org.objects.filter(is_active=True, id=self.request.GET.get("other_org")).first()
+            context["other_org"] = Org.objects.filter(deleted_on=None, id=self.request.GET.get("other_org")).first()
             context["next"] = self.request.GET.get("next", "")
             return context
 

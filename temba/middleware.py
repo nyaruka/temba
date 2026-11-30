@@ -228,7 +228,7 @@ class OrgMiddleware:
                 org_id = request.headers.get(self.service_header_name, org_id)
 
             if org_id:
-                org = Org.objects.filter(is_active=True, id=org_id).select_related(*self.select_related).first()
+                org = Org.objects.filter(deleted_on=None, id=org_id).select_related(*self.select_related).first()
 
                 if org:
                     membership = org.get_membership(user, explicit_only=True)

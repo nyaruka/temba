@@ -167,7 +167,7 @@ class TembaTest(SmartminTest):
 
         # infer our org if we weren't handed one
         if not choose_org:
-            choose_org = user.orgs.filter(is_active=True).order_by("-created_on").first()
+            choose_org = user.orgs.filter(deleted_on=None).order_by("-created_on").first()
 
         if choose_org:
             session = self.client.session

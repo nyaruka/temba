@@ -8,6 +8,7 @@ from django.contrib.auth.models import Permission
 from django.core import mail
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.contacts.models import URN
@@ -963,7 +964,11 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # create an inactive org which should never appear as an option
         org3 = Org.objects.create(
-            name="Deactivated", timezone=tzone.utc, created_by=self.admin, modified_by=self.admin, is_active=False
+            name="Deactivated",
+            timezone=tzone.utc,
+            created_by=self.admin,
+            modified_by=self.admin,
+            deleted_on=timezone.now(),
         )
         org3.add_user(self.editor, OrgRole.EDITOR)
 

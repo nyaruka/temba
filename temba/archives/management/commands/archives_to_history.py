@@ -25,7 +25,7 @@ class Command(BaseCommand):
         parser.add_argument("--until", type=date.fromisoformat)
 
     def handle(self, step: str, org_id: int, suspended: bool, since: date, until: date, *args, **kwargs):
-        orgs = Org.objects.filter(is_active=True).exclude(archives=None).only("id", "name").order_by("id")
+        orgs = Org.objects.filter(deleted_on=None).exclude(archives=None).only("id", "name").order_by("id")
         if org_id:
             orgs = orgs.filter(id=org_id)
         if not suspended:

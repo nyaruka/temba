@@ -41,6 +41,7 @@ from temba.utils.dates import datetime_to_str
 from temba.utils.email import EmailSender
 from temba.utils.models import (
     CreatedByMixin,
+    DeletedOnMixin,
     LegacyIDMixin,
     ModifiedByMixin,
     SoftDeleteMixin,
@@ -202,7 +203,7 @@ class OrgRole(Enum):
         return self.has_perm(permission) or permission in self.api_permissions
 
 
-class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin, DeletedOnMixin):
     """
     An Org can have several users and is the main component that holds all Flows, Messages, Contacts, etc.
 
@@ -382,7 +383,6 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     is_internal = models.BooleanField(default=False)
 
     released_on = models.DateTimeField(null=True)
-    deleted_on = models.DateTimeField(null=True)
     purged_on = models.DateTimeField(null=True)
 
     def __init__(self, *args, **kwargs):
@@ -621,7 +621,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
             child_changes = changes | dict(status_reason=Org.RESTRICTED_PARENT if self.status_cascades else None)
             inheriting = Q(status=Org.STATUS_ACTIVE) | Q(status_reason=Org.RESTRICTED_PARENT)
             unchanged = Q(status=status, status_reason=child_changes["status_reason"])
-            children = self.children.filter(inheriting, is_active=True).exclude(unchanged)
+            children = self.children.filter(inheriting, deleted_on=None).exclude(unchanged)
 
             # locked so that a child flagged or restricted by staff meanwhile isn't overwritten
             with transaction.atomic(savepoint=False):
@@ -1261,7 +1261,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         Releases this org, marking it as inactive. Actual deletion of org data won't happen until after 7 days.
         """
 
-        if not self.is_active:  # already released, nothing to do here
+        if self.deleted_on:  # already released, nothing to do here
             return
 
         # release any child orgs
@@ -1300,8 +1300,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
         from temba.msgs.models import Msg
 
-        assert not self.is_active and self.released_on, "can't delete org which hasn't been released"
-        assert self.released_on < timezone.now() - timedelta(days=7), "can't delete org which was released recently"
+        assert self.deleted_on, "can't delete org which hasn't been released"
+        assert self.deleted_on < timezone.now() - timedelta(days=7), "can't delete org which was released recently"
         assert not self.purged_on, "can't delete org twice"
 
         user = self.modified_by
