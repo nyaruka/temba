@@ -1,8 +1,10 @@
+from allauth.mfa.models import Authenticator
+
 from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 
-from temba.orgs.models import OrgRole
+from temba.orgs.models import Org, OrgRole
 from temba.tests import TembaTest, override_brand
 
 
@@ -79,6 +81,58 @@ class MiddlewareTest(TembaTest):
         # non-staff can't specify a different org from their own
         response = self.client.get(index_url, headers={"X-Temba-Service-Org": str(self.org2.id)})
         self.assertNotEqual(str(self.org2.uuid), response["X-Temba-Workspace"])
+
+    def test_require_mfa(self):
+        create_url = reverse("tickets.topic_create")
+        start_url = reverse("orgs.org_start")
+        mfa_url = reverse("mfa_index")
+        switch_url = reverse("orgs.org_switch")
+
+        self.org.config[Org.CONFIG_REQUIRE_MFA] = True
+        self.org.save(update_fields=("config",))
+        self.org2.add_user(self.editor, OrgRole.EDITOR)
+
+        # users without MFA are sent to set it up, by views which do their own permission checking too
+        self.login(self.editor, choose_org=self.org)
+        self.assertRedirect(self.client.get(create_url), mfa_url)
+        self.assertRedirect(self.client.post(create_url, {"name": "Sales"}), mfa_url)
+        self.assertRedirect(self.client.get(start_url), mfa_url)
+
+        # and are only told why once however many requests were redirected
+        response = self.client.get(mfa_url)
+        self.assertEqual(
+            ["Nyaruka requires two-factor authentication. Enable it on your account to continue."],
+            [str(m) for m in response.context["messages"]],
+        )
+
+        # the pages for their account and for changing workspace still work
+        self.assertEqual(200, self.client.get(reverse("orgs.user_edit")).status_code)
+        self.assertRedirect(self.client.get(reverse("orgs.org_choose")), reverse("orgs.org_start"))
+        self.assertEqual(200, self.client.get(reverse("public.public_index")).status_code)
+        self.assertEqual(200, self.client.get(switch_url).status_code)
+
+        # so they can switch to a workspace that doesn't require it
+        self.client.post(switch_url, {"other_org": self.org2.id})
+        self.assertEqual(200, self.client.get(create_url).status_code)
+
+        # users whose email domain can only login with SSO are left to their identity provider
+        self.login(self.editor, choose_org=self.org)
+        with override_settings(SSO_ONLY_DOMAINS={"TextIt.com": "Use SSO"}):
+            self.assertEqual(200, self.client.get(create_url).status_code)
+
+        # as are users with MFA
+        Authenticator.objects.create(user=self.editor, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
+        self.assertEqual(200, self.client.get(create_url).status_code)
+
+        # members of an org's admin groups need it too
+        group_admin = self.create_user("gad@textit.com")
+        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin])
+        self.login(group_admin, choose_org=self.org)
+        self.assertRedirect(self.client.get(create_url), mfa_url)
+
+        # but not staff servicing the org
+        self.login(self.customer_support, choose_org=self.org)
+        self.assertEqual(200, self.client.get(create_url).status_code)
 
     def test_redirect(self):
         self.assertNotRedirect(self.client.get(reverse("public.public_index")), None)

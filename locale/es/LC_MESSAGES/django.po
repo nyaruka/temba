@@ -2899,6 +2899,10 @@ msgstr "Esta consulta es demasiado compleja. Simplifíquela y vuelva a intentarl
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr "Este workspace ha alcanzado su límite de %(limit)s contactos."
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s requiere autenticación de dos factores. Actívela en su cuenta para continuar."
+
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr "El uso de una plantilla de mensaje puede generar cargos adicionales de su proveedor de canal."
 
@@ -3220,10 +3224,6 @@ msgstr "La prueba de la configuración SMTP falló con el error: %s"
 msgid "SMTP settings test failed."
 msgstr "La prueba de la configuración SMTP falló."
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr "%(org)s requiere autenticación de dos factores. Actívela en su cuenta para continuar."
-
 msgid "Must specify a label"
 msgstr "Debe especificar una etiqueta"
 
@@ -3379,6 +3379,13 @@ msgstr "Requerir autenticación de dos factores"
 
 msgid "Stops users accessing this workspace until they enable it on their account."
 msgstr "Impide que los usuarios accedan a este workspace hasta que la activen en su cuenta."
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] "%(count)d usuario aún no la ha activado."
+msgstr[1] "%(count)d usuarios aún no la han activado."
+msgstr[2] "%(count)d usuarios aún no la han activado."
 
 msgid "Enable two-factor authentication on your own account before requiring it."
 msgstr "Active la autenticación de dos factores en su propia cuenta antes de requerirla."

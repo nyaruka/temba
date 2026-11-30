@@ -1,9 +1,6 @@
-from allauth.mfa.models import Authenticator
-
-from django.test.utils import override_settings
 from django.urls import reverse
 
-from temba.orgs.models import Org, OrgRole
+from temba.orgs.models import OrgRole
 from temba.tests import TembaTest
 
 
@@ -54,44 +51,6 @@ class OrgPermsMixinTest(TembaTest):
         self.assertEqual(200, self.client.get(create_url).status_code)
         self.assertRedirect(self.client.post(create_url, {"name": "Marketing"}), "hide")
         self.assertTrue(self.org2.topics.filter(name="Marketing").exists())
-
-    def test_require_mfa(self):
-        create_url = reverse("tickets.topic_create")
-        mfa_url = reverse("mfa_index")
-        switch_url = reverse("orgs.org_switch")
-
-        self.org.config[Org.CONFIG_REQUIRE_MFA] = True
-        self.org.save(update_fields=("config",))
-        self.org2.add_user(self.editor, OrgRole.EDITOR)
-
-        # users without MFA are sent to set it up
-        self.login(self.editor, choose_org=self.org)
-        self.assertRedirect(self.client.get(create_url), mfa_url)
-        self.assertRedirect(self.client.post(create_url, {"name": "Sales"}), mfa_url)
-
-        # but can still switch to a workspace that doesn't require it
-        self.assertEqual(200, self.client.get(switch_url).status_code)
-        self.client.post(switch_url, {"other_org": self.org2.id})
-        self.assertEqual(200, self.client.get(create_url).status_code)
-
-        # users whose email domain can only login with SSO are left to their identity provider
-        self.login(self.editor, choose_org=self.org)
-        with override_settings(SSO_ONLY_DOMAINS={"TextIt.com": "Use SSO"}):
-            self.assertEqual(200, self.client.get(create_url).status_code)
-
-        # as are users with MFA
-        Authenticator.objects.create(user=self.editor, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
-        self.assertEqual(200, self.client.get(create_url).status_code)
-
-        # members of an org's admin groups need it too
-        group_admin = self.create_user("gad@textit.com")
-        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin])
-        self.login(group_admin, choose_org=self.org)
-        self.assertRedirect(self.client.get(create_url), mfa_url)
-
-        # but not staff servicing the org
-        self.login(self.customer_support, choose_org=self.org)
-        self.assertEqual(200, self.client.get(create_url).status_code)
 
     def test_obj_perms_mixin(self):
         contact1 = self.create_contact("Bob", phone="+18001234567", org=self.org)

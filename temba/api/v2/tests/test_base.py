@@ -282,8 +282,7 @@ class EndpointsTest(APITest):
 
         # session access needs MFA, same as the UI
         self.login(self.editor, choose_org=self.org)
-        response = self.client.get(fields_url)
-        self.assertResponseError(response, None, "Workspace requires two-factor authentication", status_code=403)
+        self.assertEqual(403, self.client.get(fields_url).status_code)
 
         # unless the user's email domain can only login with SSO
         with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
