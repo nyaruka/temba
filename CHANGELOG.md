@@ -1,3 +1,6 @@
+## v26.3.242 (2026-11-30)
+ * Log each workspace when it's released
+
 ## v26.3.241 (2026-11-30)
  * Add Org.deletes_on for scheduling deletion of suspended workspaces
  * Add deleted_on to globals, labels, topics, LLMs, fields, campaigns and resthooks, written alongside is_active and backfilled
