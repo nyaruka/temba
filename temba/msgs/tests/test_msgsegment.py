@@ -1,5 +1,6 @@
 from django.db import connection
 
+from temba.channels.models import ChannelLog
 from temba.msgs.models import Msg, MsgSegment
 from temba.tests import TembaTest
 
@@ -19,6 +20,49 @@ class MsgSegmentTest(TembaTest):
         self.assertEqual(msg, seg1.msg)
         self.assertEqual(Msg.STATUS_WIRED, seg1.status)
         self.assertEqual({"ext1", "ext2"}, {s.external_identifier for s in msg.segments.all()})
+
+    def test_msg_logs(self):
+        contact = self.create_contact("Ann", phone="+250788000001")
+        send_log = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_SEND)
+        status_log1 = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_STATUS)
+        status_log2 = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_STATUS)
+        status_log3 = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_STATUS)
+        other_log = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_STATUS)
+
+        msg = self.create_outgoing_msg(contact, "Hi", logs=[send_log])
+        other_msg = self.create_outgoing_msg(contact, "Bye")
+
+        # a message with no segments only has its own logs
+        self.assertEqual([send_log.uuid], [l.uuid for l in msg.get_logs()])
+
+        MsgSegment.objects.create(
+            channel=self.channel,
+            external_identifier="ext1",
+            msg=msg,
+            status=Msg.STATUS_DELIVERED,
+            log_uuids=[status_log1.uuid, status_log2.uuid],
+        )
+        MsgSegment.objects.create(
+            channel=self.channel,
+            external_identifier="ext2",
+            msg=msg,
+            status=Msg.STATUS_DELIVERED,
+            log_uuids=[status_log3.uuid, status_log1.uuid],  # duplicates are only fetched once
+        )
+        MsgSegment.objects.create(
+            channel=self.channel, external_identifier="ext3", msg=msg, status=Msg.STATUS_WIRED, log_uuids=None
+        )
+        MsgSegment.objects.create(
+            channel=self.channel,
+            external_identifier="ext4",
+            msg=other_msg,
+            status=Msg.STATUS_DELIVERED,
+            log_uuids=[other_log.uuid],
+        )
+
+        self.assertEqual(
+            [send_log.uuid, status_log1.uuid, status_log2.uuid, status_log3.uuid], [l.uuid for l in msg.get_logs()]
+        )
 
     def test_deleted_with_msg(self):
         contact = self.create_contact("Ann", phone="+250788000001")
