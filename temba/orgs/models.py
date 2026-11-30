@@ -203,7 +203,7 @@ class OrgRole(Enum):
         return self.has_perm(permission) or permission in self.api_permissions
 
 
-class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin, DeletedOnMixin):
+class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     An Org can have several users and is the main component that holds all Flows, Messages, Contacts, etc.
 
@@ -382,7 +382,6 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin, Delet
     suspends_on = models.DateTimeField(null=True)  # when a restricted org will be suspended
     is_internal = models.BooleanField(default=False)
 
-    released_on = models.DateTimeField(null=True)
     purged_on = models.DateTimeField(null=True)
 
     def __init__(self, *args, **kwargs):
@@ -1271,11 +1270,9 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin, Delet
         audit.record("workspace.released", org=self, actor=user)
 
         # deactivate ourselves
-        self.is_active = False
         self.modified_by = user
-        self.released_on = timezone.now()
-        self.deleted_on = self.released_on
-        self.save(update_fields=("is_active", "released_on", "deleted_on", "modified_by", "modified_on"))
+        self.deleted_on = timezone.now()
+        self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
 
         # and immediately release our channels to halt messaging
         for channel in self.channels.filter(is_active=True):
