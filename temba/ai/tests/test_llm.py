@@ -26,6 +26,7 @@ class LLMTest(TembaTest):
         openai.release(self.admin)
 
         self.assertFalse(openai.is_active)
+        self.assertIsNotNone(openai.deleted_on)
         self.assertEqual(1, LLM.objects.filter(is_active=True).count())
         self.assertEqual(1, LLM.objects.filter(is_active=False).count())
         self.assertEqual(2, LLM.objects.count())

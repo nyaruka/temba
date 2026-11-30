@@ -1043,6 +1043,7 @@ class Label(OrgAsset, DependencyMixin):
     org_limit_key = Org.LIMIT_LABELS
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="msgs_labels")
+    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(cls, org, user, name: str):
@@ -1114,8 +1115,9 @@ class Label(OrgAsset, DependencyMixin):
 
         self.name = self._deleted_name()
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
     def __str__(self):  # pragma: needs cover
         return self.name

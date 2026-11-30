@@ -80,6 +80,7 @@ class Topic(OrgAsset, DependencyMixin):
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="topics")
     is_default = models.BooleanField(default=False)
+    deleted_on = models.DateTimeField(null=True)
 
     org_limit_key = Org.LIMIT_TOPICS
 
@@ -150,9 +151,10 @@ class Topic(OrgAsset, DependencyMixin):
         ).delete()
 
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
     def as_engine_ref(self) -> dict:
         return {"uuid": str(self.uuid), "name": self.name}

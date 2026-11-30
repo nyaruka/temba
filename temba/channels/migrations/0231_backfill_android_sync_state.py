@@ -27,7 +27,7 @@ UPDATE channels_channel c
  WHERE c.id = e.channel_id AND NOT c.sync_state ? 'android'"""
 
 
-def backfill_android_sync_state(apps, schema_editor):
+def backfill_android_sync_state(apps, schema_editor):  # pragma: no cover
     Channel = apps.get_model("channels", "Channel")
 
     channel_ids = list(

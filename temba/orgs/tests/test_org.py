@@ -793,6 +793,7 @@ class OrgTest(TembaTest):
 
         mother_reg.refresh_from_db()
         self.assertFalse(mother_reg.is_active)
+        self.assertIsNotNone(mother_reg.deleted_on)
 
         subscriber.refresh_from_db()
         self.assertFalse(subscriber.is_active)

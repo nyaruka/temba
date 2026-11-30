@@ -480,6 +480,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertDeleteSubmit(delete_gender_url, self.admin, object_deactivated=self.gender, success_status=200)
         self.gender.refresh_from_db()
         self.assertFalse(self.gender.is_active)
+        self.assertIsNotNone(self.gender.deleted_on)
 
         # a field with only soft dependents can also be deleted but we give warnings
         response = self.assertDeleteFetch(delete_joined_url, [self.admin])

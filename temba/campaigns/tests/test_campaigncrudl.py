@@ -272,7 +272,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=True).count(), 0)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=True).count(), 0)
 
-        self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=False).count(), 1)
+        self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=False).exclude(deleted_on=None).count(), 1)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=False).count(), 3)
 
     def test_list(self):
