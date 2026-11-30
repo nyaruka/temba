@@ -3220,6 +3220,10 @@ msgstr "Le test des paramètres SMTP a échoué avec l'erreur : %s"
 msgid "SMTP settings test failed."
 msgstr "Le test des paramètres SMTP a échoué."
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige l'authentification à deux facteurs. Activez-la sur votre compte pour continuer."
+
 msgid "Must specify a label"
 msgstr "Vous devez spécifier une étiquette"
 
@@ -3369,6 +3373,15 @@ msgstr "par ex. nouvelle-inscription"
 
 msgid "This event name has already been used."
 msgstr "Ce nom d'événement a déjà été utilisé."
+
+msgid "Require two-factor authentication"
+msgstr "Exiger l'authentification à deux facteurs"
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr "Empêche les utilisateurs d'accéder à cet espace de travail tant qu'ils ne l'ont pas activée sur leur compte."
+
+msgid "Enable two-factor authentication on your own account before requiring it."
+msgstr "Activez l'authentification à deux facteurs sur votre propre compte avant de l'exiger."
 
 msgid "State and district names will be searched against this country."
 msgstr "Les noms d'états et de districts seront recherchés dans ce pays."
@@ -5790,6 +5803,9 @@ msgstr "Votre espace de travail est <b>%(org)s</b>"
 #, python-format
 msgid "which is in the <b>%(timezone)s</b> timezone."
 msgstr "qui se situe dans le fuseau horaire <b>%(timezone)s</b> ."
+
+msgid "Users need two-factor authentication to access it."
+msgstr "Les utilisateurs ont besoin de l'authentification à deux facteurs pour y accéder."
 
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."
 msgstr "Sélectionnez tous les éléments ci-dessous que vous souhaitez inclure dans votre exportation. Nous les avons regroupés en fonction des flux et des campagnes qui fonctionnent les uns avec les autres. Tous les déclencheurs associés seront automatiquement inclus dans l'exportation."

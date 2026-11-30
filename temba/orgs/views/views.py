@@ -1070,6 +1070,7 @@ class OrgCRUDL(SmartCRUDL):
         form_class = SwitchForm
         fields = ("other_org", "next")
         title = _("Switch Workspaces")
+        mfa_exempt = True  # so that users can leave for a workspace that doesn't require it
 
         def pre_process(self, request, *args, **kwargs):
             # make sure the other_org is valid
@@ -1439,6 +1440,29 @@ class OrgCRUDL(SmartCRUDL):
         class Form(forms.ModelForm):
             name = forms.CharField(max_length=128, label=_("Name"), widget=InputWidget())
             timezone = TimeZoneFormField(label=_("Timezone"), widget=SelectWidget(attrs={"searchable": True}))
+            require_mfa = forms.BooleanField(
+                required=False,
+                label=_("Require two-factor authentication"),
+                help_text=_("Stops users accessing this workspace until they enable it on their account."),
+                widget=CheckboxWidget(),
+            )
+
+            def __init__(self, user, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+
+                self.user = user
+
+            def clean(self):
+                cleaned_data = super().clean()
+
+                # don't let users lock themselves out - as a form error because a checkbox only shows its own on hover
+                is_member = self.instance.get_user_role(self.user) is not None
+                if cleaned_data.get("require_mfa") and is_member:
+                    if not (self.user.is_sso_only or self.user.is_mfa_enabled):
+                        raise forms.ValidationError(
+                            _("Enable two-factor authentication on your own account before requiring it.")
+                        )
+                return cleaned_data
 
             class Meta:
                 model = Org
@@ -1447,8 +1471,23 @@ class OrgCRUDL(SmartCRUDL):
 
         form_class = Form
 
+        def get_form_kwargs(self):
+            kwargs = super().get_form_kwargs()
+            kwargs["user"] = self.request.user
+            return kwargs
+
         def derive_exclude(self):
             return ["language"] if len(settings.LANGUAGES) == 1 else []
+
+        def derive_initial(self):
+            initial = super().derive_initial()
+            initial["require_mfa"] = self.object.require_mfa
+            return initial
+
+        def pre_save(self, obj):
+            obj = super().pre_save(obj)
+            obj.config = obj.config | {Org.CONFIG_REQUIRE_MFA: self.form.cleaned_data["require_mfa"]}
+            return obj
 
     class Locations(FormaxSectionMixin, InferOrgMixin, OrgPermsMixin, ScopedUpdateMixin, SmartUpdateView):
         class CountryForm(forms.ModelForm):

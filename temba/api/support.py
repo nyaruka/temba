@@ -128,6 +128,16 @@ class APISessionAuthentication(SessionAuthentication):
     Session authentication as used by the editor, explorer
     """
 
+    def authenticate(self, request):
+        result = super().authenticate(request)
+
+        # as in the UI, users other than servicing staff need two-factor authentication if the org requires it
+        org = request._request.org
+        if result and org and not request._request.is_servicing and org.needs_mfa(result[0]):
+            raise exceptions.PermissionDenied("Workspace requires two-factor authentication")
+
+        return result
+
 
 class OrgUserRateThrottle(ScopedRateThrottle):
     """

@@ -21,6 +21,7 @@ class OrgPermsMixin:
     """
 
     readonly_servicing = True
+    mfa_exempt = False  # whether view is usable without the two-factor authentication its org requires
 
     def derive_org(self):
         return self.request.org
@@ -67,6 +68,15 @@ class OrgPermsMixin:
                 and request.method != "GET"
             ):
                 return HttpResponseForbidden()
+
+            # users other than servicing staff need two-factor authentication if the org requires it
+            if user.is_authenticated and not is_servicing and not self.mfa_exempt and org.needs_mfa(user):
+                messages.warning(
+                    request,
+                    _("%(org)s requires two-factor authentication. Enable it on your account to continue.")
+                    % {"org": org.name},
+                )
+                return HttpResponseRedirect(reverse("mfa_index"))
         else:
             if user.is_authenticated and not user.is_staff:
                 return HttpResponseRedirect(reverse("orgs.org_choose"))

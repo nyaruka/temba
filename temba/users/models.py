@@ -175,6 +175,15 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         )
 
     @property
+    def is_sso_only(self) -> bool:
+        """
+        Returns whether this user's email domain is one that can only login with SSO.
+        """
+
+        domain = self.email.rsplit("@", 1)[-1].lower()
+        return domain in {d.lower() for d in settings.SSO_ONLY_DOMAINS}
+
+    @property
     def is_mfa_enabled(self) -> bool:
         """
         Returns whether this user has MFA enabled.
