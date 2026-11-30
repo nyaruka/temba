@@ -866,6 +866,29 @@ class Msg(models.Model):
         ]
 
 
+class MsgSegment(models.Model):
+    """
+    One of the external identifiers a provider returned for an outgoing message, e.g. one per part of a message it
+    split. Rows are written and updated by courier, which looks status reports up by channel and identifier and derives
+    the message's status from those of its segments.
+    """
+
+    pk = models.CompositePrimaryKey("channel", "external_identifier")
+    channel = models.ForeignKey(  # only to key lookups, so unconstrained and indexed by the primary key
+        "channels.Channel", on_delete=models.DO_NOTHING, db_constraint=False, db_index=False
+    )
+    external_identifier = models.CharField(max_length=255)
+    msg = models.ForeignKey(Msg, on_delete=models.DB_CASCADE, related_name="segments")
+    status = models.CharField(max_length=1, choices=Msg.STATUS_CHOICES)  # unindexed so status updates can be HOT
+
+    @classmethod
+    def check(cls, **kwargs):
+        # Django won't mix a database level cascade with the Python level PROTECTs on Msg's own foreign keys, but those
+        # never delete a message so can't skip the database cascade. Cascading in the database means messages deleted
+        # outside of Django, e.g. by the archiver, don't leave segments behind.
+        return [e for e in super().check(**kwargs) if e.id != "fields.E323"]
+
+
 class BroadcastMsgCount(BaseSquashableCount):
     """
     Maintains count of how many msgs are tied to a broadcast
