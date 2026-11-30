@@ -30,7 +30,7 @@ from django.utils import timezone
 from django.utils.encoding import DjangoUnicodeDecodeError, force_str
 from django.utils.functional import cached_property
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 from temba.api.models import Resthook
 from temba.campaigns.models import Campaign
@@ -345,6 +345,7 @@ class UserCRUDL(SmartCRUDL):
                 fields = ("first_name", "last_name", "avatar", "language")
 
         form_class = Form
+        mfa_exempt = True  # part of the account pages where two-factor authentication is set up
         success_url = "@orgs.user_edit"
         success_message = _("Your profile has been updated successfully.")
         submit_button_name = _("Save")
@@ -1139,6 +1140,7 @@ class OrgCRUDL(SmartCRUDL):
         form_class = Form
         fields = ("organization",)
         title = _("Select your Workspace")
+        mfa_exempt = True  # so that users can leave for a workspace that doesn't require it
         submit_button_name = _("Submit")
 
         def pre_process(self, request, *args, **kwargs):
@@ -1451,6 +1453,21 @@ class OrgCRUDL(SmartCRUDL):
                 super().__init__(*args, **kwargs)
 
                 self.user = user
+
+                # say how many users this would keep out
+                missing = self.instance.get_users().filter(is_system=False, authenticator__isnull=True)
+                num_missing = sum(1 for u in missing if not u.is_sso_only)
+                if num_missing:
+                    field = self.fields["require_mfa"]
+                    field.help_text = "%s %s" % (
+                        field.help_text,
+                        ngettext(
+                            "%(count)d user hasn't enabled it yet.",
+                            "%(count)d users haven't enabled it yet.",
+                            num_missing,
+                        )
+                        % {"count": num_missing},
+                    )
 
             def clean(self):
                 cleaned_data = super().clean()

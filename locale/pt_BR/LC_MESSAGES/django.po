@@ -2867,6 +2867,10 @@ msgstr "Esta consulta é complexa demais. Por favor simplifique-a e tente novame
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr "Esta área de trabalho atingiu seu limite de %(limit)s contatos."
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige autenticação de dois fatores. Ative-a na sua conta para continuar."
+
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr "Usar um template de mensagem pode gerar taxas adicionais do seu provedor de canal."
 
@@ -3188,10 +3192,6 @@ msgstr "O teste das configurações de SMTP falhou com o erro: %s"
 msgid "SMTP settings test failed."
 msgstr "O teste das configurações de SMTP falhou."
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr "%(org)s exige autenticação de dois fatores. Ative-a na sua conta para continuar."
-
 msgid "Must specify a label"
 msgstr "É preciso especificar um rótulo"
 
@@ -3347,6 +3347,13 @@ msgstr "Exigir autenticação de dois fatores"
 
 msgid "Stops users accessing this workspace until they enable it on their account."
 msgstr "Impede que os usuários acessem esta área de trabalho até que a ativem em suas contas."
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] "%(count)d usuário ainda não a ativou."
+msgstr[1] "%(count)d usuários ainda não a ativaram."
+msgstr[2] "%(count)d usuários ainda não a ativaram."
 
 msgid "Enable two-factor authentication on your own account before requiring it."
 msgstr "Ative a autenticação de dois fatores na sua própria conta antes de exigi-la."

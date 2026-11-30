@@ -188,7 +188,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             parent=self.org,
         )
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self.client.get(workspace_url)
 
         self.assertEqual(6, len(response.context["formax"].sections))
@@ -1076,6 +1076,34 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.client.post(edit_url, data | {"require_mfa": "on"})
         self.assertFormError(
             response.context["form"], None, "Enable two-factor authentication on your own account before requiring it."
+        )
+
+        # unless your email domain can only login with SSO, or you're staff servicing the workspace
+        with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
+            self.client.post(edit_url, data | {"require_mfa": "on"})
+            self.org.refresh_from_db()
+            self.assertTrue(self.org.require_mfa)
+
+        self.org.config = {}
+        self.org.save(update_fields=("config",))
+        self.customer_support.is_superuser = True
+        self.customer_support.save(update_fields=("is_superuser",))
+        self.login(self.customer_support, choose_org=self.org)
+
+        self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.require_mfa)
+
+        self.org.config = {}
+        self.org.save(update_fields=("config",))
+        self.login(self.admin)
+
+        # the form says how many users don't have it
+        response = self.client.get(edit_url)
+        self.assertEqual(
+            "Stops users accessing this workspace until they enable it on their account. "
+            "3 users haven't enabled it yet.",
+            response.context["form"].fields["require_mfa"].help_text,
         )
 
         Authenticator.objects.create(user=self.admin, type=Authenticator.Type.TOTP, data={"secret": "sesame"})

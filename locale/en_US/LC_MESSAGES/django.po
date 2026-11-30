@@ -2840,6 +2840,10 @@ msgstr ""
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr ""
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr ""
+
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr ""
 
@@ -3161,10 +3165,6 @@ msgstr ""
 msgid "SMTP settings test failed."
 msgstr ""
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr ""
-
 msgid "Must specify a label"
 msgstr ""
 
@@ -3320,6 +3320,12 @@ msgstr ""
 
 msgid "Stops users accessing this workspace until they enable it on their account."
 msgstr ""
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Enable two-factor authentication on your own account before requiring it."
 msgstr ""

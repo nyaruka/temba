@@ -5,9 +5,11 @@ from io import IOBase
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import BadRequest
-from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.http import HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.crypto import constant_time_compare
+from django.utils.translation import gettext as _
 
 from temba.orgs.models import Org
 
@@ -211,6 +213,38 @@ class OrgMiddleware:
             response[self.header_name] = str(request.org.uuid)
 
         return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """
+        Keeps users out of an org that requires two-factor authentication until they have it. This is for every view of
+        ours that isn't marked as exempt, so that one which does its own permission checking is covered too. Servicing
+        staff are exempt, as are requests authenticated by an API token, which don't have an org at this point.
+        """
+
+        org = request.org
+        view = getattr(view_func, "view_class", view_func)
+
+        # only our own views, and not the public pages which aren't specific to an org
+        is_ours = view.__module__.startswith("temba.") and not view.__module__.startswith("temba.public.")
+
+        if not org or request.is_servicing or not is_ours:
+            return None
+        if getattr(view, "mfa_exempt", False) or not org.needs_mfa(request.user):
+            return None
+
+        if request.path.startswith("/api/"):
+            return HttpResponseForbidden()
+
+        # requests the UI makes in the background are redirected as well, so only say why once
+        text = _("%(org)s requires two-factor authentication. Enable it on your account to continue.") % {
+            "org": org.name
+        }
+        storage = messages.get_messages(request)
+        if not any(m.message == text for m in storage):
+            messages.warning(request, text)
+        storage.used = False
+
+        return HttpResponseRedirect(reverse("mfa_index"))
 
     def determine_org(self, request) -> tuple[Org, bool]:
         """
