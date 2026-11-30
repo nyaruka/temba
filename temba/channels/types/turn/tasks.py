@@ -4,10 +4,7 @@ import requests
 from celery import shared_task
 from django_valkey import get_valkey_connection
 
-from django.utils import timezone
-
 from temba.channels.models import Channel
-from temba.request_logs.models import HTTPLog
 
 logger = logging.getLogger(__name__)
 
@@ -28,11 +25,9 @@ def refresh_turn_whatsapp_tokens():
             try:
                 url = channel.config[Channel.CONFIG_BASE_URL] + "/v1/users/login"
 
-                start = timezone.now()
                 resp = requests.post(
                     url, auth=(channel.config[Channel.CONFIG_USERNAME], channel.config[Channel.CONFIG_PASSWORD])
                 )
-                HTTPLog.from_response(HTTPLog.WHATSAPP_TOKENS_SYNCED, resp, start, timezone.now(), channel=channel)
 
                 if resp.status_code != 200:
                     continue

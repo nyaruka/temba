@@ -1,4 +1,3 @@
-import json
 from unittest.mock import patch
 
 from requests import RequestException
@@ -371,9 +370,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
                     "WA-pass": "tembapasswd",
                 },
             )
-            self.assertFalse(channel.http_logs.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=False))
             refresh_turn_whatsapp_tokens()
-            self.assertTrue(channel.http_logs.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=False))
             channel.refresh_from_db()
             self.assertEqual("abc345", channel.config[Channel.CONFIG_AUTH_TOKEN])
 
@@ -381,14 +378,6 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             self.assertEqual(2, mock_post.call_count)
             channel3.refresh_from_db()
             self.assertEqual("apitoken123", channel3.config[Channel.CONFIG_AUTH_TOKEN])
-            self.assertFalse(channel3.http_logs.all())
-
-            # check channel username, password, basic auth and the new token are redacted in HTTP logs
-            for log in channel.http_logs.all():
-                self.assertIn("temba", json.dumps(log.get_display()))
-                self.assertNotIn("abc345", json.dumps(log.get_display()))
-                self.assertNotIn("tembapasswd", json.dumps(log.get_display()))
-                self.assertNotIn("dGVtYmE6dGVtYmFwYXNzd2Q=", json.dumps(log.get_display()))
 
         with patch("requests.post") as mock_post:
             mock_post.side_effect = [
@@ -402,16 +391,9 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
                     },
                 )
             ]
-            self.assertFalse(channel.http_logs.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=True))
             refresh_turn_whatsapp_tokens()
-            self.assertTrue(channel.http_logs.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=True))
             channel.refresh_from_db()
             self.assertEqual("abc345", channel.config[Channel.CONFIG_AUTH_TOKEN])
-            # check channel username, password, basic auth are redacted in HTTP logs
-            for log in channel.http_logs.all():
-                self.assertIn("temba", json.dumps(log.get_display()))
-                self.assertNotIn("tembapasswd", json.dumps(log.get_display()))
-                self.assertNotIn("dGVtYmE6dGVtYmFwYXNzd2Q=", json.dumps(log.get_display()))
 
         with patch("requests.post") as mock_post:
             mock_post.side_effect = [
@@ -440,12 +422,6 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             channel2.refresh_from_db()
             self.assertEqual("abc345", channel.config[Channel.CONFIG_AUTH_TOKEN])
             self.assertEqual("abc098", channel2.config[Channel.CONFIG_AUTH_TOKEN])
-            # check channel username, password, basic auth are redacted in HTTP logs
-            for log in channel.http_logs.all():
-                self.assertIn("temba", json.dumps(log.get_display()))
-                self.assertNotIn("tembapasswd", json.dumps(log.get_display()))
-                self.assertNotIn("dGVtYmE6dGVtYmFwYXNzd2Q=", json.dumps(log.get_display()))
-            for log in channel2.http_logs.all():
-                self.assertIn("temba", json.dumps(log.get_display()))
-                self.assertNotIn("tembapasswd", json.dumps(log.get_display()))
-                self.assertNotIn("dGVtYmE6dGVtYmFwYXNzd2Q=", json.dumps(log.get_display()))
+
+        # token refreshes aren't logged, successful or not
+        self.assertEqual(0, HTTPLog.objects.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED).count())
