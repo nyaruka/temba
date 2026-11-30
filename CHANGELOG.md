@@ -1,3 +1,8 @@
+## v26.3.239 (2026-11-30)
+ * Remove the WhatsApp HTTP log types and the channel sync logs page
+ * Stop logging Turn.io token refreshes
+ * Drop the Org.is_active and released_on columns
+
 ## v26.3.238 (2026-11-30)
  * Add MsgSegment model for per-part external identifiers of outgoing messages
  * Remove Org.is_active and released_on from the model, keeping their columns
