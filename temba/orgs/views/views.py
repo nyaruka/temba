@@ -469,7 +469,7 @@ class OrgCRUDL(SmartCRUDL):
                             name=_("Workspaces"),
                             icon="children",
                             href="orgs.org_list",
-                            count=org.children.filter(is_active=True).count() + 1,
+                            count=org.children.filter(deleted_on=None).count() + 1,
                         )
                     )
                     menu.append(
@@ -899,7 +899,7 @@ class OrgCRUDL(SmartCRUDL):
 
             context["from_email_default"] = from_email_default
             context["from_email_custom"] = from_email_custom
-            context["has_children"] = bool(from_email_custom) and org.children.filter(is_active=True).exists()
+            context["has_children"] = bool(from_email_custom) and org.children.filter(deleted_on=None).exists()
             return context
 
     class Update(ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
@@ -965,7 +965,7 @@ class OrgCRUDL(SmartCRUDL):
             org = self.request.org
             return (
                 qs.filter(Q(id=org.id) | Q(id__in=[c.id for c in org.children.all()]))
-                .filter(is_active=True)
+                .filter(deleted_on=None)
                 .order_by("-parent", "name")
             )
 

@@ -255,7 +255,7 @@ class Notification(models.Model):
         except signing.BadSignature, TypeError, ValueError:
             return None
 
-        return OrgMembership.objects.filter(org_id=org_id, org__is_active=True, user_id=user_id).first()
+        return OrgMembership.objects.filter(org_id=org_id, org__deleted_on=None, user_id=user_id).first()
 
     @classmethod
     def unsubscribe(cls, membership):

@@ -842,7 +842,7 @@ class KnowledgeSource(OrgAsset):
             logger.exception("error requesting knowledge indexing from mailroom", extra={"source_id": self.id})
 
     def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system knowledge"
+        assert not (self.is_system and not self.org.deleted_on), "can't release system knowledge"
 
         # deactivate first so nothing reads or indexes it while we purge
         self.is_active = False
@@ -1507,7 +1507,7 @@ class HelpSite(CreatedByMixin, ModifiedByMixin):
             self.is_enabled
             and self.is_domain_verified
             and self.source.is_active
-            and self.org.is_active
+            and not self.org.deleted_on
             and Org.FEATURE_AGENTS in self.org.features
         )
 

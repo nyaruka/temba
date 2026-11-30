@@ -141,14 +141,14 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         is_member = Exists(OrgMembership.objects.filter(org=OuterRef("id"), user=self))
         is_group_admin = Exists(self.groups.filter(admin_orgs=OuterRef("id")))
 
-        return Org.objects.filter(is_active=True).filter(is_member | is_group_admin).order_by("name")
+        return Org.objects.filter(deleted_on=None).filter(is_member | is_group_admin).order_by("name")
 
     def get_owned_orgs(self):
         """
         Gets the orgs where this user is the only user.
         """
         owned_orgs = []
-        for org in self.orgs.filter(is_active=True):
+        for org in self.orgs.filter(deleted_on=None):
             if not org.users.exclude(id=self.id).exists():
                 owned_orgs.append(org)
         return owned_orgs
@@ -244,7 +244,7 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
             org.release(user, release_users=False)
 
         # remove user from all roles on other orgs
-        for org in self.orgs.filter(is_active=True):
+        for org in self.orgs.filter(deleted_on=None):
             org.remove_user(self)
 
     def __str__(self):

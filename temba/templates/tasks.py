@@ -14,7 +14,7 @@ def refresh_templates():
     # get all active channels for types that use templates
     channel_types = [t.code for t in Channel.get_types() if t.template_type]
     channel_ids = (
-        Channel.objects.filter(is_active=True, channel_type__in=channel_types, org__is_active=True)
+        Channel.objects.filter(is_active=True, channel_type__in=channel_types, org__deleted_on=None)
         .exclude(org__status=Org.STATUS_SUSPENDED)
         .values_list("id", flat=True)
     )

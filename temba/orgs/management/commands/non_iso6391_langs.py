@@ -11,7 +11,7 @@ class Command(BaseCommand):  # pragma: no cover
     def handle(self, *args, **options):
         # get all distinct ISO-639-2/ISO-639-3 codes in use
         codes = set()
-        for org in Org.objects.filter(is_active=True):
+        for org in Org.objects.filter(deleted_on=None):
             codes.update(org.flow_languages)
         codes = sorted(codes)
 

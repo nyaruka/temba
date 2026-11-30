@@ -85,7 +85,7 @@ def suspend_restricted_orgs():
     Suspends restricted orgs whose time to resolve the restriction is up
     """
     now = timezone.now()
-    restricted = Org.objects.filter(is_active=True, parent=None, status=Org.STATUS_RESTRICTED, suspends_on__lte=now)
+    restricted = Org.objects.filter(deleted_on=None, parent=None, status=Org.STATUS_RESTRICTED, suspends_on__lte=now)
 
     num_suspended = 0
     for org_id in restricted.values_list("id", flat=True):
@@ -107,7 +107,7 @@ def purge_deleted_orgs():
 
     num_deleted, num_failed = 0, 0
 
-    for org in Org.objects.filter(is_active=False, released_on__lt=week_ago, purged_on=None).order_by("released_on"):
+    for org in Org.objects.filter(deleted_on__lt=week_ago, purged_on=None).order_by("deleted_on"):
         start = timezone.now()
 
         try:

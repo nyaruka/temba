@@ -3,6 +3,7 @@ from allauth.mfa.models import Authenticator
 from django.contrib.auth.models import Group
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.contacts.models import Contact
 from temba.orgs.models import Org, OrgMembership, OrgRole
@@ -54,8 +55,8 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # no menu for inactive orgs
-        self.org.is_active = False
-        self.org.save(update_fields=("is_active",))
+        self.org.deleted_on = timezone.now()
+        self.org.save(update_fields=("deleted_on",))
         self.assertContentMenu(read_url, self.customer_support, [])
 
     def test_list_and_update(self):
