@@ -380,6 +380,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     status_reason = models.CharField(max_length=1, choices=RESTRICTED_CHOICES, null=True)
     status_changed_on = models.DateTimeField(null=True)
     suspends_on = models.DateTimeField(null=True)  # when a restricted org will be suspended
+    deletes_on = models.DateTimeField(null=True)  # when a suspended org will be deleted
     is_internal = models.BooleanField(default=False)
 
     purged_on = models.DateTimeField(null=True)
@@ -583,6 +584,17 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
             transaction.on_commit(interrupt_channels)
 
+    def schedule_deletion(self, deletes_on):
+        """
+        Schedules this suspended org to be deleted at the given time unless it stops being suspended first. Deleting
+        an org deletes all of its children, so it won't be deleted while any of them aren't suspended.
+        """
+        assert self.status == Org.STATUS_SUSPENDED, "only suspended orgs can be scheduled for deletion"
+
+        self.deletes_on = deletes_on
+        self.modified_on = timezone.now()
+        self.save(update_fields=("deletes_on", "modified_on"))
+
     def reactivate(self):
         """
         Lifts any restriction or suspension of this org, except that a child goes back to sharing any billing or limits
@@ -606,6 +618,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             status_reason=reason,
             status_changed_on=now,
             suspends_on=suspends_on,
+            deletes_on=None,
             modified_on=now,
         )
 
@@ -1426,10 +1439,11 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
     class Meta:
         constraints = [
-            # a restricted org always has a reason, and a suspended org keeps any reason
+            # a restricted org always has a reason, a suspended org keeps any reason, and only a suspended org can be
+            # scheduled for deletion
             models.CheckConstraint(
-                condition=Q(status="A", status_reason__isnull=True, suspends_on__isnull=True)
-                | Q(status="R", status_reason__isnull=False, status_changed_on__isnull=False)
+                condition=Q(status="A", status_reason__isnull=True, suspends_on__isnull=True, deletes_on__isnull=True)
+                | Q(status="R", status_reason__isnull=False, status_changed_on__isnull=False, deletes_on__isnull=True)
                 | Q(status="S", suspends_on__isnull=True, status_changed_on__isnull=False),
                 name="orgs_org_status_consistent",
             )
