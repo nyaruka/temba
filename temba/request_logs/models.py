@@ -59,27 +59,6 @@ class HTTPLog(models.Model):
     channel = models.ForeignKey(Channel, related_name="http_logs", on_delete=models.PROTECT, null=True)
 
     @classmethod
-    def from_response(cls, log_type, response, created_on, ended_on, channel):
-        """
-        Creates a new HTTPLog from an HTTP response
-        """
-        org = channel.org
-        http_log = HttpLog.from_response(response, created_on, ended_on)
-        is_error = http_log.status_code >= 400
-
-        return cls.objects.create(
-            org=org,
-            log_type=log_type,
-            url=http_log.url,
-            request=http_log.request,
-            response=http_log.response,
-            is_error=is_error,
-            created_on=created_on,
-            request_time=http_log.elapsed_ms,
-            channel=channel,
-        )
-
-    @classmethod
     def from_exception(cls, log_type, exception, created_on, channel):
         """
         Creates a new HTTPLog from a request exception (typically a timeout)
