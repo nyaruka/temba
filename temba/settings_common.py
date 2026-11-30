@@ -620,8 +620,6 @@ GROUP_PERMISSIONS = {
         "orgs.org_update",
         "orgs.org_workspace",
         "orgs.orgimport.*",
-        "request_logs.httplog_list",
-        "request_logs.httplog_read",
         "request_logs.httplog_webhooks",
         "templates.template.*",
         "knowledge.article.*",
