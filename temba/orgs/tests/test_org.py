@@ -553,10 +553,17 @@ class OrgTest(TembaTest):
         self.org2.suspend(Org.RESTRICTED_STAFF)
         self.org2.schedule_deletion(timezone.now() + timedelta(days=1))
 
-        with CaptureQueriesContext(connection) as queries:
+        with CaptureQueriesContext(connection) as queries, self.assertLogs("temba.orgs.models", "WARNING") as logs:
             self.assertEqual({"deleted": 1, "skipped": 0, "failed": 0}, delete_suspended_orgs())
 
         self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
+        self.assertEqual(
+            [
+                f"WARNING:temba.orgs.models:released 'Child' (#{child.id})",
+                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+            ],
+            logs.output,
+        )
 
         for org, deleted in ((self.org, True), (child, True), (self.org2, False)):
             org.refresh_from_db()
@@ -1395,7 +1402,17 @@ class OrgDeleteTest(TembaTest):
         self.assertOrgActive(self.org, org1_content)
         self.assertOrgActive(self.org2, org2_content)
 
-        self.org.release(self.customer_support)
+        with self.assertLogs("temba.orgs.models", "WARNING") as logs:
+            self.org.release(self.customer_support)
+
+        self.assertEqual(
+            [
+                f"WARNING:temba.orgs.models:released 'Child 1' (#{org1_child1.id})",
+                f"WARNING:temba.orgs.models:released 'Child 2' (#{org1_child2.id})",
+                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+            ],
+            logs.output,
+        )
 
         # org and its children should be marked for deletion
         self.assertOrgReleased(self.org, org1_content)
