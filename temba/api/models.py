@@ -120,6 +120,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     )
 
     slug = models.SlugField(help_text=_("A simple label for this event"))
+    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def get_or_create(cls, org, slug, user):
@@ -146,8 +147,9 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
         # then ourselves
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=["is_active", "modified_on", "modified_by"])
+        self.save(update_fields=["is_active", "deleted_on", "modified_on", "modified_by"])
 
     def delete(self):
         self.subscribers.all().delete()

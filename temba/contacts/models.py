@@ -395,6 +395,7 @@ class ContactField(OrgAsset, DependencyMixin):
     show_in_table = models.BooleanField(default=False)
     priority = models.PositiveIntegerField(default=0)
     agent_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)
+    deleted_on = models.DateTimeField(null=True)
 
     # model managers
     objects = models.Manager()
@@ -564,8 +565,9 @@ class ContactField(OrgAsset, DependencyMixin):
 
         self.name = self._deleted_name()
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_on", "modified_by"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_on", "modified_by"))
 
 
 class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):

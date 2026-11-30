@@ -2,6 +2,7 @@ import regex
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import DependencyMixin, Org
@@ -22,6 +23,7 @@ class Global(OrgAsset, DependencyMixin):
     key = models.CharField(verbose_name=_("Key"), max_length=MAX_KEY_LEN)
     name = models.CharField(verbose_name=_("Name"), max_length=MAX_NAME_LEN)
     value = models.TextField(max_length=MAX_VALUE_LEN)
+    deleted_on = models.DateTimeField(null=True)
 
     org_limit_key = Org.LIMIT_GLOBALS
 
@@ -60,6 +62,7 @@ class Global(OrgAsset, DependencyMixin):
         super().release(user)
 
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("is_active", "name", "modified_by", "modified_on"))
+        self.save(update_fields=("is_active", "deleted_on", "name", "modified_by", "modified_on"))

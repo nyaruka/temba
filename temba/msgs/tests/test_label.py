@@ -175,5 +175,6 @@ class LabelTest(TembaTest):
         label3.refresh_from_db()
 
         self.assertFalse(label3.is_active)
+        self.assertIsNotNone(label3.deleted_on)
         self.assertEqual(self.admin, label3.modified_by)
         self.assertEqual(set(), set(Msg.objects.get(id=msg3.id).labels.all()))
