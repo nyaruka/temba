@@ -182,7 +182,7 @@ class Schedule(models.Model):
                 if next_fire > now:
                     break
 
-                next_fire = (next_fire.astimezone(tzone.utc) + relativedelta(months=1)).astimezone(tz)
+                next_fire = self._next_month(next_fire, tz, hour, minute)
 
             return next_fire
 
@@ -238,6 +238,16 @@ class Schedule(models.Model):
         loops above never advance.
         """
         return datetime.combine(d.date() + timedelta(days=1), time(hour, minute), tzinfo=tz)
+
+    @staticmethod
+    def _next_month(d, tz, hour: int, minute: int):
+        """
+        The first day of the next calendar month in the given timezone. Adding a month in UTC isn't safe: where the
+        timezone is ahead of UTC that can land later in the same local month, which would make the loop above never
+        advance, e.g. 00:16 on Dec 1 in UTC+2 is Nov 30 in UTC, and a month later is still Dec 31 locally.
+        """
+        year, month = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
+        return datetime(year, month, 1, hour, minute, tzinfo=tz)
 
     @staticmethod
     def _day_of_week(d):
