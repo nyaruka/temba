@@ -18,6 +18,12 @@ def grant_shared_email(apps, schema_editor):  # pragma: no cover
         print(f"Granted shared_email to {num_updated} workspaces")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    grant_shared_email(apps, None)
+
+
 class Migration(migrations.Migration):
     dependencies = [("orgs", "0201_drop_tally")]
 

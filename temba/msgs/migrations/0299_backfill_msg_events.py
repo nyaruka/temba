@@ -198,6 +198,12 @@ def _channel(channel) -> dict:  # pragma: no cover
     return {"uuid": str(channel.uuid), "name": channel.name}
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_msg_events(apps, None)
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("msgs", "0298_alter_broadcastmsgcount_count_alter_labelcount_count"),

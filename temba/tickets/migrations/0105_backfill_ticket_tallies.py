@@ -63,6 +63,12 @@ def backfill_ticket_tallies(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_written} ticket tallies")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_ticket_tallies(apps, None)
+
+
 class Migration(migrations.Migration):
     atomic = False
 

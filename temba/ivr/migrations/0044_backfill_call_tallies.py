@@ -74,6 +74,12 @@ def backfill_call_tallies(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_written} call tallies")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_call_tallies(apps, None)
+
+
 class Migration(migrations.Migration):
     atomic = False
 

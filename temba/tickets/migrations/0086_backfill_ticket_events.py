@@ -131,6 +131,12 @@ def _topic_ref(topic) -> dict:  # pragma: no cover
     return {"uuid": str(topic.uuid), "name": topic.name}
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_ticket_events(apps, None)
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("tickets", "0085_remove_ticket_tickets_contact_open_and_more"),

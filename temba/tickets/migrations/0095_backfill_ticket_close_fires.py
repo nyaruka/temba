@@ -31,6 +31,12 @@ def backfill_ticket_close_fires(apps, schema_editor):  # pragma: no cover
         print(f"Created close fires for {num_created} open tickets")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_ticket_close_fires(apps, None)
+
+
 class Migration(migrations.Migration):
     atomic = False
 

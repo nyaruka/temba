@@ -89,6 +89,12 @@ def backfill_run_events(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_written} run events (last id={last_id}, created_on={last_created_on.isoformat()})")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_run_events(apps, None)
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("flows", "0394_remove_flowsession_call_remove_flowsession_contact_and_more"),

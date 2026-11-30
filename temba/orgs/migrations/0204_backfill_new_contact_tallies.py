@@ -63,6 +63,12 @@ def backfill_new_contact_tallies(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_written} new contact tallies")
 
 
+def apply_manual():  # pragma: no cover
+    from django.apps import apps
+
+    backfill_new_contact_tallies(apps, None)
+
+
 class Migration(migrations.Migration):
     atomic = False
 
