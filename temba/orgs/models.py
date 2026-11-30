@@ -1287,6 +1287,10 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         self.deleted_on = timezone.now()
         self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
 
+        # logged once committed so that a release which is rolled back isn't
+        name, org_id = self.name, self.id
+        on_transaction_commit(lambda: logger.warning(f"released '{name}' (#{org_id})"))
+
         # and immediately release our channels to halt messaging
         for channel in self.channels.filter(is_active=True):
             channel.release(user)
