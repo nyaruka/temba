@@ -41,6 +41,7 @@ from temba.utils.dates import datetime_to_str
 from temba.utils.email import EmailSender
 from temba.utils.models import (
     CreatedByMixin,
+    DeletedOnMixin,
     LegacyIDMixin,
     ModifiedByMixin,
     SoftDeleteMixin,
@@ -202,7 +203,7 @@ class OrgRole(Enum):
         return self.has_perm(permission) or permission in self.api_permissions
 
 
-class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     An Org can have several users and is the main component that holds all Flows, Messages, Contacts, etc.
 
@@ -379,9 +380,9 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     status_reason = models.CharField(max_length=1, choices=RESTRICTED_CHOICES, null=True)
     status_changed_on = models.DateTimeField(null=True)
     suspends_on = models.DateTimeField(null=True)  # when a restricted org will be suspended
+    deletes_on = models.DateTimeField(null=True)  # when a suspended org will be deleted
     is_internal = models.BooleanField(default=False)
 
-    released_on = models.DateTimeField(null=True)
     purged_on = models.DateTimeField(null=True)
 
     def __init__(self, *args, **kwargs):
@@ -583,6 +584,17 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
             transaction.on_commit(interrupt_channels)
 
+    def schedule_deletion(self, deletes_on):
+        """
+        Schedules this suspended org to be deleted at the given time unless it stops being suspended first. Deleting
+        an org deletes all of its children, so it won't be deleted while any of them aren't suspended.
+        """
+        assert self.status == Org.STATUS_SUSPENDED, "only suspended orgs can be scheduled for deletion"
+
+        self.deletes_on = deletes_on
+        self.modified_on = timezone.now()
+        self.save(update_fields=("deletes_on", "modified_on"))
+
     def reactivate(self):
         """
         Lifts any restriction or suspension of this org, except that a child goes back to sharing any billing or limits
@@ -606,6 +618,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
             status_reason=reason,
             status_changed_on=now,
             suspends_on=suspends_on,
+            deletes_on=None,
             modified_on=now,
         )
 
@@ -620,7 +633,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
             child_changes = changes | dict(status_reason=Org.RESTRICTED_PARENT if self.status_cascades else None)
             inheriting = Q(status=Org.STATUS_ACTIVE) | Q(status_reason=Org.RESTRICTED_PARENT)
             unchanged = Q(status=status, status_reason=child_changes["status_reason"])
-            children = self.children.filter(inheriting, is_active=True).exclude(unchanged)
+            children = self.children.filter(inheriting, deleted_on=None).exclude(unchanged)
 
             # locked so that a child flagged or restricted by staff meanwhile isn't overwritten
             with transaction.atomic(savepoint=False):
@@ -1260,7 +1273,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         Releases this org, marking it as inactive. Actual deletion of org data won't happen until after 7 days.
         """
 
-        if not self.is_active:  # already released, nothing to do here
+        if self.deleted_on:  # already released, nothing to do here
             return
 
         # release any child orgs
@@ -1270,10 +1283,13 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         audit.record("workspace.released", org=self, actor=user)
 
         # deactivate ourselves
-        self.is_active = False
         self.modified_by = user
-        self.released_on = timezone.now()
-        self.save(update_fields=("is_active", "released_on", "modified_by", "modified_on"))
+        self.deleted_on = timezone.now()
+        self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
+
+        # logged once committed so that a release which is rolled back isn't
+        name, org_id = self.name, self.id
+        on_transaction_commit(lambda: logger.warning(f"released '{name}' (#{org_id})"))
 
         # and immediately release our channels to halt messaging
         for channel in self.channels.filter(is_active=True):
@@ -1298,8 +1314,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
         from temba.msgs.models import Msg
 
-        assert not self.is_active and self.released_on, "can't delete org which hasn't been released"
-        assert self.released_on < timezone.now() - timedelta(days=7), "can't delete org which was released recently"
+        assert self.deleted_on, "can't delete org which hasn't been released"
+        assert self.deleted_on < timezone.now() - timedelta(days=7), "can't delete org which was released recently"
         assert not self.purged_on, "can't delete org twice"
 
         user = self.modified_by
@@ -1427,10 +1443,11 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
     class Meta:
         constraints = [
-            # a restricted org always has a reason, and a suspended org keeps any reason
+            # a restricted org always has a reason, a suspended org keeps any reason, and only a suspended org can be
+            # scheduled for deletion
             models.CheckConstraint(
-                condition=Q(status="A", status_reason__isnull=True, suspends_on__isnull=True)
-                | Q(status="R", status_reason__isnull=False, status_changed_on__isnull=False)
+                condition=Q(status="A", status_reason__isnull=True, suspends_on__isnull=True, deletes_on__isnull=True)
+                | Q(status="R", status_reason__isnull=False, status_changed_on__isnull=False, deletes_on__isnull=True)
                 | Q(status="S", suspends_on__isnull=True, status_changed_on__isnull=False),
                 name="orgs_org_status_consistent",
             )

@@ -8,7 +8,7 @@ from temba.utils import dynamo
 from temba.utils.uuid import uuid7
 
 
-def backfill_call_events(apps, schema_editor):
+def backfill_call_events(apps, schema_editor):  # pragma: no cover
     Call = apps.get_model("ivr", "Call")
     Channel = apps.get_model("channels", "Channel")
     Contact = apps.get_model("contacts", "Contact")
@@ -55,7 +55,7 @@ def backfill_call_events(apps, schema_editor):
 
                     before_id = call.id
 
-        except Exception as e:  # pragma: no cover
+        except Exception as e:
             print(e)
             print(f"before_id={before_id}")
             break

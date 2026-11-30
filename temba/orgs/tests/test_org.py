@@ -6,7 +6,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.db.models import F, Model
 from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
@@ -27,7 +27,12 @@ from temba.notifications.incidents.builtin import ChannelDisconnectedIncidentTyp
 from temba.notifications.types.builtin import ExportFinishedNotificationType
 from temba.orgs.models import Export, Invitation, Org, OrgMembership, OrgRole
 from temba.orgs.signals import org_status_changed
-from temba.orgs.tasks import purge_deleted_orgs, restart_stalled_exports, suspend_restricted_orgs
+from temba.orgs.tasks import (
+    delete_suspended_orgs,
+    purge_deleted_orgs,
+    restart_stalled_exports,
+    suspend_restricted_orgs,
+)
 from temba.request_logs.models import HTTPLog
 from temba.schedules.models import Schedule
 from temba.templates.models import TemplateTranslation
@@ -509,6 +514,115 @@ class OrgTest(TembaTest):
         self.org.refresh_from_db()
         self.assertEqual(Org.STATUS_RESTRICTED, self.org.status)
 
+    def test_schedule_deletion(self):
+        deletes_on = timezone.now() + timedelta(days=30)
+
+        with self.assertRaises(AssertionError):
+            self.org.schedule_deletion(deletes_on)
+
+        self.org.restrict(Org.RESTRICTED_BILLING)
+        with self.assertRaises(AssertionError):
+            self.org.schedule_deletion(deletes_on)
+
+        self.org.suspend()
+        self.org.schedule_deletion(deletes_on)
+
+        self.org.refresh_from_db()
+        self.assertEqual(deletes_on, self.org.deletes_on)
+
+        # any change of status cancels it
+        self.org.reactivate()
+
+        self.org.refresh_from_db()
+        self.assertEqual(Org.STATUS_ACTIVE, self.org.status)
+        self.assertIsNone(self.org.deletes_on)
+
+        # and only a suspended org can have one
+        with self.assertRaises(IntegrityError):
+            Org.objects.filter(id=self.org.id).update(deletes_on=deletes_on)
+
+    def test_delete_suspended_orgs(self):
+        self.org.features += [Org.FEATURE_CHILD_ORGS]
+        self.org.save(update_fields=("features",))
+        child = self.org.create_new(self.admin, "Child", tzone.utc, as_child=True)
+
+        self.org.restrict(Org.RESTRICTED_BILLING)
+        self.org.suspend()
+        self.org.schedule_deletion(timezone.now() - timedelta(minutes=5))
+
+        self.org2.suspend(Org.RESTRICTED_STAFF)
+        self.org2.schedule_deletion(timezone.now() + timedelta(days=1))
+
+        with CaptureQueriesContext(connection) as queries, self.assertLogs("temba.orgs.models", "WARNING") as logs:
+            self.assertEqual({"deleted": 1, "skipped": 0, "failed": 0}, delete_suspended_orgs())
+
+        self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
+        self.assertEqual(
+            [
+                f"WARNING:temba.orgs.models:released 'Child' (#{child.id})",
+                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+            ],
+            logs.output,
+        )
+
+        for org, deleted in ((self.org, True), (child, True), (self.org2, False)):
+            org.refresh_from_db()
+            self.assertEqual(deleted, org.deleted_on is not None, f"unexpected deletion state for {org.name}")
+
+        self.assertEqual({"deleted": 0, "skipped": 0, "failed": 0}, delete_suspended_orgs())
+
+        # an org reactivated after being fetched but before being reached isn't deleted
+        self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
+
+        real_select_for_update = Org.objects.select_for_update
+
+        def select_for_update(*args, **kwargs):
+            Org.objects.filter(id=self.org2.id).update(status=Org.STATUS_ACTIVE, status_reason=None, deletes_on=None)
+            return real_select_for_update(*args, **kwargs)
+
+        with patch.object(Org.objects, "select_for_update", side_effect=select_for_update):
+            self.assertEqual({"deleted": 0, "skipped": 0, "failed": 0}, delete_suspended_orgs())
+
+        self.org2.refresh_from_db()
+        self.assertIsNone(self.org2.deleted_on)
+
+        # an org with a child which isn't suspended isn't deleted, since the child would be deleted with it
+        self.org2.features += [Org.FEATURE_CHILD_ORGS]
+        self.org2.save(update_fields=("features",))
+        child2 = self.org2.create_new(self.admin, "Child 2", tzone.utc, as_child=True)
+        self.org2.suspend(Org.RESTRICTED_STAFF)
+        self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
+
+        self.assertEqual({"deleted": 0, "skipped": 1, "failed": 0}, delete_suspended_orgs())
+
+        child2.suspend(Org.RESTRICTED_STAFF)
+        self.assertEqual({"deleted": 1, "skipped": 0, "failed": 0}, delete_suspended_orgs())
+
+        child2.refresh_from_db()
+        self.assertIsNotNone(child2.deleted_on)
+
+        # an org which fails to be deleted doesn't stop the others
+        org3 = Org.objects.create(name="Org 3", timezone=tzone.utc, created_by=self.admin, modified_by=self.admin)
+        org4 = Org.objects.create(name="Org 4", timezone=tzone.utc, created_by=self.admin, modified_by=self.admin)
+        for org, deletes_on in ((org3, timezone.now() - timedelta(days=2)), (org4, timezone.now() - timedelta(days=1))):
+            org.suspend(Org.RESTRICTED_STAFF)
+            org.schedule_deletion(deletes_on)
+
+        real_release = Org.release
+
+        def release(org, user, **kwargs):
+            if org.id == org3.id:
+                raise ValueError("boom")
+            return real_release(org, user, **kwargs)
+
+        with patch.object(Org, "release", release):
+            self.assertEqual({"deleted": 1, "skipped": 0, "failed": 1}, delete_suspended_orgs())
+
+        org3.refresh_from_db()
+        org4.refresh_from_db()
+        self.assertIsNone(org3.deleted_on)
+        self.assertIsNotNone(org4.deleted_on)
+
     def test_set_flow_languages(self):
         self.org.set_flow_languages(self.admin, ["eng", "fra"])
         self.org.refresh_from_db()
@@ -793,6 +907,7 @@ class OrgTest(TembaTest):
 
         mother_reg.refresh_from_db()
         self.assertFalse(mother_reg.is_active)
+        self.assertIsNotNone(mother_reg.deleted_on)
 
         subscriber.refresh_from_db()
         self.assertFalse(subscriber.is_active)
@@ -948,7 +1063,7 @@ class OrgDeleteTest(TembaTest):
         add(ChannelDisconnectedIncidentType.get_or_create(channel2))
         add(
             HTTPLog.objects.create(
-                org=org, channel=channel2, log_type=HTTPLog.WHATSAPP_TEMPLATES_SYNCED, request_time=10, is_error=False
+                org=org, channel=channel2, log_type=HTTPLog.WEBHOOK_CALLED, request_time=10, is_error=False
             )
         )
 
@@ -1227,8 +1342,7 @@ class OrgDeleteTest(TembaTest):
     def assertOrgActive(self, org, org_content=()):
         org.refresh_from_db()
 
-        self.assertTrue(org.is_active)
-        self.assertIsNone(org.released_on)
+        self.assertIsNone(org.deleted_on)
         self.assertIsNone(org.purged_on)
 
         for o in org_content:
@@ -1237,8 +1351,7 @@ class OrgDeleteTest(TembaTest):
     def assertOrgReleased(self, org, org_content=()):
         org.refresh_from_db()
 
-        self.assertFalse(org.is_active)
-        self.assertIsNotNone(org.released_on)
+        self.assertIsNotNone(org.deleted_on)
         self.assertIsNone(org.purged_on)
 
         for o in org_content:
@@ -1247,9 +1360,8 @@ class OrgDeleteTest(TembaTest):
     def assertOrgDeleted(self, org, org_content=()):
         org.refresh_from_db()
 
-        self.assertFalse(org.is_active)
         self.assertEqual({}, org.config)
-        self.assertIsNotNone(org.released_on)
+        self.assertIsNotNone(org.deleted_on)
         self.assertIsNotNone(org.purged_on)
 
         for o in org_content:
@@ -1290,7 +1402,17 @@ class OrgDeleteTest(TembaTest):
         self.assertOrgActive(self.org, org1_content)
         self.assertOrgActive(self.org2, org2_content)
 
-        self.org.release(self.customer_support)
+        with self.assertLogs("temba.orgs.models", "WARNING") as logs:
+            self.org.release(self.customer_support)
+
+        self.assertEqual(
+            [
+                f"WARNING:temba.orgs.models:released 'Child 1' (#{org1_child1.id})",
+                f"WARNING:temba.orgs.models:released 'Child 2' (#{org1_child2.id})",
+                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+            ],
+            logs.output,
+        )
 
         # org and its children should be marked for deletion
         self.assertOrgReleased(self.org, org1_content)
@@ -1313,7 +1435,7 @@ class OrgDeleteTest(TembaTest):
         self.assertOrgActive(self.org2, org2_content)
 
         # make it look like released orgs were released over a week ago
-        Org.objects.exclude(released_on=None).update(released_on=F("released_on") - timedelta(days=8))
+        Org.objects.exclude(deleted_on=None).update(deleted_on=F("deleted_on") - timedelta(days=8))
 
         # a membership added after release shouldn't block deletion of the team it references
         self.org.add_user(self.agent, OrgRole.AGENT, team=Team.objects.get(org=self.org, name="Spam Only"))
@@ -1342,9 +1464,9 @@ class OrgDeleteTest(TembaTest):
         Model.delete(self.org)
 
         # releasing an already released org won't do anything
-        prev_released_on = self.org.released_on
+        prev_deleted_on = self.org.deleted_on
         self.org.release(self.customer_support)
-        self.assertEqual(prev_released_on, self.org.released_on)
+        self.assertEqual(prev_deleted_on, self.org.deleted_on)
 
 
 class AnonOrgTest(TembaTest):

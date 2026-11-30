@@ -25,10 +25,9 @@ from temba.msgs.models import Broadcast, Msg
 from temba.notifications.incidents.builtin import ChannelDisconnectedIncidentType
 from temba.notifications.types import ExportFinishedNotificationType
 from temba.orgs.models import Org, OrgRole
-from temba.request_logs.models import HTTPLog
 from temba.schedules.models import Schedule
 from temba.templates.models import Template, TemplateTranslation
-from temba.tests import TembaTest, cleanup, matchers, mock_mailroom
+from temba.tests import TembaTest, matchers, mock_mailroom
 from temba.tickets.models import Shortcut, TicketExport, Topic
 from temba.triggers.models import Trigger
 from temba.utils.uuid import uuid4, uuid7
@@ -866,58 +865,6 @@ class EndpointsTest(APITestMixin, TembaTest):
             self.assertEqual(404, response.status_code)
         self.assertEqual(404, self.client.get(endpoint_url + "&after=nope").status_code)
 
-    def test_channel_http_logs(self):
-        channel = self.create_channel("WAC", "WhatsApp", "1234")
-
-        def create_log(log_type, channel=channel, is_error=False):
-            return HTTPLog.objects.create(
-                org=channel.org,
-                channel=channel,
-                log_type=log_type,
-                url="https://graph.facebook.com/",
-                request="GET / HTTP/1.1",
-                response="HTTP/1.1 200 OK",
-                is_error=is_error,
-                request_time=10,
-            )
-
-        logs = [create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED) for i in range(50)]
-        logs.append(create_log(HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=True))
-        create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED, channel=self.create_channel("WAC", "Other", "5678"))
-
-        endpoint_url = reverse("api.internal.channel_http_logs") + f".json?channel={channel.uuid}"
-
-        self.assertGetNotPermitted(endpoint_url, [None, self.agent, self.editor])
-
-        # all of its syncs, newest first, a page at a time
-        self.login(self.admin)
-        page1 = self.client.get(endpoint_url).json()
-        self.assertEqual(50, len(page1["results"]))
-        self.assertEqual(
-            {
-                "uuid": str(logs[50].id),
-                "type_display": "WhatsApp Tokens Synced",
-                "is_error": True,
-                "elapsed_ms": 10,
-                "created_on": matchers.ISODatetime(),
-                "url": reverse("request_logs.httplog_read", args=[logs[50].id]),
-            },
-            page1["results"][0],
-        )
-
-        page2 = self.client.get(page1["next"]).json()
-        self.assertEqual([str(logs[0].id)], [r["uuid"] for r in page2["results"]])
-        self.assertIsNone(page2["next"])
-
-        # only for channels of types with templates
-        response = self.client.get(reverse("api.internal.channel_http_logs") + f".json?channel={self.channel.uuid}")
-        self.assertEqual(404, response.status_code)
-        self.assertEqual(404, self.client.get(endpoint_url + "&before=nope").status_code)
-        self.assertEqual(
-            404, self.client.get(reverse("api.internal.channel_http_logs") + ".json?channel=x").status_code
-        )
-
-    @cleanup(valkey=True)
     def test_flows(self):
         endpoint_url = reverse("api.internal.flows") + ".json"
 
@@ -1092,6 +1039,9 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.assertPostNotPermitted(endpoint_url, [None, self.agent])
         self.assertGetNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
+
+        self.login(self.admin)
+        self.assertEqual(405, self.client.options(endpoint_url).status_code)
 
         flow = self.create_flow("Welcome")
         group = self.create_group("Customers")

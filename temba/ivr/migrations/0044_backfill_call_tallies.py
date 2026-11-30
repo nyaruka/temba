@@ -45,7 +45,7 @@ INSERT INTO channels_channeltally AS t (channel_id, scope, count, expires_on)
 ON CONFLICT (channel_id, scope) DO UPDATE SET count = excluded.count WHERE excluded.count > t.count"""
 
 
-def backfill_call_tallies(apps, schema_editor):
+def backfill_call_tallies(apps, schema_editor):  # pragma: no cover
     Org = apps.get_model("orgs", "Org")
 
     with connection.cursor() as cursor:
@@ -67,7 +67,7 @@ def backfill_call_tallies(apps, schema_editor):
             cursor.execute(BACKFILL_CHANNEL_SQL, {**params, "org_id": org_id})
             num_written += cursor.rowcount
 
-        if (i + 1) % 1000 == 0:  # pragma: no cover
+        if (i + 1) % 1000 == 0:
             print(f" > backfilled call tallies for {i + 1}/{len(org_ids)} orgs")
 
     if num_written:

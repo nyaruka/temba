@@ -714,7 +714,11 @@ class Msg(models.Model):
         return Attachment.parse_all(self.attachments)
 
     def get_logs(self) -> list:
-        return ChannelLog.get_by_uuid(self.channel, self.log_uuids or [])
+        uuids = list(self.log_uuids or [])
+        for segment_uuids in self.segments.values_list("log_uuids", flat=True):
+            uuids.extend(segment_uuids or [])
+
+        return ChannelLog.get_by_uuid(self.channel, list(dict.fromkeys(uuids)))  # DynamoDB rejects duplicate keys
 
     def handle(self):  # pragma: no cover
         """
@@ -866,6 +870,31 @@ class Msg(models.Model):
         ]
 
 
+class MsgSegment(models.Model):
+    """
+    One of the external identifiers a provider returned for an outgoing message, e.g. one per part of a message it
+    split. Rows are written and updated by courier, which looks status reports up by channel and identifier and derives
+    the message's status from those of its segments.
+    """
+
+    pk = models.CompositePrimaryKey("channel", "external_identifier")
+    channel = models.ForeignKey(  # only to key lookups, so unconstrained and indexed by the primary key
+        "channels.Channel", on_delete=models.DO_NOTHING, db_constraint=False, db_index=False
+    )
+    external_identifier = models.CharField(max_length=255)
+    msg = models.ForeignKey(Msg, on_delete=models.DB_CASCADE, related_name="segments")
+    status = models.CharField(max_length=1, choices=Msg.STATUS_CHOICES)  # unindexed so status updates can be HOT
+    log_uuids = ArrayField(models.UUIDField(), null=True)  # status report logs, kept off the message row
+
+    @classmethod
+    def check(cls, **kwargs):
+        # Django won't mix a database level cascade with the Python level PROTECTs on Msg's own foreign keys, but those
+        # never delete a message so can't skip the database cascade. Cascading in the database means messages deleted
+        # outside of Django, e.g. by the archiver, don't leave segments behind.
+        msg_field = cls._meta.get_field("msg")
+        return [e for e in super().check(**kwargs) if not (e.id == "fields.E323" and e.obj is msg_field)]
+
+
 class BroadcastMsgCount(BaseSquashableCount):
     """
     Maintains count of how many msgs are tied to a broadcast
@@ -1014,6 +1043,7 @@ class Label(OrgAsset, DependencyMixin):
     org_limit_key = Org.LIMIT_LABELS
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="msgs_labels")
+    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(cls, org, user, name: str):
@@ -1085,8 +1115,9 @@ class Label(OrgAsset, DependencyMixin):
 
         self.name = self._deleted_name()
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
     def __str__(self):  # pragma: needs cover
         return self.name

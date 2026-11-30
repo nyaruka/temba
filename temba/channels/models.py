@@ -890,9 +890,10 @@ class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
     def check_credentials(self) -> bool:
         return self.type.check_credentials(self.config)
 
-    def release(self, user, *, trigger_sync: bool = True, interrupt: bool = True):
+    def release(self, user, *, trigger_sync: bool = True, interrupt: bool = True, raise_twilio_errors: bool = False):
         """
-        Releases this channel making it inactive
+        Releases this channel making it inactive. Twilio errors can be raised instead of logged so that a user removing
+        the channel can be told to try again, since Twilio would otherwise keep sending to us for its number.
         """
         from temba.channels.tasks import interrupt_channel_task
 
@@ -901,8 +902,10 @@ class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
         # ask the channel type to deactivate - as this usually means calling out to external APIs it can fail
         try:
             self.type.deactivate(self)
-        except TwilioRestException as e:
-            raise e
+        except TwilioRestException:
+            if raise_twilio_errors:
+                raise
+            logger.error("Unable to deactivate a Twilio channel", exc_info=True)
         except Exception as e:
             # proceed with removing this channel but log the problem
             logger.error(f"Unable to deactivate a channel: {str(e)}", exc_info=True)

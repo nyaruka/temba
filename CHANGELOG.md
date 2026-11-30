@@ -1,3 +1,36 @@
+## v26.3.242 (2026-11-30)
+ * Log each workspace when it's released
+
+## v26.3.241 (2026-11-30)
+ * Add Org.deletes_on for scheduling deletion of suspended workspaces
+ * Add deleted_on to globals, labels, topics, LLMs, fields, campaigns and resthooks, written alongside is_active and backfilled
+ * Don't delete a suspended org whose children aren't all suspended
+ * Don't let one org's failure hold up deleting other suspended orgs
+ * Remove released channels migration test and exclude its backfill from coverage
+
+## v26.3.240 (2026-11-30)
+ * Add log_uuids to MsgSegment and include them in a message's logs
+
+## v26.3.239 (2026-11-30)
+ * Remove the WhatsApp HTTP log types and the channel sync logs page
+ * Stop logging Turn.io token refreshes
+ * Drop the Org.is_active and released_on columns
+
+## v26.3.238 (2026-11-30)
+ * Add MsgSegment model for per-part external identifiers of outgoing messages
+ * Remove Org.is_active and released_on from the model, keeping their columns
+
+## v26.3.237 (2026-11-30)
+ * Claim Turn.io channels with an API token instead of login credentials
+ * Use Org.deleted_on to tell whether a workspace is active
+
+## v26.3.236 (2026-11-27)
+ * Add Org.deleted_on, written alongside is_active and backfilled from released_on
+
+## v26.3.235 (2026-11-25)
+ * Return 400s rather than 500s for malformed flow saves, simulator requests and internal API OPTIONS (#7359)
+ * Read airtime transfer logs from DynamoDB and drop HTTPLog.airtime_transfer
+
 ## v26.3.234 (2026-11-25)
  * Drop the Org.deleted_on column (#7356)
 

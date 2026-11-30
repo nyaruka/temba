@@ -78,6 +78,12 @@ msgstr "Supprimer le modèle"
 msgid "Your LLM model has been deleted."
 msgstr "Votre modèle LLM a été supprimé."
 
+msgid "Create Transfer"
+msgstr "Créer le transfert"
+
+msgid "Confirm Transfer"
+msgstr "Confirmer le transfert"
+
 msgid "Recent Airtime Transfers"
 msgstr "Récents transferts d'unités"
 
@@ -1439,6 +1445,9 @@ msgstr "Impossible d'enregistrer les webhooks: %(resp)s"
 msgid "Unable to remove webhooks: %(resp)s"
 msgstr "Impossible de supprimer les webhooks: %(resp)s"
 
+msgid "Created in the Turn.io settings under API & Webhooks, with an expiry date after which the channel stops working."
+msgstr "Créé dans les paramètres de Turn.io sous API & Webhooks, avec une date d'expiration après laquelle le canal cesse de fonctionner."
+
 msgid "Access Token"
 msgstr "Jeton d'accès"
 
@@ -1451,11 +1460,14 @@ msgstr "Namespace"
 msgid "The namespace of your WhatsApp templates."
 msgstr "L'espace de noms de vos modèles WhatsApp."
 
-msgid "Unable to check WhatsApp enterprise account, please check username and password"
-msgstr "Impossible de vérifier le compte d'entreprise WhatsApp, veuillez vérifier le nom d'utilisateur et le mot de passe"
+msgid "Unable to access Turn.io with this token."
+msgstr "Impossible d'accéder à Turn.io avec ce jeton."
 
 msgid "Unable to access Messages templates from turn.io"
 msgstr "Impossible d'accéder aux modèles de messages depuis turn.io"
+
+msgid "Replaces the token the channel is using, which is kept if this is blank."
+msgstr "Remplace le jeton utilisé par le canal, qui est conservé si ce champ est vide."
 
 #, python-format
 msgid "%(link)s offers phone numbers in many countries, and a number from your Twilio account can handle both SMS and voice calls, so contacts can text it or call it and be answered by your flows. Where the number supports it, messages can include photos and other media."
@@ -3391,21 +3403,6 @@ msgstr "Code de confirmation non valide"
 msgid "Getting Started"
 msgstr "Mise en route"
 
-msgid "Airtime Transferred"
-msgstr "Temps d'antenne transféré"
-
-msgid "WhatsApp Templates Synced"
-msgstr "Modèles WhatsApp synchronisés"
-
-msgid "WhatsApp Tokens Synced"
-msgstr "Jetons WhatsApp synchronisés"
-
-msgid "WhatsApp Contacts Refreshed"
-msgstr "Actualisation des contacts WhatsApp"
-
-msgid "WhatsApp Health Check"
-msgstr "Bilan de santé de WhatsApp"
-
 msgid "Failed Webhooks"
 msgstr "Webhooks en échec"
 
@@ -3414,9 +3411,6 @@ msgstr "Tous les journaux"
 
 msgid "Errors"
 msgstr "Erreurs"
-
-msgid "Sync Logs"
-msgstr "Journaux de synchronisation"
 
 msgid "Yearly"
 msgstr "Annuel"
@@ -4068,11 +4062,8 @@ msgstr "Aucun transfert de crédit téléphonique"
 msgid "Back"
 msgstr "Retour"
 
-msgid "HTTP Logs"
-msgstr "Journaux HTTP"
-
-msgid "No Data"
-msgstr "Pas de données"
+msgid "Logs"
+msgstr "Journaux"
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
 msgstr "Vous n'êtes membre d'aucun espace de travail et vous avez besoin d'une invitation pour continuer."
@@ -4327,12 +4318,6 @@ msgstr "Message sortant vers"
 msgid "Call with"
 msgstr "Appel avec"
 
-msgid "OK"
-msgstr "OK"
-
-msgid "Learn more"
-msgstr "En savoir plus"
-
 msgid "Sending is paused"
 msgstr "L'envoi est en pause"
 
@@ -4407,6 +4392,9 @@ msgstr "Journaux récents"
 
 msgid "View all"
 msgstr "Tout voir"
+
+msgid "OK"
+msgstr "OK"
 
 #, python-format
 msgid "Failed after %(ms)s ms"
@@ -4774,8 +4762,21 @@ msgstr "Vous pouvez connecter rapidement les numéros TextIt WhatsApp en entrant
 msgid "To get started, you'll need your number and Commio account ID, along with your Commio username and an API token, which you can create under API, Tokens in the Commio customer portal."
 msgstr "Pour commencer, vous aurez besoin de votre numéro et de l'ID de votre compte Commio, ainsi que de votre nom d'utilisateur Commio et d'un jeton d'API, que vous pouvez créer sous API, Tokens dans le portail client Commio."
 
-msgid "To get started, you'll need your WhatsApp number along with its username, password, access token and namespace, all of which are under Settings &gt; API &amp; Webhooks in Turn."
-msgstr "Pour commencer, vous aurez besoin de votre numéro WhatsApp ainsi que de son nom d'utilisateur, de son mot de passe, de son jeton d'accès et de son namespace, tous disponibles sous Settings &gt; API &amp; Webhooks dans Turn."
+msgid "To get started, you'll need your WhatsApp number along with its access token and namespace, and an API token created in Turn.io:"
+msgstr "Pour commencer, vous aurez besoin de votre numéro WhatsApp ainsi que de son jeton d'accès et de son espace de noms, et d'un jeton API créé dans Turn.io :"
+
+msgid "In Turn.io, open Settings &gt; API &amp; Webhooks."
+msgstr "Dans Turn.io, ouvrez Settings &gt; API &amp; Webhooks."
+
+msgid "Click Create a Token."
+msgstr "Cliquez sur Create a Token."
+
+msgid "Give the token a name and an expiration date, then copy it into the form below."
+msgstr "Donnez au jeton un nom et une date d'expiration, puis copiez-le dans le formulaire ci-dessous."
+
+#, python-format
+msgid "See Turn.io's %(link)sauthentication documentation%(endlink)s for more about API tokens."
+msgstr "Consultez la %(link)sdocumentation d'authentification%(endlink)s de Turn.io pour en savoir plus sur les jetons API."
 
 msgid "To get started, pick a number that's already on your Twilio account, or search for a new one to buy. Buying a number charges your Twilio account."
 msgstr "Pour commencer, choisissez un numéro déjà présent sur votre compte Twilio, ou recherchez-en un nouveau à acheter. L'achat d'un numéro est facturé sur votre compte Twilio."
@@ -5263,6 +5264,9 @@ msgstr "Accès du personnel"
 
 msgid "End"
 msgstr "Fin"
+
+msgid "Learn more"
+msgstr "En savoir plus"
 
 msgid "No calls"
 msgstr "Aucun appel"
@@ -6024,12 +6028,6 @@ msgstr "Apprendre - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Plus de vidéos"
-
-msgid "No sync logs yet."
-msgstr "Aucun journal de synchronisation pour l'instant."
-
-msgid "No sync events yet"
-msgstr "Aucun événement de synchronisation pour l'instant"
 
 msgid "Channel Event"
 msgstr "Evénement du relayeur"

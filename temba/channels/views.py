@@ -1117,7 +1117,7 @@ class ChannelCRUDL(SmartCRUDL):
             channel = self.get_object()
 
             try:
-                channel.release(request.user)
+                channel.release(request.user, raise_twilio_errors=True)
             except TwilioRestException as e:
                 messages.error(
                     request,

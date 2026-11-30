@@ -80,6 +80,7 @@ class Topic(OrgAsset, DependencyMixin):
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="topics")
     is_default = models.BooleanField(default=False)
+    deleted_on = models.DateTimeField(null=True)
 
     org_limit_key = Org.LIMIT_TOPICS
 
@@ -136,7 +137,7 @@ class Topic(OrgAsset, DependencyMixin):
         return org.topics.filter(is_active=True) if restricted is None else restricted
 
     def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system topics"
+        assert not (self.is_system and not self.org.deleted_on), "can't release system topics"
         assert not self.tickets.exists(), "can't release topic with tickets"
 
         super().release(user)
@@ -150,9 +151,10 @@ class Topic(OrgAsset, DependencyMixin):
         ).delete()
 
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
     def as_engine_ref(self) -> dict:
         return {"uuid": str(self.uuid), "name": self.name}
@@ -202,7 +204,7 @@ class Team(DeletedOnMixin, OrgAsset):
         return self.org.users.filter(orgmembership__team=self)
 
     def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system teams"
+        assert not (self.is_system and not self.org.deleted_on), "can't release system teams"
 
         # re-assign agents in this team to the default team
         OrgMembership.objects.filter(org=self.org, team=self).update(team=self.org.default_team)
