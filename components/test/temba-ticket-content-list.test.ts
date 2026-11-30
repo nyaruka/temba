@@ -1,7 +1,15 @@
 import { expect } from '@open-wc/testing';
 import { CustomEventType } from '../src/interfaces';
 import { TicketContentList } from '../src/list/TicketContentList';
-import { clearMockGets, getComponent, mockGET, mockNow } from './utils.test';
+import {
+  assertScreenshot,
+  clearMockGets,
+  getClip,
+  getComponent,
+  loadStore,
+  mockGET,
+  mockNow
+} from './utils.test';
 
 const TAG = 'temba-ticket-content-list';
 
@@ -104,6 +112,8 @@ describe('temba-ticket-content-list', () => {
       paged_by: 'cursor'
     });
 
+    // the store gives dates their format
+    await loadStore();
     const list = await getList({ endpoint: '/ticket/folder/all/' });
 
     expect(headerLabels(list)).to.deep.equal([
@@ -147,6 +157,8 @@ describe('temba-ticket-content-list', () => {
     // the count is of open tickets
     const status = list.shadowRoot.querySelector('.pager-status');
     expect(status.textContent.trim()).to.equal('3 open');
+
+    await assertScreenshot('content-list/tickets', getClip(list));
   });
 
   it('leaves out the assignee for a folder of the same assignee', async () => {

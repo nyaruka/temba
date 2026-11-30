@@ -42,8 +42,15 @@ export class TicketContentList extends ContentList<Contact> {
       .contact-cell {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 2px;
         min-width: 0;
+      }
+
+      /* the user circle's 26px scaled to 20px, which keeps its own
+         spacing to the name */
+      .contact-cell .avatar {
+        flex-shrink: 0;
+        --temba-scale: 0.77;
       }
 
       .contact-name {
@@ -196,11 +203,13 @@ export class TicketContentList extends ContentList<Contact> {
     const ticket = item.ticket;
     switch (column.key) {
       case 'contact':
+        // a small avatar, sized to the row, without the channel the bigger
+        // ones show on their corner
         return html`<div class="contact-cell">
-          <temba-contact-avatar
+          <temba-user
+            class="avatar"
             name=${item.first_name ? item.name : ''}
-            scheme=${item.scheme || ''}
-          ></temba-contact-avatar>
+          ></temba-user>
           <span class="contact-name" title=${item.name || ''}
             >${item.name}</span
           >
