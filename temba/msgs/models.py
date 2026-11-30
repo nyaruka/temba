@@ -714,7 +714,11 @@ class Msg(models.Model):
         return Attachment.parse_all(self.attachments)
 
     def get_logs(self) -> list:
-        return ChannelLog.get_by_uuid(self.channel, self.log_uuids or [])
+        uuids = list(self.log_uuids or [])
+        for segment_uuids in self.segments.values_list("log_uuids", flat=True):
+            uuids.extend(segment_uuids or [])
+
+        return ChannelLog.get_by_uuid(self.channel, list(dict.fromkeys(uuids)))  # DynamoDB rejects duplicate keys
 
     def handle(self):  # pragma: no cover
         """
@@ -880,6 +884,7 @@ class MsgSegment(models.Model):
     external_identifier = models.CharField(max_length=255)
     msg = models.ForeignKey(Msg, on_delete=models.DB_CASCADE, related_name="segments")
     status = models.CharField(max_length=1, choices=Msg.STATUS_CHOICES)  # unindexed so status updates can be HOT
+    log_uuids = ArrayField(models.UUIDField(), null=True)  # status report logs, kept off the message row
 
     @classmethod
     def check(cls, **kwargs):
