@@ -3636,6 +3636,9 @@ msgstr "Novo tópico"
 msgid "Export Raw"
 msgstr "Exportar bruto"
 
+msgid "Edit Topic"
+msgstr "Editar tópico"
+
 msgid "Add Note"
 msgstr "Adicionar nota"
 
@@ -6218,8 +6221,11 @@ msgstr "Falha ao carregar"
 msgid "Any tickets opened within the selected date range will be included. You may optionally include additional columns for fields for each contact."
 msgstr "Serão incluídos todos os tickets abertos dentro do intervalo de datas selecionado. Você pode, opcionalmente, incluir colunas adicionais para os campos de cada contato."
 
-msgid "Edit Topic"
-msgstr "Editar tópico"
+msgid "You're all caught up"
+msgstr "Você está em dia"
+
+msgid "No tickets"
+msgstr "Nenhum ticket"
 
 msgid "All agents"
 msgstr "Todos os agentes"
@@ -6232,9 +6238,6 @@ msgstr "Mais recentes"
 
 msgid "See more tickets"
 msgstr "Ver mais tickets"
-
-msgid "You're all caught up"
-msgstr "Você está em dia"
 
 msgid "There are no tickets here waiting on you. New ones will show up here as they come in."
 msgstr "Não há tickets aqui esperando por você. Os novos aparecerão aqui assim que chegarem."

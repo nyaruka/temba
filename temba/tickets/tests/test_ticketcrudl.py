@@ -33,11 +33,21 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.login(self.admin)
 
-        # the ticket page uses the chat + card layout, sharing the contact card settings
+        # the ticket page is a list of the folder's tickets, which opens a ticket in a sheet
+        response = self.client.get(list_url)
+        self.assertContains(response, "<temba-ticket-content-list")
+        self.assertContains(response, 'endpoint="/ticket/folder/mine/"')
+        self.assertContains(response, "<temba-sheet")
+        self.assertNotContains(response, "temba-card-layout")
+        self.assertEqual("", response.context["open_ticket"])
+
+        # the sheet uses the chat + card layout, sharing the contact card settings
         self.admin.settings = {"contact_cards": {"order": ["card-notepad", "card-fields"], "collapsed": []}}
         self.admin.save(update_fields=("settings",))
 
-        response = self.client.get(list_url)
+        response = self.client.get(list_url, HTTP_X_TEMBA_SHEET="1")
+        self.assertEqual(["tickets/ticket_sheet.html"], [t.name for t in response.templates][:1])
+        self.assertNotContains(response, "<temba-ticket-content-list")
         self.assertContains(response, "temba-card-layout")
         self.assertContains(response, "temba-page-header")
         self.assertContains(response, 'id="card-details"')
@@ -53,13 +63,14 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # human agents can see contact details on tickets but can't edit them
         self.login(self.agent)
-        response = self.client.get(list_url)
+        response = self.client.get(list_url, HTTP_X_TEMBA_SHEET="1")
         self.assertContains(response, 'id="card-details"')
         self.assertContains(response, "temba-contact-details")
         self.assertContains(response, 'role="T"')
         self.assertNotRegex(response.content.decode(), r"<temba-contact-details\b[^>]*\beditable(?:\s|>)")
 
-        # the cross-ticket search modal is only mounted for users who can access all topics
+        # the cross-ticket search modal is only mounted for users who can access all topics, on the page
+        response = self.client.get(list_url)
         self.assertTrue(response.context["can_search"])
         self.assertContains(response, "<temba-ticket-search")
 
@@ -84,9 +95,14 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("All", response.context["title"])
         self.assertEqual("all", response.context["folder"])
 
-        # the selected contact's name heads their chat card, the same header as on the contact page
+        # the page opens its sheet on our ticket
+        self.assertEqual(str(ticket.uuid), response.context["open_ticket"])
+
+        # in which the selected contact's name heads their chat card, the same header as on the contact page
+        response = self.client.get(deep_link, HTTP_X_TEMBA_SHEET="1")
         self.assertContains(response, '<div slot="header" class="contact-header">')
         self.assertContains(response, 'class="back-button"')
+        self.assertContains(response, f'nextselection="{ticket.uuid}"')
 
         # our ticket exists on the first page, so it'll get flagged to be focused
         self.assertEqual(str(ticket.uuid), response.context["nextUUID"])
@@ -122,6 +138,10 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("Support", response.context["title"])
         self.assertEqual(str(self.support.uuid), response.context["folder"])
 
+        # the ticket's menu in the sheet is just for the ticket, editing the topic is for the list page's header
+        self.assertContentMenu(deep_link, self.admin, ["Add Note"])
+        self.assertContentMenu(f"{list_url}{self.support.uuid}/", self.admin, ["Edit"])
+
         # try to link to our ticket but with mismatched topic - redirected to All
         deep_link = f"{list_url}{self.sales.uuid}/{str(ticket.uuid)}/"
 
@@ -137,6 +157,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.assertListFetch(assignee_link, [self.agent])
         self.assertEqual("all", response.context["folder"])
         self.assertEqual(str(self.admin.uuid), response.context["assignee_uuid"])
+        self.assertEqual(f"/ticket/folder/all/?assignee={self.admin.uuid}", response.context["list_url"])
 
         # assignee filter is not passed on non-all folders
         response = self.assertListFetch(f"{list_url}mine/?assignee={self.admin.uuid}", [self.admin])
@@ -187,6 +208,17 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(str(ticket.uuid), response.context["uuid"])
         self.assertNotIn("nextUUID", response.context)
         self.assertEqual("?order=oldest", response.context["tickets_query"])
+
+        # the list page sorts its own list for that order, so its endpoint doesn't ask for it
+        self.assertEqual("/ticket/folder/all/", response.context["list_url"])
+        self.assertContains(response, 'order="oldest"')
+
+        # the page opens the sheet in the order it's showing, which needn't be the saved one yet
+        response = self.requestView(f"/ticket/all/{ticket.uuid}/?order=newest", self.admin, HTTP_X_TEMBA_SHEET="1")
+        self.assertEqual("newest", response.context["ticket_order"])
+        self.assertEqual(str(ticket.uuid), response.context["nextUUID"])
+        response = self.requestView(f"/ticket/all/{ticket.uuid}/?order=oldest", self.admin, HTTP_X_TEMBA_SHEET="1")
+        self.assertEqual("oldest", response.context["ticket_order"])
 
         # and the list's fetch for that one ticket returns it, closed as it is
         response = self.requestView(f"/ticket/folder/all/{ticket.uuid}?order=oldest", self.admin)
@@ -394,13 +426,17 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
             return response
 
-        # the list page offers editing a user topic, but not the system one or a folder
-        def topic_editable(url):
-            return self.requestView(url, self.admin).context["topic_editable"]
-
-        self.assertFalse(topic_editable(f"/ticket/{self.org.default_topic.uuid}/"))
-        self.assertTrue(topic_editable(f"/ticket/{self.sales.uuid}/"))
-        self.assertFalse(topic_editable("/ticket/mine/"))
+        # the list page's header can edit a user topic, but not the system one or a folder
+        self.assertContentMenu(f"/ticket/{self.org.default_topic.uuid}/", self.admin, [])
+        self.assertContentMenu(f"/ticket/{self.sales.uuid}/", self.admin, ["Edit"])
+        response = self.requestView(
+            f"/ticket/{self.sales.uuid}/", self.admin, HTTP_X_TEMBA_CONTENT_MENU=1, HTTP_X_TEMBA_SPA=1
+        )
+        edit = response.json()["items"][0]
+        self.assertEqual(("modax", True), (edit["type"], edit["as_button"]))
+        self.assertEqual(f"/topic/update/{self.sales.uuid}/", edit["url"])
+        self.assertContentMenu(f"/ticket/{self.sales.uuid}/", self.agent, [])
+        self.assertContentMenu("/ticket/mine/", self.admin, [])
 
         # and the menu says which topics can be edited, for when the list switches between them
         menu = self.requestView(reverse("tickets.ticket_menu"), self.admin).json()["results"]
@@ -705,6 +741,25 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # deep links work for closed tickets too
         assert_tickets(f"{all_url}{str(c2_t2.uuid)}", self.admin, expected=[c2_t2])
 
+        # a list page can ask for bigger pages, within a limit, which its next link keeps asking for
+        response = self.requestView(f"{all_url}?page_size=3", self.admin)
+        self.assertEqual("cursor", response.json()["paged_by"])
+        self.assertEqual(
+            [str(c2_t1.uuid), str(c4_t1.uuid), str(c1_t1.uuid)],
+            [t["ticket"]["uuid"] for t in response.json()["results"]],
+        )
+        self.assertTrue(response.json()["next"].endswith("&page_size=3"))
+        response = self.requestView(response.json()["next"], self.admin)
+        self.assertEqual(
+            [str(c3_t2.uuid), str(c3_t1.uuid), str(c2_t2.uuid)],
+            [t["ticket"]["uuid"] for t in response.json()["results"]],
+        )
+        with patch("temba.tickets.views.TicketCRUDL.Folder.paginate_by", 4):
+            self.assertEqual(4, len(self.requestView(f"{all_url}?page_size=foo", self.admin).json()["results"]))
+        with patch("temba.tickets.views.TicketCRUDL.Folder.MAX_PAGE_SIZE", 2):
+            self.assertEqual(2, len(self.requestView(f"{all_url}?page_size=50", self.admin).json()["results"]))
+        self.assertEqual(1, len(self.requestView(f"{all_url}?page_size=0", self.admin).json()["results"]))
+
         # paging serves open pages first, crossing into closed tickets when open runs short
         with patch("temba.tickets.views.TicketCRUDL.Folder.paginate_by", 2):
             response = self.requestView(all_url, self.admin)
@@ -858,6 +913,16 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         unassigned_url = reverse("tickets.ticket_folder", kwargs={"folder": "unassigned"})
 
         with patch("temba.tickets.views.TicketCRUDL.Folder.paginate_by", 2):
+            # a list page asks for it as a sort on last activity, ascending
+            self.assertEqual(
+                uuids(self.requestView(f"{all_url}?order=oldest", self.admin)),
+                uuids(self.requestView(f"{all_url}?sort=last_activity_on", self.admin)),
+            )
+            self.assertNotEqual(
+                uuids(self.requestView(f"{all_url}?order=oldest", self.admin)),
+                uuids(self.requestView(f"{all_url}?sort=-last_activity_on", self.admin)),
+            )
+
             # open tickets only, least recent activity first, paged by an exact cursor so the tie isn't split
             response = self.requestView(f"{all_url}?order=oldest", self.admin)
             self.assertEqual([str(mine.uuid), str(tickets[0].uuid)], uuids(response))

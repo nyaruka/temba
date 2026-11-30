@@ -374,7 +374,9 @@ class TicketCRUDL(SmartCRUDL):
 
     class List(SpaMixin, SearchMixin, ContextMenuMixin, OrgPermsMixin, SmartListView):
         """
-        Placeholder view for the ticketing frontend components which fetch tickets from the folders view below.
+        A folder's tickets as a list page, which opens a ticket in a sheet over itself. The sheet is this view too: it
+        renders the ticket beside the folder's list and the contact's cards. Both read their tickets from the folder
+        view below.
         """
 
         @classmethod
@@ -424,8 +426,26 @@ class TicketCRUDL(SmartCRUDL):
             return folder, None, False
 
         @cached_property
+        def topic_editable(self) -> bool:
+            folder = self.tickets_path[0]
+            return (
+                isinstance(folder, TopicFolder)
+                and not folder.topic.is_system
+                and self.has_org_perm("tickets.topic_update")
+            )
+
+        @cached_property
         def oldest_first(self) -> bool:
+            # the list page opens the sheet in the order it's showing, which is otherwise the user's own
+            if order := self.request.GET.get("order"):
+                return order == TicketCRUDL.Folder.ORDER_OLDEST
+
             return self.request.user.settings.get("ticket_order") == TicketCRUDL.Folder.ORDER_OLDEST
+
+        def get_template_names(self):
+            if self.is_sheet():
+                return ["tickets/ticket_sheet.html"]
+            return super().get_template_names()
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
@@ -433,6 +453,8 @@ class TicketCRUDL(SmartCRUDL):
             folder, ticket, in_page = self.tickets_path
 
             context["title"] = folder.name
+            # the ticket the page opens its sheet on as it loads
+            context["open_ticket"] = str(ticket.uuid) if ticket else ""
             context["folder"] = str(folder.slug)
             context["has_tickets"] = self.request.org.tickets.exists()
             context["msg_logs_after"] = ChannelLog.get_retention_cutoff().isoformat()
@@ -453,17 +475,15 @@ class TicketCRUDL(SmartCRUDL):
             # the list's endpoint query is built the same way by the page's script, which reloads the list
             # whenever the two differ
             context["ticket_order"] = TicketCRUDL.Folder.ORDER_OLDEST if self.oldest_first else "newest"
-            context["topic_editable"] = (
-                isinstance(folder, TopicFolder)
-                and not folder.topic.is_system
-                and self.has_org_perm("tickets.topic_update")
-            )
             query = []
             if "assignee_uuid" in context:
                 query.append(f"assignee={assignee_uuid}")
             if self.oldest_first:
                 query.append(f"order={TicketCRUDL.Folder.ORDER_OLDEST}")
             context["tickets_query"] = f"?{'&'.join(query)}" if query else ""
+            # the list page asks for its order as a sort of its own
+            list_url = reverse("tickets.ticket_folder", kwargs={"folder": folder.slug})
+            context["list_url"] = f"{list_url}?assignee={assignee_uuid}" if "assignee_uuid" in context else list_url
 
             # pass agent permission flags to template
             membership = self.request.org.get_membership(self.request.user)
@@ -475,6 +495,17 @@ class TicketCRUDL(SmartCRUDL):
 
         def build_context_menu(self, menu):
             folder, ticket, in_page = self.tickets_path
+
+            # the folder's own menu, which heads its list page, can edit the topic it is
+            if not self.kwargs.get("uuid") and self.topic_editable:
+                menu.add_modax(
+                    _("Edit"),
+                    "edit-topic",
+                    reverse("tickets.topic_update", args=[folder.topic.uuid]),
+                    title=_("Edit Topic"),
+                    on_submit="refreshMenu(); reloadContent()",
+                    as_button=True,
+                )
 
             if ticket and ticket.status == Ticket.STATUS_OPEN:
                 if self.has_org_perm("tickets.ticket_note"):
@@ -494,9 +525,13 @@ class TicketCRUDL(SmartCRUDL):
         # microsecond timestamp of 9999-12-31 23:59:59 - anything beyond this can't be converted to a datetime
         MAX_CURSOR = 253_402_300_799_000_000
         MAX_CHANGED = 100  # the most changed tickets a refresh reads, which clients batch to
+        MAX_PAGE_SIZE = 100
 
         # ?order= value for the oldest first order, anything else is the default newest first
         ORDER_OLDEST = "oldest"
+
+        # ?sort= value a list page asks for the oldest first order as, sorting on last activity
+        SORT_OLDEST = "last_activity_on"
 
         @classmethod
         def derive_url_pattern(cls, path, action):
@@ -521,7 +556,18 @@ class TicketCRUDL(SmartCRUDL):
 
         @cached_property
         def oldest_first(self) -> bool:
-            return self.request.GET.get("order") == self.ORDER_OLDEST
+            # the list page asks for it as a sort on last activity
+            return (
+                self.request.GET.get("order") == self.ORDER_OLDEST or self.request.GET.get("sort") == self.SORT_OLDEST
+            )
+
+        @cached_property
+        def page_size(self) -> int:
+            # a list page can ask for bigger pages than the ticket sheet's list, up to a limit
+            try:
+                return min(max(int(self.request.GET.get("page_size", self.paginate_by)), 1), self.MAX_PAGE_SIZE)
+            except ValueError:
+                return self.paginate_by
 
         def _get_queryset(self, *, ordered: bool, oldest_first: bool = False):
             qs = self.folder.get_queryset(
@@ -628,7 +674,7 @@ class TicketCRUDL(SmartCRUDL):
                         )
                     )
 
-                return list(qs[: self.paginate_by])
+                return list(qs[: self.page_size])
 
             # pages are read in index order - open before closed, then most recent activity - and paged by an
             # exact (status, last_activity_on, id) cursor so that tickets sharing a timestamp can't be lost. The
@@ -649,7 +695,7 @@ class TicketCRUDL(SmartCRUDL):
                     )
                 )
 
-            return list(qs[: self.paginate_by])
+            return list(qs[: self.page_size])
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
@@ -730,7 +776,12 @@ class TicketCRUDL(SmartCRUDL):
             count_label = ngettext("%(count)s open ticket", "%(count)s open tickets", count) % {
                 "count": number_format(count, force_grouping=True)
             }
-            results = {"results": [as_json(t) for t in context["tickets"]], "count": count, "count_label": count_label}
+            results = {
+                "results": [as_json(t) for t in context["tickets"]],
+                "count": count,
+                "count_label": count_label,
+                "paged_by": "cursor",
+            }
 
             # an oldest first list only loads the oldest part of a folder, so it can't take the newest activity it
             # has seen as where to poll for new activity from - it polls from when its first page was read instead
@@ -741,7 +792,7 @@ class TicketCRUDL(SmartCRUDL):
             # they're ordered oldest first, so a next link from the newest ticket would page backwards from an
             # arbitrary point
             is_refresh = self._int_param("after") or self._changed_param()
-            if not is_refresh and len(context["tickets"]) >= self.paginate_by:
+            if not is_refresh and len(context["tickets"]) >= self.page_size:
                 last = context["tickets"][-1]
 
                 # the uuid part of the pattern is optional so it can only be reversed by folder
@@ -759,6 +810,8 @@ class TicketCRUDL(SmartCRUDL):
                     )
                 if self.assignee:
                     next_url += f"&assignee={self.assignee.uuid}"
+                if self.page_size != self.paginate_by:
+                    next_url += f"&page_size={self.page_size}"
 
                 results["next"] = next_url
 
