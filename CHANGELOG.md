@@ -1,3 +1,7 @@
+## v26.3.237 (2026-11-30)
+ * Claim Turn.io channels with an API token instead of login credentials
+ * Use Org.deleted_on to tell whether a workspace is active
+
 ## v26.3.236 (2026-11-27)
  * Add Org.deleted_on, written alongside is_active and backfilled from released_on
 
