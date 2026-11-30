@@ -555,7 +555,7 @@ class ContactField(OrgAsset, DependencyMixin):
         return {"icon": "info" if self.is_proxy else "fields", "type": "field"}
 
     def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system fields"
+        assert not (self.is_system and not self.org.deleted_on), "can't release system fields"
 
         super().release(user)
 
@@ -1800,7 +1800,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
         Releases this group, removing all contacts and marking as inactive
         """
 
-        assert not (self.is_system and self.org.is_active), "can't release system groups"
+        assert not (self.is_system and not self.org.deleted_on), "can't release system groups"
 
         from .tasks import release_group_task
 
