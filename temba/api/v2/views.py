@@ -710,7 +710,7 @@ class CampaignsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
     def get_queryset(self):
         queryset = super().get_queryset()
 
-        return queryset.filter(is_active=True, is_archived=False)
+        return queryset.filter(deleted_on=None, is_archived=False)
 
     def filter_queryset(self, queryset):
         # filter by UUID (optional)
@@ -888,7 +888,7 @@ class CampaignEventsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEn
         return queryset.prefetch_related(
             Prefetch("campaign", queryset=Campaign.objects.only("uuid", "name")),
             Prefetch("flow", queryset=Flow.objects.only("uuid", "name")),
-            Prefetch("relative_to", queryset=ContactField.objects.filter(is_active=True).only("key", "name")),
+            Prefetch("relative_to", queryset=ContactField.objects.filter(deleted_on=None).only("key", "name")),
         )
 
     @classmethod
@@ -1458,7 +1458,7 @@ class DefinitionsEndpoint(BaseEndpoint):
             flows = set()
 
         if campaign_uuids:
-            campaigns = set(Campaign.objects.filter(uuid__in=campaign_uuids, org=org, is_active=True))
+            campaigns = set(Campaign.objects.filter(uuid__in=campaign_uuids, org=org, deleted_on=None))
         else:
             campaigns = set()
 
@@ -1566,7 +1566,7 @@ class FieldsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
     def derive_queryset(self):
         org = self.request.org
         return (
-            self.model.objects.filter(org=org, is_active=True, is_proxy=False)
+            self.model.objects.filter(org=org, deleted_on=None, is_proxy=False)
             .annotate(
                 flow_count=SubqueryCount(Flow.objects.filter(field_dependencies__id=OuterRef("id"), is_active=True))
             )
@@ -1818,7 +1818,7 @@ class GlobalsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
     lookup_params = {"key": "key"}
 
     def derive_queryset(self):
-        return self.model.objects.filter(org=self.request.org, is_active=True)
+        return self.model.objects.filter(org=self.request.org, deleted_on=None)
 
     def filter_queryset(self, queryset):
         params = self.request.query_params
@@ -2000,7 +2000,7 @@ class GroupsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         if instance.triggers.filter(is_active=True, is_archived=False).exists():
             raise InvalidQueryError("Group is being used by triggers which must be archived first.")
 
-        if instance.campaigns.filter(is_active=True).exists():
+        if instance.campaigns.filter(deleted_on=None).exists():
             raise InvalidQueryError("Group is being used by campaigns which must be deleted first.")
 
         instance.release(self.request.user)
@@ -2129,7 +2129,7 @@ class LabelsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
     exclusive_params = ("uuid", "name")
 
     def derive_queryset(self):
-        return self.model.objects.filter(org=self.request.org, is_active=True)
+        return self.model.objects.filter(org=self.request.org, deleted_on=None)
 
     def filter_queryset(self, queryset):
         params = self.request.query_params
@@ -2142,7 +2142,7 @@ class LabelsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         if name := params.get("name"):
             queryset = queryset.filter(name__iexact=name)
 
-        return queryset.filter(is_active=True)
+        return queryset.filter(deleted_on=None)
 
     def prepare_for_serialization(self, object_list, using: str):
         label_counts = LabelCount.get_totals(object_list)
@@ -2586,7 +2586,7 @@ class ResthooksEndpoint(ListAPIMixin, BaseEndpoint):
     pagination_class = ModifiedOnCursorPagination
 
     def filter_queryset(self, queryset):
-        return queryset.filter(is_active=True)
+        return queryset.filter(deleted_on=None)
 
     @classmethod
     def get_read_explorer(cls):
@@ -3350,7 +3350,7 @@ class TopicsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
     pagination_class = CreatedOnCursorPagination
 
     def get_queryset(self):
-        return super().get_queryset().filter(is_active=True)
+        return super().get_queryset().filter(deleted_on=None)
 
     def prepare_for_serialization(self, object_list, using: str):
         open_counts = Ticket.get_topic_counts(self.request.org, object_list, Ticket.STATUS_OPEN)

@@ -96,7 +96,7 @@ class LLMsEndpoint(ListAPIMixin, BaseEndpoint):
     pagination_class = NameCursorPagination
 
     def get_queryset(self):
-        return super().get_queryset().filter(org=self.request.org, is_active=True)
+        return super().get_queryset().filter(org=self.request.org, deleted_on=None)
 
 
 class LocationsEndpoint(ListAPIMixin, BaseEndpoint):

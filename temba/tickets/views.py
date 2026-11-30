@@ -815,7 +815,7 @@ class TicketCRUDL(SmartCRUDL):
             def __init__(self, **kwargs):
                 super().__init__(**kwargs)
 
-                self.fields["topic"].queryset = self.instance.org.topics.filter(is_active=True).order_by(
+                self.fields["topic"].queryset = self.instance.org.topics.filter(deleted_on=None).order_by(
                     "-is_system", "name"
                 )
 
@@ -865,7 +865,7 @@ class TicketCRUDL(SmartCRUDL):
             return r"^%s/%s/(?P<chart>(opened|resptime|replies))/$" % (path, action)
 
         def get_opened_chart(self, org, since, until) -> tuple:
-            topics_by_id = {t.id: t.name for t in org.topics.filter(is_active=True)}
+            topics_by_id = {t.id: t.name for t in org.topics.filter(deleted_on=None)}
 
             # agents on a topic-limited team only see openings in their team's topics
             if self.team and not self.team.all_topics:

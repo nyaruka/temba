@@ -792,7 +792,6 @@ class OrgTest(TembaTest):
         self.client.post(resthook_url, {"resthook_%d" % mother_reg.id: "checked"})
 
         mother_reg.refresh_from_db()
-        self.assertFalse(mother_reg.is_active)
         self.assertIsNotNone(mother_reg.deleted_on)
 
         subscriber.refresh_from_db()

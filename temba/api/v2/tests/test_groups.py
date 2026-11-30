@@ -1,5 +1,6 @@
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.campaigns.models import Campaign
 from temba.contacts.models import ContactGroup
@@ -224,8 +225,8 @@ class GroupsEndpointTest(APITest):
         )
 
         # but a deleted campaign doesn't
-        campaign.is_active = False
-        campaign.save(update_fields=("is_active",))
+        campaign.deleted_on = timezone.now()
+        campaign.save(update_fields=("deleted_on",))
 
         self.assertDelete(endpoint_url + f"?uuid={customers.uuid}", self.admin, status=204)
 

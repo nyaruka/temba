@@ -283,7 +283,7 @@ class CampaignField(TembaModelField):
 
     def get_queryset(self):
         manager = getattr(self.model, self.model_manager)
-        return manager.filter(org=self.context["org"], is_active=True, is_archived=False)
+        return manager.filter(org=self.context["org"], deleted_on=None, is_archived=False)
 
 
 class CampaignEventField(TembaModelField):

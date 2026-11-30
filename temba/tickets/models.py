@@ -73,14 +73,14 @@ class Shortcut(OrgAsset):
         ]
 
 
-class Topic(OrgAsset, DependencyMixin):
+class Topic(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     The topic of a ticket which controls who can access that ticket.
     """
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="topics")
     is_default = models.BooleanField(default=False)
-    deleted_on = models.DateTimeField(null=True)
+    is_active = None
 
     org_limit_key = Org.LIMIT_TOPICS
 
@@ -134,7 +134,7 @@ class Topic(OrgAsset, DependencyMixin):
         Gets the topics accessible to the given user in the given org.
         """
         restricted = cls.get_restriction(org, user)
-        return org.topics.filter(is_active=True) if restricted is None else restricted
+        return org.topics.filter(deleted_on=None) if restricted is None else restricted
 
     def release(self, user):
         assert not (self.is_system and not self.org.deleted_on), "can't release system topics"
@@ -150,11 +150,10 @@ class Topic(OrgAsset, DependencyMixin):
             [f"tickets:{Ticket.STATUS_OPEN}:{self.id}:", f"tickets:{Ticket.STATUS_CLOSED}:{self.id}:"]
         ).delete()
 
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
     def as_engine_ref(self) -> dict:
         return {"uuid": str(self.uuid), "name": self.name}

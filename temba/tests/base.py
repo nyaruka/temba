@@ -294,7 +294,7 @@ class TembaTest(SmartminTest):
     ):
         org = org or self.org
 
-        assert not org.fields.filter(key=key, is_active=True).exists(), f"field with key {key} already exists"
+        assert not org.fields.filter(key=key, deleted_on=None).exists(), f"field with key {key} already exists"
 
         return ContactField.objects.create(
             org=org,

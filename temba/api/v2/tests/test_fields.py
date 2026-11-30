@@ -121,7 +121,7 @@ class FieldsEndpointTest(APITest):
         self.assertPost(endpoint_url, self.editor, {"name": "Age", "type": "number"}, status=201)
 
         age = ContactField.objects.get(
-            org=self.org, name="Age", value_type="N", is_proxy=False, is_system=False, is_active=True
+            org=self.org, name="Age", value_type="N", is_proxy=False, is_system=False, deleted_on=None
         )
 
         # update a field by its key

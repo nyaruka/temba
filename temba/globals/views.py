@@ -112,7 +112,7 @@ class GlobalCRUDL(SmartCRUDL):
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
 
-            org_globals = self.request.org.globals.filter(is_active=True)
+            org_globals = self.request.org.globals.filter(deleted_on=None)
             all_count = org_globals.count()
             unused_count = Global.annotate_usage(org_globals).filter(usage_count=0).count()
 

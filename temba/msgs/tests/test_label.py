@@ -166,7 +166,7 @@ class LabelTest(TembaTest):
         label2.release(self.admin)
 
         # check that contained labels are also released
-        self.assertEqual(0, Label.objects.filter(id__in=[label1.id, label2.id], is_active=True).count())
+        self.assertEqual(0, Label.objects.filter(id__in=[label1.id, label2.id], deleted_on=None).count())
         self.assertEqual(set(), set(Msg.objects.get(id=msg1.id).labels.all()))
         self.assertEqual(set(), set(Msg.objects.get(id=msg2.id).labels.all()))
         self.assertEqual({label3}, set(Msg.objects.get(id=msg3.id).labels.all()))
@@ -174,7 +174,6 @@ class LabelTest(TembaTest):
         label3.release(self.admin)
         label3.refresh_from_db()
 
-        self.assertFalse(label3.is_active)
         self.assertIsNotNone(label3.deleted_on)
         self.assertEqual(self.admin, label3.modified_by)
         self.assertEqual(set(), set(Msg.objects.get(id=msg3.id).labels.all()))

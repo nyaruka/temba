@@ -164,7 +164,6 @@ class TopicTest(TembaTest):
 
         topic1.release(self.admin)
 
-        self.assertFalse(topic1.is_active)
         self.assertIsNotNone(topic1.deleted_on)
         self.assertTrue(topic1.name.startswith("deleted-"))
 

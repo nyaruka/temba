@@ -25,10 +25,8 @@ class LLMTest(TembaTest):
 
         openai.release(self.admin)
 
-        self.assertFalse(openai.is_active)
         self.assertIsNotNone(openai.deleted_on)
-        self.assertEqual(1, LLM.objects.filter(is_active=True).count())
-        self.assertEqual(1, LLM.objects.filter(is_active=False).count())
+        self.assertEqual(1, LLM.objects.filter(deleted_on=None).count())
         self.assertEqual(2, LLM.objects.count())
 
     def test_roles(self):
@@ -93,7 +91,7 @@ class LLMTest(TembaTest):
             system.release(self.admin)
 
         system.refresh_from_db()
-        self.assertTrue(system.is_active)
+        self.assertIsNone(system.deleted_on)
 
     def test_is_available_to(self):
         # by default available to any user

@@ -137,7 +137,7 @@ class TicketTest(TembaTest):
         t6 = self.create_ticket(org2_contact, topic=org2_general)
 
         def assert_counts(org, *, assignee_open: dict, assignee_closed: dict, topic_open: dict, topic_closed: dict):
-            all_topics = org.topics.filter(is_active=True)
+            all_topics = org.topics.filter(deleted_on=None)
             assignees = [None] + list(org.get_users())
 
             self.assertEqual(

@@ -41,7 +41,6 @@ class GlobalTest(TembaTest):
         global2.release(self.admin)
         global3.release(self.admin)
 
-        self.assertEqual(0, Global.objects.filter(is_active=True).count())
         self.assertEqual(0, Global.objects.filter(deleted_on=None).count())
 
     def test_make_key(self):

@@ -465,7 +465,7 @@ class ContactCRUDL(SmartCRUDL):
             field_keys = [f["key"] for f in summary["fields"]]
             summary["fields"] = {
                 str(f.uuid): {"label": f.name}
-                for f in org.fields.filter(key__in=field_keys, is_active=True, is_proxy=False)
+                for f in org.fields.filter(key__in=field_keys, deleted_on=None, is_proxy=False)
             }
             return JsonResponse(summary)
 
@@ -762,7 +762,7 @@ class ContactCRUDL(SmartCRUDL):
             def __init__(self, instance, org, **kwargs):
                 super().__init__(**kwargs)
 
-                self.fields["topic"].queryset = org.topics.filter(is_active=True).order_by("name")
+                self.fields["topic"].queryset = org.topics.filter(deleted_on=None).order_by("name")
                 self.fields["assignee"].queryset = org.get_users().order_by("email")
 
         form_class = Form
@@ -941,7 +941,7 @@ class FieldLookupMixin:
         # cached because permission checking during dispatch also fetches the object
         if not hasattr(self, "_object"):
             self._object = (
-                self.request.org.fields.filter(key=self.kwargs["key"], is_active=True).first()
+                self.request.org.fields.filter(key=self.kwargs["key"], deleted_on=None).first()
                 if self.request.org
                 else None
             )
@@ -992,7 +992,7 @@ class ContactFieldCRUDL(SmartCRUDL):
                     if isinstance(featured, list):
                         # the full ordered featured set: first is highest priority, and any featured field not
                         # listed is un-featured
-                        org_fields = ContactField.user_fields.filter(org=self.request.org, is_active=True)
+                        org_fields = ContactField.user_fields.filter(org=self.request.org, deleted_on=None)
                         for idx, key in enumerate(featured):
                             org_fields.filter(key=key).update(show_in_table=True, priority=len(featured) - idx)
                         org_fields.filter(show_in_table=True).exclude(key__in=featured).update(
@@ -1275,7 +1275,7 @@ class ContactImportCRUDL(SmartCRUDL):
                 if self.org.import_blocker:
                     raise ValidationError(self.org.import_blocker)
 
-                org_fields = self.org.fields.filter(is_system=False, is_active=True)
+                org_fields = self.org.fields.filter(is_system=False, deleted_on=None)
                 existing_field_keys = {f.key for f in org_fields}
                 used_field_keys = set()
                 new_fields_to_create = []  # Track new fields that will be created

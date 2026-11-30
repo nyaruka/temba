@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from temba import mailroom
 from temba.orgs.models import DependencyMixin, Org
-from temba.utils.models import OrgAsset
+from temba.utils.models import DeletedOnMixin, OrgAsset
 
 
 class LLMCredentialsError(Exception):
@@ -50,7 +50,7 @@ class LLMType:
         return {"api_key": api_key}
 
 
-class LLM(OrgAsset, DependencyMixin):
+class LLM(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     A language model that can be used for AI tasks
     """
@@ -67,7 +67,7 @@ class LLM(OrgAsset, DependencyMixin):
     max_output_tokens = models.PositiveIntegerField(default=4_096)
     config = models.JSONField()
     roles = models.CharField(max_length=3, default=ALL_ROLES)
-    deleted_on = models.DateTimeField(null=True)
+    is_active = None
 
     org_limit_key = Org.LIMIT_LLMS
 
@@ -164,11 +164,10 @@ class LLM(OrgAsset, DependencyMixin):
 
         super().release(user)
 
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
     class Meta:
         constraints = [models.UniqueConstraint("org", Lower("name"), name="unique_llm_names")]
