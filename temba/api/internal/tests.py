@@ -882,7 +882,7 @@ class EndpointsTest(APITestMixin, TembaTest):
             )
 
         logs = [create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED) for i in range(50)]
-        logs.append(create_log(HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=True))
+        logs.append(create_log(HTTPLog.WHATSAPP_CHECK_HEALTH, is_error=True))
         create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED, channel=self.create_channel("WAC", "Other", "5678"))
 
         endpoint_url = reverse("api.internal.channel_http_logs") + f".json?channel={channel.uuid}"
@@ -896,7 +896,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.assertEqual(
             {
                 "uuid": str(logs[50].id),
-                "type_display": "WhatsApp Tokens Synced",
+                "type_display": "WhatsApp Health Check",
                 "is_error": True,
                 "elapsed_ms": 10,
                 "created_on": matchers.ISODatetime(),

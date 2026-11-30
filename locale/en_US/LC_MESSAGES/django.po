@@ -3383,9 +3383,6 @@ msgstr ""
 msgid "WhatsApp Templates Synced"
 msgstr ""
 
-msgid "WhatsApp Tokens Synced"
-msgstr ""
-
 msgid "WhatsApp Contacts Refreshed"
 msgstr ""
 

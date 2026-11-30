@@ -27,7 +27,6 @@ class HTTPLog(models.Model):
     # log type choices
     WEBHOOK_CALLED = "webhook_called"
     WHATSAPP_TEMPLATES_SYNCED = "whatsapp_templates_synced"
-    WHATSAPP_TOKENS_SYNCED = "whatsapp_tokens_synced"
     WHATSAPP_CONTACTS_REFRESHED = "whatsapp_contacts_refreshed"
     WHATSAPP_CHECK_HEALTH = "whataspp_check_health"
 
@@ -35,7 +34,6 @@ class HTTPLog(models.Model):
     LOG_TYPE_CHOICES = (
         (WEBHOOK_CALLED, "Webhook Called"),
         (WHATSAPP_TEMPLATES_SYNCED, _("WhatsApp Templates Synced")),
-        (WHATSAPP_TOKENS_SYNCED, _("WhatsApp Tokens Synced")),
         (WHATSAPP_CONTACTS_REFRESHED, _("WhatsApp Contacts Refreshed")),
         (WHATSAPP_CHECK_HEALTH, _("WhatsApp Health Check")),
     )

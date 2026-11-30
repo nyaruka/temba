@@ -3406,9 +3406,6 @@ msgstr "Empezar"
 msgid "WhatsApp Templates Synced"
 msgstr "Plantillas de WhatsApp sincronizadas"
 
-msgid "WhatsApp Tokens Synced"
-msgstr "Tokens de WhatsApp sincronizados"
-
 msgid "WhatsApp Contacts Refreshed"
 msgstr "Contactos de WhatsApp actualizados"
 

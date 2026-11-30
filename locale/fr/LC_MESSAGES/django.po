@@ -3406,9 +3406,6 @@ msgstr "Mise en route"
 msgid "WhatsApp Templates Synced"
 msgstr "Modèles WhatsApp synchronisés"
 
-msgid "WhatsApp Tokens Synced"
-msgstr "Jetons WhatsApp synchronisés"
-
 msgid "WhatsApp Contacts Refreshed"
 msgstr "Actualisation des contacts WhatsApp"
 

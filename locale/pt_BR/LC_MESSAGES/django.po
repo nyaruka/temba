@@ -3410,9 +3410,6 @@ msgstr "Introduzindo"
 msgid "WhatsApp Templates Synced"
 msgstr "Templates do WhatsApp sincronizados"
 
-msgid "WhatsApp Tokens Synced"
-msgstr "Tokens do WhatsApp sincronizados"
-
 msgid "WhatsApp Contacts Refreshed"
 msgstr "Contatos do WhatsApp atualizados"
 

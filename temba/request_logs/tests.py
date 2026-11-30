@@ -147,7 +147,7 @@ class HTTPLogCRUDLTest(TembaTest, CRUDLTestMixin):
             request="GET /zap\nHost: org2.bar\n\n",
             response=" OK 200",
             is_error=False,
-            log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED,
+            log_type=HTTPLog.WHATSAPP_CHECK_HEALTH,
             request_time=10,
             org=self.org,
         )
