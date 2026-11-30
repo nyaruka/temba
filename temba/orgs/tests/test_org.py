@@ -554,7 +554,7 @@ class OrgTest(TembaTest):
         self.org2.schedule_deletion(timezone.now() + timedelta(days=1))
 
         with CaptureQueriesContext(connection) as queries:
-            self.assertEqual({"deleted": 1}, delete_suspended_orgs())
+            self.assertEqual({"deleted": 1, "skipped": 0}, delete_suspended_orgs())
 
         self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
 
@@ -562,7 +562,7 @@ class OrgTest(TembaTest):
             org.refresh_from_db()
             self.assertEqual(deleted, org.deleted_on is not None, f"unexpected deletion state for {org.name}")
 
-        self.assertEqual({"deleted": 0}, delete_suspended_orgs())
+        self.assertEqual({"deleted": 0, "skipped": 0}, delete_suspended_orgs())
 
         # an org reactivated after being fetched but before being reached isn't deleted
         self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
@@ -574,10 +574,25 @@ class OrgTest(TembaTest):
             return real_select_for_update(*args, **kwargs)
 
         with patch.object(Org.objects, "select_for_update", side_effect=select_for_update):
-            self.assertEqual({"deleted": 0}, delete_suspended_orgs())
+            self.assertEqual({"deleted": 0, "skipped": 0}, delete_suspended_orgs())
 
         self.org2.refresh_from_db()
         self.assertIsNone(self.org2.deleted_on)
+
+        # an org with a child which isn't suspended isn't deleted, since the child would be deleted with it
+        self.org2.features += [Org.FEATURE_CHILD_ORGS]
+        self.org2.save(update_fields=("features",))
+        child2 = self.org2.create_new(self.admin, "Child 2", tzone.utc, as_child=True)
+        self.org2.suspend(Org.RESTRICTED_STAFF)
+        self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
+
+        self.assertEqual({"deleted": 0, "skipped": 1}, delete_suspended_orgs())
+
+        child2.suspend(Org.RESTRICTED_STAFF)
+        self.assertEqual({"deleted": 1, "skipped": 0}, delete_suspended_orgs())
+
+        child2.refresh_from_db()
+        self.assertIsNotNone(child2.deleted_on)
 
     def test_set_flow_languages(self):
         self.org.set_flow_languages(self.admin, ["eng", "fra"])
