@@ -65,12 +65,6 @@ def backfill_call_events(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_written} call events (last id={last_id}, created_on={last_created_on.isoformat()})")
 
 
-def apply_manual():  # pragma: no cover
-    from django.apps import apps
-
-    backfill_call_events(apps, None)
-
-
 class Migration(migrations.Migration):
     dependencies = [
         ("ivr", "0038_alter_call_uuid"),

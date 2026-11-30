@@ -62,12 +62,6 @@ def backfill_channel_tallies(apps, schema_editor):  # pragma: no cover
         print(f"Wrote {num_channels} channel tallies and {num_msgs} msgs tallies")
 
 
-def apply_manual():  # pragma: no cover
-    from django.apps import apps
-
-    backfill_channel_tallies(apps, None)
-
-
 class Migration(migrations.Migration):
     atomic = False
 
