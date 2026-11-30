@@ -5,7 +5,6 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from temba.contacts.models import URN
-from temba.request_logs.models import HTTPLog
 from temba.utils.fields import InputWidget, SelectWidget
 
 from ...models import Channel
@@ -143,9 +142,6 @@ class UpdateForm(UpdateChannelForm):
         if token and token != self.instance.config.get(Channel.CONFIG_AUTH_TOKEN):
             self.instance.config.pop(Channel.CONFIG_USERNAME, None)
             self.instance.config.pop(Channel.CONFIG_PASSWORD, None)
-
-            # the logs of those tokens being generated include them, and only the current token is redacted
-            self.instance.http_logs.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED).delete()
 
         return super().save(commit=commit)
 

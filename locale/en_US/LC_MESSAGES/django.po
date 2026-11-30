@@ -3380,18 +3380,6 @@ msgstr ""
 msgid "Getting Started"
 msgstr ""
 
-msgid "WhatsApp Templates Synced"
-msgstr ""
-
-msgid "WhatsApp Tokens Synced"
-msgstr ""
-
-msgid "WhatsApp Contacts Refreshed"
-msgstr ""
-
-msgid "WhatsApp Health Check"
-msgstr ""
-
 msgid "Failed Webhooks"
 msgstr ""
 
@@ -3399,9 +3387,6 @@ msgid "All logs"
 msgstr ""
 
 msgid "Errors"
-msgstr ""
-
-msgid "Sync Logs"
 msgstr ""
 
 msgid "Yearly"
@@ -6001,12 +5986,6 @@ msgid "Learn - %(video_name)s"
 msgstr ""
 
 msgid "More Videos"
-msgstr ""
-
-msgid "No sync logs yet."
-msgstr ""
-
-msgid "No sync events yet"
 msgstr ""
 
 msgid "Channel Event"

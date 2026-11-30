@@ -3403,18 +3403,6 @@ msgstr "Code de confirmation non valide"
 msgid "Getting Started"
 msgstr "Mise en route"
 
-msgid "WhatsApp Templates Synced"
-msgstr "Modèles WhatsApp synchronisés"
-
-msgid "WhatsApp Tokens Synced"
-msgstr "Jetons WhatsApp synchronisés"
-
-msgid "WhatsApp Contacts Refreshed"
-msgstr "Actualisation des contacts WhatsApp"
-
-msgid "WhatsApp Health Check"
-msgstr "Bilan de santé de WhatsApp"
-
 msgid "Failed Webhooks"
 msgstr "Webhooks en échec"
 
@@ -3423,9 +3411,6 @@ msgstr "Tous les journaux"
 
 msgid "Errors"
 msgstr "Erreurs"
-
-msgid "Sync Logs"
-msgstr "Journaux de synchronisation"
 
 msgid "Yearly"
 msgstr "Annuel"
@@ -6040,12 +6025,6 @@ msgstr "Apprendre - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Plus de vidéos"
-
-msgid "No sync logs yet."
-msgstr "Aucun journal de synchronisation pour l'instant."
-
-msgid "No sync events yet"
-msgstr "Aucun événement de synchronisation pour l'instant"
 
 msgid "Channel Event"
 msgstr "Evénement du relayeur"

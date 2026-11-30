@@ -181,19 +181,6 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             form_fields={"name": "Turn: 1234", "is_enabled": True, "auth_token": ""},
         )
 
-        # a log of a token being generated for the channel from its login credentials
-        HTTPLog.objects.create(
-            org=self.org,
-            channel=channel,
-            log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED,
-            url="https://whatsapp.turn.io/v1/users/login",
-            request="POST /v1/users/login",
-            response='{"users": [{"token": "authtoken123"}]}',
-            status_code=200,
-            is_error=False,
-            request_time=10,
-        )
-
         # rejected token
         mock_get.return_value = MockResponse(401, '{"errors": ["invalid"]}')
         self.assertUpdateSubmit(
@@ -224,7 +211,6 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         mock_get.reset_mock(side_effect=True)
         self.assertUpdateSubmit(update_url, self.admin, {"name": "WhatsApp", "is_enabled": True, "auth_token": ""})
         mock_get.assert_not_called()
-        self.assertEqual(1, channel.http_logs.count())
 
         channel.refresh_from_db()
         self.assertEqual("WhatsApp", channel.name)
@@ -246,9 +232,6 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         self.assertNotIn(Channel.CONFIG_USERNAME, channel.config)
         self.assertNotIn(Channel.CONFIG_PASSWORD, channel.config)
         self.assertEqual("token123", channel.config[CONFIG_FB_ACCESS_TOKEN])
-
-        # the logs holding tokens generated from those credentials are gone, as only the current token is redacted
-        self.assertEqual(0, channel.http_logs.count())
 
         # the new token isn't shown on the form either
         self.assertUpdateFetch(
@@ -430,4 +413,4 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             self.assertEqual("abc098", channel2.config[Channel.CONFIG_AUTH_TOKEN])
 
         # token refreshes aren't logged, successful or not
-        self.assertEqual(0, HTTPLog.objects.filter(log_type=HTTPLog.WHATSAPP_TOKENS_SYNCED).count())
+        self.assertEqual(0, HTTPLog.objects.count())

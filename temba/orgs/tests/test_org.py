@@ -948,7 +948,7 @@ class OrgDeleteTest(TembaTest):
         add(ChannelDisconnectedIncidentType.get_or_create(channel2))
         add(
             HTTPLog.objects.create(
-                org=org, channel=channel2, log_type=HTTPLog.WHATSAPP_TEMPLATES_SYNCED, request_time=10, is_error=False
+                org=org, channel=channel2, log_type=HTTPLog.WEBHOOK_CALLED, request_time=10, is_error=False
             )
         )
 
