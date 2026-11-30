@@ -198,7 +198,7 @@ class UserTest(TembaTest):
 
         # still a user left, our org remains active
         self.org.refresh_from_db()
-        self.assertTrue(self.org.is_active)
+        self.assertIsNone(self.org.deleted_on)
 
         # now that we are the last user, we own it now
         self.assertEqual(1, len(self.admin.get_owned_orgs()))
@@ -206,7 +206,7 @@ class UserTest(TembaTest):
 
         # and we take our org with us
         self.org.refresh_from_db()
-        self.assertFalse(self.org.is_active)
+        self.assertIsNotNone(self.org.deleted_on)
 
         token.refresh_from_db()
         self.assertIsNotNone(token.deleted_on)

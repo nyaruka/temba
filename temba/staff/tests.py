@@ -506,4 +506,4 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertFalse(self.editor.is_active)
 
         self.org.refresh_from_db()
-        self.assertFalse(self.org.is_active)
+        self.assertIsNotNone(self.org.deleted_on)

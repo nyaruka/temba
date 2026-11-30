@@ -7,7 +7,7 @@ from django.db.models import Prefetch
 from temba.utils import dynamo
 
 
-def write_transfer_events(apps, schema_editor):
+def write_transfer_events(apps, schema_editor):  # pragma: no cover
     AirtimeTransfer = apps.get_model("airtime", "AirtimeTransfer")
     Contact = apps.get_model("contacts", "Contact")
 
@@ -37,7 +37,7 @@ def write_transfer_events(apps, schema_editor):
             )
             num_written += 1
 
-            if num_written % 500 == 0:  # pragma: no cover
+            if num_written % 500 == 0:
                 print(f"Wrote {num_written} airtime transfer events to DynamoDB.")
 
 

@@ -926,7 +926,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(reverse("orgs.org_list"), response["X-Temba-Success"])
 
         child.refresh_from_db()
-        self.assertFalse(child.is_active)
+        self.assertIsNotNone(child.deleted_on)
 
     def test_start(self):
         # the start view routes users based on their role
