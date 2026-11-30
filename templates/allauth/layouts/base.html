@@ -183,6 +183,18 @@
       </temba-alert>
     </div>
   {% endif %}
+  {% if request.needs_mfa %}
+    <div class="mb-6">
+      <temba-alert level="warning">
+        {% blocktrans trimmed with org=request.org.name %}
+          {{ org }} requires two-factor authentication. Enable it on your account to continue.
+        {% endblocktrans %}
+        {% if user.get_orgs.count > 1 %}
+          <a href="{% url 'orgs.org_choose' %}">{% trans "Switch Workspace" %}</a>
+        {% endif %}
+      </temba-alert>
+    </div>
+  {% endif %}
   {% if messages %}
     <div class="mb-6">
       <temba-alert>

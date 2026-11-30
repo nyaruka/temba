@@ -1083,14 +1083,44 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             response.context["form"], None, "Enable two-factor authentication on your own account before requiring it."
         )
 
-        # unless your email domain can only login with SSO, or you're staff servicing the workspace
+        # nor can a member of one of the workspace's admin groups
+        group_admin = self.create_user("gad@textit.com")
+        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin])
+        self.login(group_admin, choose_org=self.org)
+
+        response = self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.assertFormError(
+            response.context["form"], None, "Enable two-factor authentication on your own account before requiring it."
+        )
+
+        # unless your email domain can only login with SSO, and that's how you logged in
         with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
+            self.login(self.admin)
+            response = self.client.post(edit_url, data | {"require_mfa": "on"})
+            self.assertFormError(
+                response.context["form"],
+                None,
+                "Enable two-factor authentication on your own account before requiring it.",
+            )
+
+            self.login_with_sso(self.admin)
             self.client.post(edit_url, data | {"require_mfa": "on"})
             self.org.refresh_from_db()
-            self.assertTrue(self.org.require_mfa)
+            self.assertEqual({"require_mfa": True}, self.org.config)
 
-        self.org.config = {}
-        self.org.save(update_fields=("config",))
+            # users on that domain aren't counted as not having it
+            response = self.client.get(edit_url)
+            self.assertEqual(
+                "Stops users accessing this workspace until they enable it on their account.",
+                response.context["form"].fields["require_mfa"].help_text,
+            )
+
+            # and turning it off again leaves nothing behind
+            self.client.post(edit_url, data)
+            self.org.refresh_from_db()
+            self.assertEqual({}, self.org.config)
+
+        # or you're staff servicing the workspace
         self.customer_support.is_superuser = True
         self.customer_support.save(update_fields=("is_superuser",))
         self.login(self.customer_support, choose_org=self.org)
@@ -1107,7 +1137,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.client.get(edit_url)
         self.assertEqual(
             "Stops users accessing this workspace until they enable it on their account. "
-            "3 users haven't enabled it yet.",
+            "4 users haven't enabled it yet.",
             response.context["form"].fields["require_mfa"].help_text,
         )
 

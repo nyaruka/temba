@@ -9,9 +9,9 @@ from django.http import HttpResponseForbidden, HttpResponseNotFound, HttpRespons
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.crypto import constant_time_compare
-from django.utils.translation import gettext as _
 
 from temba.orgs.models import Org
+from temba.utils.views.mixins import StaffOnlyMixin
 
 
 class ExceptionMiddleware:
@@ -216,35 +216,47 @@ class OrgMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         """
-        Keeps users out of an org that requires two-factor authentication until they have it. This is for every view of
-        ours that isn't marked as exempt, so that one which does its own permission checking is covered too. Servicing
-        staff are exempt, as are requests authenticated by an API token, which don't have an org at this point.
+        Keeps users out of an org that requires two-factor authentication until they have it, by sending them to where
+        they set it up. This applies to every view that isn't exempt, so that one which does its own permission
+        checking is covered too.
         """
 
         org = request.org
+
+        # also for views that are exempt, as the account pages use it to say why the user is there
+        request.needs_mfa = bool(org) and not request.is_servicing and org.needs_mfa(request.user, request)
+
         view = getattr(view_func, "view_class", view_func)
-
-        # only our own views, and not the public pages which aren't specific to an org
-        is_ours = view.__module__.startswith("temba.") and not view.__module__.startswith("temba.public.")
-
-        if not org or request.is_servicing or not is_ours:
+        if not request.needs_mfa or self.is_mfa_exempt(request, view):
             return None
-        if getattr(view, "mfa_exempt", False) or not org.needs_mfa(request.user):
-            return None
-
-        if request.path.startswith("/api/"):
-            return HttpResponseForbidden()
-
-        # requests the UI makes in the background are redirected as well, so only say why once
-        text = _("%(org)s requires two-factor authentication. Enable it on your account to continue.") % {
-            "org": org.name
-        }
-        storage = messages.get_messages(request)
-        if not any(m.message == text for m in storage):
-            messages.warning(request, text)
-        storage.used = False
 
         return HttpResponseRedirect(reverse("mfa_index"))
+
+    @staticmethod
+    def is_mfa_exempt(request, view) -> bool:
+        """
+        Whether the given view can be used without the two-factor authentication that the request's org requires.
+        """
+        from temba.api.support import APISessionAuthentication
+
+        # the pages for accounts, which are where it's set up, and those that aren't specific to an org
+        if view.__module__.startswith(("allauth.", "django.", "temba.public.")):
+            return True
+
+        if getattr(view, "mfa_exempt", False):
+            return True
+
+        if isinstance(view, type):
+            # staff still need their own tools, which aren't specific to the org they're in
+            if request.user.is_staff and issubclass(view, StaffOnlyMixin):
+                return True
+
+            # API views authenticate after this, and check for themselves if that turns out to be by session
+            authentication_classes = getattr(view, "authentication_classes", ())
+            if any(issubclass(c, APISessionAuthentication) for c in authentication_classes):
+                return True
+
+        return False
 
     def determine_org(self, request) -> tuple[Org, bool]:
         """

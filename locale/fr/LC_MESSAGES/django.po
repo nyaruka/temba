@@ -2899,10 +2899,6 @@ msgstr "Cette requête est trop complexe. Veuillez la simplifier et réessayer."
 msgid "This workspace has reached its limit of %(limit)s contacts."
 msgstr "Cet espace de travail a atteint sa limite de %(limit)s contacts."
 
-#, python-format
-msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
-msgstr "%(org)s exige l'authentification à deux facteurs. Activez-la sur votre compte pour continuer."
-
 msgid "Using a message template may incur additional fees from your channel provider."
 msgstr "L'utilisation d'un modèle de message peut entraîner des frais supplémentaires de la part de votre fournisseur de canal."
 
@@ -4102,6 +4098,13 @@ msgstr "Journaux"
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
 msgstr "Vous n'êtes membre d'aucun espace de travail et vous avez besoin d'une invitation pour continuer."
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige l'authentification à deux facteurs. Activez-la sur votre compte pour continuer."
+
+msgid "Switch Workspace"
+msgstr "Changer d'espace de travail"
 
 msgid "Profile"
 msgstr "Profil"
@@ -5923,9 +5926,6 @@ msgstr "Espace de travail différent"
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
 msgstr "La page que vous demandez appartient à un autre de vos espaces de travail, <b>%(org)s</b>. Pour la consulter, vous devrez basculer vers cet espace de travail."
-
-msgid "Switch Workspace"
-msgstr "Changer d'espace de travail"
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."
 msgstr "Si vous disposez d'un fichier d'export avec des flux et / ou des campagnes, sélectionnez-le ci-dessous pour l'importer dans votre espace de travail."
