@@ -554,7 +554,7 @@ class OrgTest(TembaTest):
         self.org2.schedule_deletion(timezone.now() + timedelta(days=1))
 
         with CaptureQueriesContext(connection) as queries:
-            self.assertEqual({"deleted": 1, "skipped": 0}, delete_suspended_orgs())
+            self.assertEqual({"deleted": 1, "skipped": 0, "failed": 0}, delete_suspended_orgs())
 
         self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
 
@@ -562,7 +562,7 @@ class OrgTest(TembaTest):
             org.refresh_from_db()
             self.assertEqual(deleted, org.deleted_on is not None, f"unexpected deletion state for {org.name}")
 
-        self.assertEqual({"deleted": 0, "skipped": 0}, delete_suspended_orgs())
+        self.assertEqual({"deleted": 0, "skipped": 0, "failed": 0}, delete_suspended_orgs())
 
         # an org reactivated after being fetched but before being reached isn't deleted
         self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
@@ -574,7 +574,7 @@ class OrgTest(TembaTest):
             return real_select_for_update(*args, **kwargs)
 
         with patch.object(Org.objects, "select_for_update", side_effect=select_for_update):
-            self.assertEqual({"deleted": 0, "skipped": 0}, delete_suspended_orgs())
+            self.assertEqual({"deleted": 0, "skipped": 0, "failed": 0}, delete_suspended_orgs())
 
         self.org2.refresh_from_db()
         self.assertIsNone(self.org2.deleted_on)
@@ -586,13 +586,35 @@ class OrgTest(TembaTest):
         self.org2.suspend(Org.RESTRICTED_STAFF)
         self.org2.schedule_deletion(timezone.now() - timedelta(minutes=5))
 
-        self.assertEqual({"deleted": 0, "skipped": 1}, delete_suspended_orgs())
+        self.assertEqual({"deleted": 0, "skipped": 1, "failed": 0}, delete_suspended_orgs())
 
         child2.suspend(Org.RESTRICTED_STAFF)
-        self.assertEqual({"deleted": 1, "skipped": 0}, delete_suspended_orgs())
+        self.assertEqual({"deleted": 1, "skipped": 0, "failed": 0}, delete_suspended_orgs())
 
         child2.refresh_from_db()
         self.assertIsNotNone(child2.deleted_on)
+
+        # an org which fails to be deleted doesn't stop the others
+        org3 = Org.objects.create(name="Org 3", timezone=tzone.utc, created_by=self.admin, modified_by=self.admin)
+        org4 = Org.objects.create(name="Org 4", timezone=tzone.utc, created_by=self.admin, modified_by=self.admin)
+        for org, deletes_on in ((org3, timezone.now() - timedelta(days=2)), (org4, timezone.now() - timedelta(days=1))):
+            org.suspend(Org.RESTRICTED_STAFF)
+            org.schedule_deletion(deletes_on)
+
+        real_release = Org.release
+
+        def release(org, user, **kwargs):
+            if org.id == org3.id:
+                raise ValueError("boom")
+            return real_release(org, user, **kwargs)
+
+        with patch.object(Org, "release", release):
+            self.assertEqual({"deleted": 1, "skipped": 0, "failed": 1}, delete_suspended_orgs())
+
+        org3.refresh_from_db()
+        org4.refresh_from_db()
+        self.assertIsNone(org3.deleted_on)
+        self.assertIsNotNone(org4.deleted_on)
 
     def test_set_flow_languages(self):
         self.org.set_flow_languages(self.admin, ["eng", "fra"])

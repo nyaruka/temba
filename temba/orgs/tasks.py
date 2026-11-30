@@ -108,22 +108,32 @@ def delete_suspended_orgs():
     since deleting an org deletes its children too
     """
     now = timezone.now()
-    due = Org.objects.filter(deleted_on=None, status=Org.STATUS_SUSPENDED, deletes_on__lte=now)
+    due = Org.objects.filter(deleted_on=None, status=Org.STATUS_SUSPENDED, deletes_on__lte=now).order_by("deletes_on")
 
-    num_deleted, num_skipped = 0, 0
+    num_deleted, num_skipped, num_failed = 0, 0, 0
     for org_id in due.values_list("id", flat=True):
-        # locked like when suspending, so that a reactivation can't happen between checking and deleting
-        with transaction.atomic():
-            org = Org.objects.select_for_update().get(id=org_id)
-            if not org.deleted_on and org.status == Org.STATUS_SUSPENDED and org.deletes_on and org.deletes_on <= now:
-                if org.children.filter(deleted_on=None).exclude(status=Org.STATUS_SUSPENDED).exists():
-                    num_skipped += 1
-                    continue
+        try:
+            # locked like when suspending, so that a reactivation can't happen between checking and deleting
+            with transaction.atomic():
+                org = Org.objects.select_for_update().get(id=org_id)
+                if (
+                    not org.deleted_on
+                    and org.status == Org.STATUS_SUSPENDED
+                    and org.deletes_on
+                    and org.deletes_on <= now
+                ):
+                    if org.children.filter(deleted_on=None).exclude(status=Org.STATUS_SUSPENDED).exists():
+                        num_skipped += 1
+                        continue
 
-                org.release(User.get_system_user())
-                num_deleted += 1
+                    org.release(User.get_system_user())
+                    num_deleted += 1
+        except Exception:
+            # one org failing mustn't hold up the others
+            logging.exception(f"exception while deleting suspended org #{org_id}")
+            num_failed += 1
 
-    return {"deleted": num_deleted, "skipped": num_skipped}
+    return {"deleted": num_deleted, "skipped": num_skipped, "failed": num_failed}
 
 
 @cron_task(lock_timeout=7 * 24 * 60 * 60)

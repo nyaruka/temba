@@ -586,8 +586,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
     def schedule_deletion(self, deletes_on):
         """
-        Schedules this suspended org, and any children which go with it, to be deleted at the given time unless it
-        stops being suspended first.
+        Schedules this suspended org to be deleted at the given time unless it stops being suspended first. Deleting
+        an org deletes all of its children, so it won't be deleted while any of them aren't suspended.
         """
         assert self.status == Org.STATUS_SUSPENDED, "only suspended orgs can be scheduled for deletion"
 
