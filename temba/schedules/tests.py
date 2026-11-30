@@ -186,6 +186,16 @@ class ScheduleTest(TembaTest):
                 display="each month on the 31st",
             ),
             dict(
+                label="monthly on 1st just after midnight ahead of UTC",  # used to loop forever
+                trigger_date=datetime(2026, 12, 1, hour=0, minute=16),
+                now=datetime(2026, 12, 1, hour=0, minute=17),
+                repeat_period=Schedule.REPEAT_MONTHLY,
+                tz=ZoneInfo("Africa/Kigali"),
+                first=datetime(2027, 1, 1, hour=0, minute=16),
+                next=[datetime(2027, 2, 1, hour=0, minute=16), datetime(2027, 3, 1, hour=0, minute=16)],
+                display="each month on the 1st",
+            ),
+            dict(
                 label="yearly repeating starting in the future",
                 trigger_date=datetime(2013, 1, 3, hour=10),
                 now=datetime(2013, 1, 3, hour=9),
