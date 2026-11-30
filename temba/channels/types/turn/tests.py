@@ -168,6 +168,12 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         )
         update_url = reverse("channels.channel_update", args=[channel.id])
 
+        # existing logs of tokens generated from the login credentials are redacted of them
+        self.assertEqual(
+            ("authtoken123", "token123", "tembapasswd", "dGVtYmE6dGVtYmFwYXNzd2Q="),
+            channel.type.get_redact_values(channel),
+        )
+
         self.assertRequestDisallowed(update_url, [None, self.agent, self.editor, self.admin2])
         self.assertUpdateFetch(
             update_url,
