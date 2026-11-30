@@ -3188,6 +3188,10 @@ msgstr "O teste das configurações de SMTP falhou com o erro: %s"
 msgid "SMTP settings test failed."
 msgstr "O teste das configurações de SMTP falhou."
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige autenticação de dois fatores. Ative-a na sua conta para continuar."
+
 msgid "Must specify a label"
 msgstr "É preciso especificar um rótulo"
 
@@ -3337,6 +3341,15 @@ msgstr "ex. novo-cadastro"
 
 msgid "This event name has already been used."
 msgstr "Este nome de evento já foi usado."
+
+msgid "Require two-factor authentication"
+msgstr "Exigir autenticação de dois fatores"
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr "Impede que os usuários acessem esta área de trabalho até que a ativem em suas contas."
+
+msgid "Enable two-factor authentication on your own account before requiring it."
+msgstr "Ative a autenticação de dois fatores na sua própria conta antes de exigi-la."
 
 msgid "State and district names will be searched against this country."
 msgstr "Nomes de estados e distritos serão pesquisados dentro deste país."
@@ -5750,6 +5763,9 @@ msgstr "Sua área de trabalho é <b>%(org)s</b>"
 #, python-format
 msgid "which is in the <b>%(timezone)s</b> timezone."
 msgstr "que está no fuso horário <b>%(timezone)s</b>."
+
+msgid "Users need two-factor authentication to access it."
+msgstr "Os usuários precisam de autenticação de dois fatores para acessá-la."
 
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."
 msgstr "Selecione todos os itens abaixo que você gostaria de incluir na sua exportação. Agrupamos juntos, com base em quais fluxos e campanhas eles funcionam entre si. Qualquer gatilho relacionado será incluído automaticamente na exportação."

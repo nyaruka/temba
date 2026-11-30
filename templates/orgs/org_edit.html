@@ -12,6 +12,9 @@
       {% blocktrans trimmed with timezone=object.timezone %}
         which is in the <b>{{ timezone }}</b> timezone.
       {% endblocktrans %}
+      {% if object.require_mfa %}
+        {% trans "Users need two-factor authentication to access it." %}
+      {% endif %}
     </div>
   </div>
 {% endblock summary %}

@@ -3161,6 +3161,10 @@ msgstr ""
 msgid "SMTP settings test failed."
 msgstr ""
 
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr ""
+
 msgid "Must specify a label"
 msgstr ""
 
@@ -3309,6 +3313,15 @@ msgid "e.g. new-registration"
 msgstr ""
 
 msgid "This event name has already been used."
+msgstr ""
+
+msgid "Require two-factor authentication"
+msgstr ""
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr ""
+
+msgid "Enable two-factor authentication on your own account before requiring it."
 msgstr ""
 
 msgid "State and district names will be searched against this country."
@@ -5707,6 +5720,9 @@ msgstr ""
 
 #, python-format
 msgid "which is in the <b>%(timezone)s</b> timezone."
+msgstr ""
+
+msgid "Users need two-factor authentication to access it."
 msgstr ""
 
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."

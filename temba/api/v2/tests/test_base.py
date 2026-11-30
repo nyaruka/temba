@@ -5,6 +5,8 @@ from datetime import datetime, timezone as tzone
 from decimal import Decimal
 from unittest.mock import patch
 
+from allauth.mfa.models import Authenticator
+
 from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
@@ -244,6 +246,33 @@ class EndpointsTest(APITest):
         self.assertResponseError(response, None, "Invalid token or email", status_code=403)
 
     @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_HTTPS", "https"))
+    def test_require_mfa(self):
+        fields_url = reverse("api.v2.fields") + ".json"
+
+        self.org.config[Org.CONFIG_REQUIRE_MFA] = True
+        self.org.save(update_fields=("config",))
+
+        # session access needs MFA, same as the UI
+        self.login(self.editor, choose_org=self.org)
+        response = self.client.get(fields_url)
+        self.assertResponseError(response, None, "Workspace requires two-factor authentication", status_code=403)
+
+        # unless the user's email domain can only login with SSO
+        with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
+            self.assertEqual(200, self.client.get(fields_url).status_code)
+
+        Authenticator.objects.create(user=self.editor, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
+        self.assertEqual(200, self.client.get(fields_url).status_code)
+
+        # or it's staff servicing the workspace
+        self.login(self.customer_support, choose_org=self.org)
+        self.assertEqual(200, self.client.get(fields_url).status_code)
+
+        # tokens are unaffected
+        self.client.logout()
+        token = APIToken.create(self.org, self.admin)
+        self.assertEqual(200, self.client.get(fields_url, HTTP_AUTHORIZATION=f"Token {token.key}").status_code)
+
     def test_root(self):
         root_url = reverse("api.v2.root")
 
