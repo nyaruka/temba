@@ -1,3 +1,11 @@
+## v26.3.245 (2026-12-01)
+ * Convert API tokens page to a list component and only show a token's key once, when it's created
+ * Use shared content menu dispatch and a group permission for creating API tokens
+ * Use color tokens for the new token key and a neutral delete icon hover
+ * Drop is_active from globals, labels, topics, LLMs, fields, campaigns and resthooks
+ * Rename SoftDeleteMixin to LegacyIsActiveMixin and take it off OrgAsset
+ * Raise the Node heap limit for the components coverage run
+
 ## v26.3.244 (2026-12-01)
  * Switch readers to deleted_on and remove is_active from the model for globals, labels, topics, LLMs, fields, campaigns and resthooks
 
