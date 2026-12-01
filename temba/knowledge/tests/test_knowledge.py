@@ -177,6 +177,7 @@ class KnowledgeSourceTest(TembaTest):
 
         docs.refresh_from_db()
         self.assertFalse(docs.is_active)
+        self.assertIsNotNone(docs.deleted_on)
         self.assertTrue(docs.name.startswith("deleted-"))
         self.assertEqual(0, docs.num_items)
         self.assertEqual(0, docs.num_chunks)
@@ -969,6 +970,7 @@ class ArticleTest(TembaTest):
         # soft deleted, back to draft, and modified_on bumped so mailroom's next index sees the tombstone
         article.refresh_from_db()
         self.assertFalse(article.is_active)
+        self.assertIsNotNone(article.deleted_on)
         self.assertEqual(Article.STATUS_DRAFT, article.status)
         self.assertIsNone(article.published_on)
         self.assertGreater(article.modified_on, modified_on)

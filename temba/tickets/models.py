@@ -34,6 +34,7 @@ class Shortcut(OrgAsset, LegacyIsActiveMixin):
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="shortcuts")
     text = models.TextField(max_length=10_000)
+    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(cls, org, user, name: str, text: str):
@@ -58,11 +59,12 @@ class Shortcut(OrgAsset, LegacyIsActiveMixin):
 
     def soft_delete(self, user):
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
 
         with transaction.atomic():
-            self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+            self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
             self.mark_knowledge_pending()
 
     class Meta:
