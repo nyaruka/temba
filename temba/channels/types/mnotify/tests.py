@@ -20,6 +20,14 @@ class MNotifyTypeTest(TembaTest):
         self.org.timezone = "Africa/Accra"
         self.org.save()
 
+        # only staff are offered it
+        self.assertChannelTypeNotOffered(url)
+
+        response = self.client.get(url)
+        self.assertEqual(404, response.status_code)
+
+        self.login(self.customer_support, choose_org=self.org)
+
         self.assertChannelTypeOffered(url)
 
         response = self.client.get(url)

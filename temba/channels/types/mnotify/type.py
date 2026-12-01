@@ -49,5 +49,11 @@ class MNotifyType(ChannelType):
         ],
     )
 
+    def is_available_to(self, org, user):
+        # only staff can add these channels for now
+        in_region, any_region = super().is_available_to(org, user)
+
+        return user.is_staff and in_region, user.is_staff and any_region
+
     def is_recommended_to(self, org, user):
         return self.is_available_to(org, user)[0]

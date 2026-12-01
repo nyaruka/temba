@@ -29,6 +29,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
 
     form_class = Form
+    readonly_servicing = False  # staff can create these channels whilst servicing a workspace
 
     def form_valid(self, form):
         data = form.cleaned_data
