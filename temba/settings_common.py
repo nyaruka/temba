@@ -1051,6 +1051,7 @@ RETENTION_PERIODS = {
     "httplog": timedelta(days=3),
     "notification": timedelta(days=30),
     "webhookevent": timedelta(hours=48),
+    "webhooklog": timedelta(days=7),
 }
 
 # -----------------------------------------------------------------------------------

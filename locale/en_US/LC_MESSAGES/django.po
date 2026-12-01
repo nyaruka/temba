@@ -3380,13 +3380,7 @@ msgstr ""
 msgid "Getting Started"
 msgstr ""
 
-msgid "Failed Webhooks"
-msgstr ""
-
-msgid "All logs"
-msgstr ""
-
-msgid "Errors"
+msgid "Webhook Call"
 msgstr ""
 
 msgid "Yearly"
@@ -5013,6 +5007,9 @@ msgid_plural "Ignored %(count)s records because of errors"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Errors"
+msgstr ""
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr ""
@@ -5989,9 +5986,6 @@ msgid "Learn - %(video_name)s"
 msgstr ""
 
 msgid "More Videos"
-msgstr ""
-
-msgid "Channel Event"
 msgstr ""
 
 msgid "Elapsed"
