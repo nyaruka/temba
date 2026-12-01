@@ -2,6 +2,7 @@ from unittest.mock import call, patch
 from uuid import uuid4
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.api.v2.serializers import format_datetime
 from temba.knowledge.models import Article, KnowledgeSource
@@ -314,13 +315,13 @@ class ArticlesEndpointTest(APITest):
         mr_mocks.calls["knowledge_index"].clear()
         self.assertDelete(endpoint_url + f"?uuid={opening.uuid}", self.admin)
         opening.refresh_from_db()
-        self.assertFalse(opening.is_active)
+        self.assertIsNotNone(opening.deleted_on)
         self.assertEqual([call(self.org, self.helpdesk)], mr_mocks.calls["knowledge_index"])
 
         # delete a section that's empty
         self.assertDelete(endpoint_url + f"?uuid={ticketing.uuid}", self.admin)
         ticketing.refresh_from_db()
-        self.assertFalse(ticketing.is_active)
+        self.assertIsNotNone(ticketing.deleted_on)
 
         # try to delete an article in another workspace
         self.assertDelete(endpoint_url + f"?uuid={other.uuid}", self.admin, status=404)
@@ -335,7 +336,7 @@ class ArticlesEndpointTest(APITest):
             )
 
         # nobody can use it if the workspace has no helpdesk
-        self.helpdesk.is_active = False
-        self.helpdesk.save(update_fields=("is_active",))
+        self.helpdesk.deleted_on = timezone.now()
+        self.helpdesk.save(update_fields=("deleted_on",))
 
         self.assertGetNotPermitted(endpoint_url, [self.editor, self.admin])

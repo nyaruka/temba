@@ -417,7 +417,7 @@ class ArticlesEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint
             self.permission_denied(request, message="Helpdesk is not enabled for this workspace.")
 
     def derive_queryset(self):
-        return self.model.objects.filter(source=self.helpdesk, is_active=True).select_related("parent")
+        return self.model.objects.filter(source=self.helpdesk, deleted_on=None).select_related("parent")
 
     def filter_queryset(self, queryset):
         # filter by UUID (optional)
@@ -437,7 +437,7 @@ class ArticlesEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint
 
     def perform_destroy(self, instance):
         # its articles would otherwise be left as sections themselves
-        if instance.is_section and instance.children.filter(is_active=True).exists():
+        if instance.is_section and instance.children.filter(deleted_on=None).exists():
             raise InvalidQueryError("A section with articles in it can't be deleted.")
 
         instance.soft_delete(self.request.user)

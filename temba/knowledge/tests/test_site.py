@@ -408,6 +408,6 @@ class SiteViewsTest(TembaTest):
         self.assertEqual(1, HelpSite.objects.filter(source=self.helpdesk).count())
 
         # but not for a helpdesk that's gone
-        self.helpdesk.is_active = False
-        self.helpdesk.save(update_fields=("is_active",))
+        self.helpdesk.deleted_on = timezone.now()
+        self.helpdesk.save(update_fields=("deleted_on",))
         self.assertEqual(404, self.client.get(home_url).status_code)

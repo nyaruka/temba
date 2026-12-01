@@ -21,20 +21,19 @@ from temba.users.models import User
 from temba.utils.dates import date_range
 from temba.utils.db.functions import SplitPart
 from temba.utils.export import MultiSheetExporter
-from temba.utils.models import DeletedOnMixin, LegacyIsActiveMixin, OrgAsset
+from temba.utils.models import DeletedOnMixin, OrgAsset
 from temba.utils.uuid import is_uuid
 
 logger = logging.getLogger(__name__)
 
 
-class Shortcut(OrgAsset, LegacyIsActiveMixin):
+class Shortcut(OrgAsset, DeletedOnMixin):
     """
     A canned response available from the ticketing interface.
     """
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="shortcuts")
     text = models.TextField(max_length=10_000)
-    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(cls, org, user, name: str, text: str):
@@ -58,13 +57,12 @@ class Shortcut(OrgAsset, LegacyIsActiveMixin):
             source.mark_pending()
 
     def soft_delete(self, user):
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
 
         with transaction.atomic():
-            self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+            self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
             self.mark_knowledge_pending()
 
     class Meta:

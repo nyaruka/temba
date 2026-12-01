@@ -95,7 +95,7 @@ class ArticlesEndpoint(BaseEndpoint):
         # the helpdesk is part of the agents feature, same as every other view of it
         if Org.FEATURE_AGENTS in org.features:
             helpdesk = org.sources.filter(
-                source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, is_active=True
+                source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, deleted_on=None
             ).first()
             if helpdesk:
                 articles = Article.get_tree(helpdesk)
@@ -306,7 +306,7 @@ class ShortcutsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
     pagination_class = Pagination
 
     def get_queryset(self):
-        queryset = super().get_queryset().filter(org=self.request.org, is_active=True)
+        queryset = super().get_queryset().filter(org=self.request.org, deleted_on=None)
         search = self.request.query_params.get("search")
         if search:
             queryset = queryset.filter(Q(name__icontains=search) | Q(text__icontains=search))

@@ -39,7 +39,9 @@ class PreviewView(View):
         ):
             raise PermissionDenied()
 
-        helpdesk = org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, is_active=True).first()
+        helpdesk = org.sources.filter(
+            source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, deleted_on=None
+        ).first()
         if not helpdesk:
             raise Http404()
 

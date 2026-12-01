@@ -308,7 +308,7 @@ class TicketCRUDL(SmartCRUDL):
                         menu_id="shortcuts",
                         name=_("Shortcuts"),
                         icon="shortcut",
-                        count=org.shortcuts.filter(is_active=True).count(),
+                        count=org.shortcuts.filter(deleted_on=None).count(),
                         href="tickets.shortcut_list",
                     )
                 )

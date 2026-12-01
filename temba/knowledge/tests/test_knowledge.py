@@ -5,6 +5,7 @@ from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError
 from django.test.utils import override_settings
+from django.utils import timezone
 
 from temba.knowledge.models import (
     Article,
@@ -176,7 +177,6 @@ class KnowledgeSourceTest(TembaTest):
         docs.soft_delete(self.admin)
 
         docs.refresh_from_db()
-        self.assertFalse(docs.is_active)
         self.assertIsNotNone(docs.deleted_on)
         self.assertTrue(docs.name.startswith("deleted-"))
         self.assertEqual(0, docs.num_items)
@@ -358,10 +358,6 @@ class ArticleTest(TembaTest):
         self.create_article(self.helpdesk, long_title)
         self.assertEqual("x" * 253 + "-2", Article.get_unique_slug(self.helpdesk, long_title))
 
-        # an article deleted by a release that only clears is_active keeps its slug until deleted_on is caught up
-        Article.objects.filter(id=article.id).update(is_active=False)
-        self.assertEqual("getting-started-2", Article.get_unique_slug(self.helpdesk, "Getting Started"))
-
         # a deleted article's slug is free for re-use
         article.soft_delete(self.admin)
         self.assertEqual("getting-started", Article.get_unique_slug(self.helpdesk, "Getting Started"))
@@ -438,7 +434,7 @@ class ArticleTest(TembaTest):
 
         # an article orphaned by its parent going inactive is shown as a root rather than dropped - otherwise it would
         # be invisible here, and so unmovable, while still being indexed if it were published
-        Article.objects.filter(id=flows.id).update(is_active=False)
+        Article.objects.filter(id=flows.id).update(deleted_on=timezone.now())
 
         tree = Article.get_tree(self.helpdesk)
 
@@ -964,7 +960,7 @@ class ArticleTest(TembaTest):
             section.soft_delete(self.admin)
 
         section.refresh_from_db()
-        self.assertTrue(section.is_active)
+        self.assertIsNone(section.deleted_on)
 
         self.helpdesk.status = KnowledgeSource.STATUS_READY
         self.helpdesk.save(update_fields=("status",))
@@ -973,7 +969,6 @@ class ArticleTest(TembaTest):
 
         # soft deleted, back to draft, and modified_on bumped so mailroom's next index sees the tombstone
         article.refresh_from_db()
-        self.assertFalse(article.is_active)
         self.assertIsNotNone(article.deleted_on)
         self.assertEqual(Article.STATUS_DRAFT, article.status)
         self.assertIsNone(article.published_on)
@@ -997,7 +992,7 @@ class ArticleTest(TembaTest):
         # emptied, the section can go too
         section.soft_delete(self.admin)
         section.refresh_from_db()
-        self.assertFalse(section.is_active)
+        self.assertIsNotNone(section.deleted_on)
 
 
 class ArticleImageTest(TembaTest):

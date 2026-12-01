@@ -213,7 +213,7 @@ class ArticleWriteSerializer(WriteSerializer):
     status = serializers.ChoiceField(required=False, choices=list(STATUSES.keys()))
 
     def validate_section(self, value):
-        section = self.context["helpdesk"].articles.filter(uuid=value, parent=None, is_active=True).first()
+        section = self.context["helpdesk"].articles.filter(uuid=value, parent=None, deleted_on=None).first()
         if not section:
             raise serializers.ValidationError("No such section.")
         return section
@@ -232,7 +232,7 @@ class ArticleWriteSerializer(WriteSerializer):
             if "title" not in data:
                 raise serializers.ValidationError({"title": "This field is required."})
 
-            if self.context["helpdesk"].articles.filter(is_active=True).count() >= Article.MAX_ARTICLES:
+            if self.context["helpdesk"].articles.filter(deleted_on=None).count() >= Article.MAX_ARTICLES:
                 raise serializers.ValidationError(f"Helpdesk can't have more than {Article.MAX_ARTICLES} articles.")
             is_section = "section" not in data
 
@@ -262,7 +262,7 @@ class ArticleWriteSerializer(WriteSerializer):
 
             # an article moved into another section goes to the end of it, as a new one would
             if (section := self.validated_data.get("section")) and section.id != article.parent_id:
-                last = helpdesk.articles.filter(parent=section, is_active=True).order_by("-sort_order").first()
+                last = helpdesk.articles.filter(parent=section, deleted_on=None).order_by("-sort_order").first()
                 article.parent = section
                 article.sort_order = (last.sort_order + 1) if last else 0
 
