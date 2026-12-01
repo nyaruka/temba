@@ -1,3 +1,6 @@
+## v26.3.248 (2026-12-01)
+ * Read deleted_on for knowledge sources, articles and shortcuts
+
 ## v26.3.247 (2026-12-01)
  * Add deleted_on to knowledge sources, articles and shortcuts
  * Keep slugs of articles the previous release deletes unique until they're caught up
