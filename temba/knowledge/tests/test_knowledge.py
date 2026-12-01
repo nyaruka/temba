@@ -358,6 +358,10 @@ class ArticleTest(TembaTest):
         self.create_article(self.helpdesk, long_title)
         self.assertEqual("x" * 253 + "-2", Article.get_unique_slug(self.helpdesk, long_title))
 
+        # an article deleted by a release that only clears is_active keeps its slug until deleted_on is caught up
+        Article.objects.filter(id=article.id).update(is_active=False)
+        self.assertEqual("getting-started-2", Article.get_unique_slug(self.helpdesk, "Getting Started"))
+
         # a deleted article's slug is free for re-use
         article.soft_delete(self.admin)
         self.assertEqual("getting-started", Article.get_unique_slug(self.helpdesk, "Getting Started"))

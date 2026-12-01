@@ -997,7 +997,9 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     @classmethod
     def get_unique_slug(cls, source, title: str, ignore=None) -> str:
         base = slugify(title)[: cls.MAX_SLUG_LEN] or "article"
-        qs = cls.objects.filter(source=source, is_active=True)
+        # both unique indexes apply while is_active and deleted_on are both written, and the previous release only
+        # clears is_active
+        qs = cls.objects.filter(source=source).filter(Q(is_active=True) | Q(deleted_on=None))
         if ignore:
             qs = qs.exclude(id=ignore.id)
 
