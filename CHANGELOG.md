@@ -1,3 +1,11 @@
+## v26.3.248 (2026-12-01)
+ * Read deleted_on for knowledge sources, articles and shortcuts
+
+## v26.3.247 (2026-12-01)
+ * Add deleted_on to knowledge sources, articles and shortcuts
+ * Keep slugs of articles the previous release deletes unique until they're caught up
+ * Derive a wired message's status from its segments when reading it
+
 ## v26.3.246 (2026-12-01)
  * Add mNotify IVR channel type
  * Rename soft-delete release() methods to soft_delete()
