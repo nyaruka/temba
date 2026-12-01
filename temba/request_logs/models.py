@@ -5,7 +5,6 @@ from uuid import UUID
 
 import iso8601
 
-from django.conf import settings
 from django.db import models
 from django.db.models import Index, Q
 from django.utils import timezone
@@ -91,20 +90,12 @@ class WebhookLog:
     flow: Flow | None = None
 
     @classmethod
-    def get_retention_cutoff(cls) -> datetime:
-        """
-        Gets the time before which logs are expired, even if DynamoDB hasn't got round to deleting them yet
-        """
-        return timezone.now() - settings.RETENTION_PERIODS["webhooklog"]
-
-    @classmethod
     def get_by_uuid(cls, org, uuid: UUID):
         """
         Gets the given log of the given workspace, with its flow loaded, or None if there's no such log
         """
         items = dynamo.batch_get(dynamo.MAIN, [cls._get_key(org, uuid)])
         logs = [cls._from_item(org, i) for i in items if i["OrgID"] == org.id]
-        logs = [l for l in logs if l.created_on > cls.get_retention_cutoff()]
 
         cls._prefetch_flows(org, logs)
         return logs[0] if logs else None
@@ -121,20 +112,14 @@ class WebhookLog:
             dynamo.MAIN, pks, desc=True, limit=limit, after_sk=after_sk
         )
 
-        cutoff = cls.get_retention_cutoff()
         logs = [cls._from_item(org, i) for i in items if i["OrgID"] == org.id]
-        unexpired = [l for l in logs if l.created_on > cutoff]
 
-        # logs are ordered by time so once we hit an expired one, there's nothing more to page to
-        if len(unexpired) < len(logs):
-            next_after_sk = None
-
-        cls._prefetch_flows(org, unexpired)
+        cls._prefetch_flows(org, logs)
 
         def sk_to_uuid(sk):
             return UUID(sk.split("#")[1]) if sk else None
 
-        return unexpired, sk_to_uuid(prev_after_sk), sk_to_uuid(next_after_sk)
+        return logs, sk_to_uuid(prev_after_sk), sk_to_uuid(next_after_sk)
 
     @staticmethod
     def _get_key(org, uuid) -> tuple[str, str]:

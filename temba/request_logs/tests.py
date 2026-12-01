@@ -45,14 +45,13 @@ class HTTPLogTest(TembaTest):
 class WebhookLogTest(TembaTest):
     def test_get(self):
         flow = self.create_flow("Test")
-        uuid1 = self.create_webhook_log(flow, "http://org1.bar/1", 200, created_on=timezone.now() - timedelta(days=8))
+        uuid1 = self.create_webhook_log(flow, "http://org1.bar/1", 200, created_on=timezone.now() - timedelta(days=3))
         uuid2 = self.create_webhook_log(flow, "http://org1.bar/2", 200, created_on=timezone.now() - timedelta(days=2))
         uuid3 = self.create_webhook_log(flow, "http://org1.bar/3", 503, created_on=timezone.now() - timedelta(days=1))
         uuid4 = self.create_webhook_log(flow, "http://org1.bar/4", 200)
         self.create_webhook_log(flow, "http://org2.bar/", 200, org=self.org2)
 
-        # expired and other workspace logs can't be fetched
-        self.assertIsNone(WebhookLog.get_by_uuid(self.org, UUID(uuid1)))
+        # other workspace logs can't be fetched
         self.assertIsNone(WebhookLog.get_by_uuid(self.org2, UUID(uuid2)))
 
         log = WebhookLog.get_by_uuid(self.org, UUID(uuid3))
@@ -65,7 +64,7 @@ class WebhookLogTest(TembaTest):
         self.assertEqual("http://org1.bar/3", log.get_display()["url"])
         self.assertEqual("HTTP/1.1 503\r\n\r\n", log.get_display()["response"])
 
-        # page through them, newest first, stopping at the expired one
+        # page through them, newest first
         logs, prev_after, next_after = WebhookLog.get_by_org(self.org, limit=2)
         self.assertEqual([UUID(uuid4), UUID(uuid3)], [l.uuid for l in logs])
         self.assertEqual([flow, flow], [l.flow for l in logs])
@@ -73,7 +72,7 @@ class WebhookLogTest(TembaTest):
         self.assertEqual(UUID(uuid3), next_after)
 
         logs, prev_after, next_after = WebhookLog.get_by_org(self.org, limit=2, after_uuid=next_after)
-        self.assertEqual([UUID(uuid2)], [l.uuid for l in logs])
+        self.assertEqual([UUID(uuid2), UUID(uuid1)], [l.uuid for l in logs])
         self.assertIsNone(next_after)
 
 
