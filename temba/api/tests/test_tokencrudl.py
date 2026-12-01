@@ -35,7 +35,7 @@ class APITokenCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_create(self):
         create_url = reverse("api.apitoken_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.agent, self.customer_support])
 
         response = self.requestView(create_url, self.admin)
         self.assertEqual(200, response.status_code)

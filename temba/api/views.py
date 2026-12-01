@@ -15,6 +15,7 @@ from temba import mailroom
 from temba.api.support import InvalidQueryError
 from temba.contacts.models import URN
 from temba.orgs.views.base import BaseDeleteModal, BaseListComponentView
+from temba.orgs.views.mixins import OrgPermsMixin
 from temba.utils.models import OrgAsset, OrgLimitMixin
 from temba.utils.views.mixins import NonAtomicMixin
 
@@ -321,18 +322,18 @@ class APITokenCRUDL(SmartCRUDL):
             context["token_limit"] = self.token_limit
             return context
 
-    class Create(SmartTemplateView):
+    class Create(OrgPermsMixin, SmartTemplateView):
         """
         Modal which creates a new token and shows its key - the only time the full key is ever shown to the user
         """
 
+        permission = "api.apitoken_create"
         submit_button_name = _("Create")
 
         def has_permission(self, request, *args, **kwargs):
+            # tokens belong to a user's membership of the workspace, so staff servicing it can't create one
             return (
-                request.user.is_authenticated
-                and request.org is not None
-                and request.org.get_user_role(request.user) in APIToken.ALLOWED_ROLES
+                super().has_permission(request, *args, **kwargs) and request.org.get_user_role(request.user) is not None
             )
 
         def is_limit_reached(self) -> bool:
