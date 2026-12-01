@@ -5,6 +5,7 @@ import { CustomEventType } from '../interfaces';
 import { styleMap } from 'lit-html/directives/style-map.js';
 import { getClasses } from '../utils';
 import { ResizeElement } from '../ResizeElement';
+import { OVER_MODAL_LAYER } from '../layers';
 
 export enum ButtonType {
   PRIMARY = 'primary',
@@ -36,7 +37,7 @@ export class Dialog extends ResizeElement {
     return css`
       :host {
         position: absolute;
-        z-index: 10000;
+        z-index: ${OVER_MODAL_LAYER};
         font-family: var(--font-family);
         background: white;
       }
@@ -936,6 +937,12 @@ export class Dialog extends ResizeElement {
   }
 
   private handleContentInteraction(event: Event) {
+    // an Escape in here is ours, closing us on its keyup - mark it handled
+    // so a modal under us, e.g. the sheet we were opened from, leaves it be
+    if ((event as KeyboardEvent).key === 'Escape') {
+      event.preventDefault();
+    }
+
     // still working in the dialog after using the primary button (a submit
     // that came back with errors, say), so a close from here is a cancel;
     // the primary button sets this again on its own click

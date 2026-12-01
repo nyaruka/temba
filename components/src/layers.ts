@@ -1,0 +1,10 @@
+import { unsafeCSS } from 'lit';
+
+/**
+ * How what shows over the page stacks. A modal's frame, e.g. a sheet, sits
+ * over the page, and what the page keeps for any view to open - its shared
+ * dialogs, the lightbox and toasts - sits over that, since a view in a sheet
+ * opens them too, e.g. starting a flow from a contact.
+ */
+export const MODAL_LAYER = unsafeCSS(10001);
+export const OVER_MODAL_LAYER = unsafeCSS(10002);

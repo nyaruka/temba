@@ -2,6 +2,7 @@ import { TemplateResult, css, html } from 'lit';
 import { RapidElement } from '../RapidElement';
 import { property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { OVER_MODAL_LAYER } from '../layers';
 
 interface ToastMessage {
   id: number;
@@ -35,7 +36,7 @@ export class Toast extends RapidElement {
     :host {
       position: fixed;
       width: 400px;
-      z-index: 10000;
+      z-index: ${OVER_MODAL_LAYER};
       right: 0;
     }
 

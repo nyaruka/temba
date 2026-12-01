@@ -482,6 +482,19 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertContains(response, "evt.detail.key === undefined")
         self.assertEqual("/contact/active", response.headers[TEMBA_MENU_SELECTION])
 
+        # a full page heads the chat with the contact and their menu
+        self.assertContains(response, 'class="contact-header"')
+        self.assertContains(response, f'content-menu-endpoint="{read_url}"')
+        self.assertNotContains(response, "data-sheet-chrome")
+
+        # where a peek in a sheet is headed by them, with a button to open their page in place of the menu
+        response = self.client.get(read_url, HTTP_X_TEMBA_SHEET="1")
+        self.assertContains(response, '<template data-sheet-chrome data-header="Joe">')
+        self.assertContains(response, f'class="open-page" href="{read_url}"')
+        self.assertNotContains(response, "content-menu-endpoint")
+        self.assertNotContains(response, 'class="contact-header"')
+        self.assertNotContains(response, ".spa-footer")
+
         # block the contact
         joe.block(self.admin)
         self.assertTrue(Contact.objects.get(pk=joe.id, status="B"))

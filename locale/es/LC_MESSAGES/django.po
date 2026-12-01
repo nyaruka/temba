@@ -5072,6 +5072,9 @@ msgstr[2] "Se ignoraron los registros %(count)s debido a errores"
 msgid "Row %(row)s: %(message)s"
 msgstr "Fila %(row)s: %(message)s"
 
+msgid "Open Contact"
+msgstr "Abrir Contacto"
+
 msgid "Message History"
 msgstr "Historial de mensajes"
 

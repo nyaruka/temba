@@ -1456,11 +1456,14 @@ export const setLightContent = (host: Element, body: string): void => {
     content.classList.add('fill');
   }
 
+  // with all their attributes, so data blocks, e.g. a json_script's
+  // <script type="application/json" id="...">, stay data the content can find
   for (const old of Array.from(content.querySelectorAll('script'))) {
     const script = document.createElement('script');
-    if (old.src) {
-      script.src = old.src;
-    } else {
+    for (const attr of Array.from(old.attributes)) {
+      script.setAttribute(attr.name, attr.value);
+    }
+    if (!old.src) {
       script.textContent = old.textContent;
     }
     old.replaceWith(script);

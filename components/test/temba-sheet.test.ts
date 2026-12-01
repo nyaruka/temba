@@ -1,6 +1,7 @@
 import { expect, fixture, html } from '@open-wc/testing';
 import { stub } from 'sinon';
 import { Sheet } from '../src/layout/Sheet';
+import { SHEET_PEEK } from '../src/layout/Modal';
 import { openLinkInSheet } from '../src/layout/sheets';
 import {
   clearMockGets,
@@ -61,6 +62,120 @@ describe('temba-sheet', () => {
     sheet.show('/sheet/plain', 'Plain');
     await waitForCondition(() => !!sheet.querySelector('#plain'));
     expect(sheet.querySelector(':scope > [slot="icon"]')).to.be.null;
+  });
+
+  it('layers over a sheet it opens over, which peeks out above it', async () => {
+    mockGET(/\/sheet\/contact/, '<div id="contact">a contact</div>');
+    mockGET(/\/sheet\/log/, '<div id="log">a log</div>');
+
+    const panelOf = (sheet: Sheet) =>
+      sheet.shadowRoot
+        .querySelector('temba-modal')
+        .shadowRoot.querySelector('.panel') as HTMLElement;
+
+    const contact = await getSheet();
+    contact.show('/sheet/contact', 'Contact', '', 1920);
+    await waitForCondition(() => !!contact.querySelector('#contact'));
+
+    // e.g. a message's log, from the contact's chat, at the default width
+    const log = await getSheet();
+    log.show('/sheet/log', 'Log');
+    await waitForCondition(() => !!log.querySelector('#log'));
+    await (log.shadowRoot.querySelector('temba-modal') as any).updateComplete;
+
+    const under = panelOf(contact).getBoundingClientRect();
+    const over = panelOf(log).getBoundingClientRect();
+    expect(over.top - under.top).to.equal(SHEET_PEEK);
+    expect(over.left).to.equal(under.left);
+    expect(over.right).to.equal(under.right);
+    expect(over.bottom).to.equal(under.bottom);
+
+    // closing it, the next one opened sits where a sheet usually does
+    log.close(true);
+    contact.close(true);
+    await waitForCondition(() => !panelOf(contact));
+    await waitForCondition(() => !panelOf(log));
+    log.show('/sheet/log', 'Log');
+    await waitForCondition(() => !!log.querySelector('#log'));
+    await (log.shadowRoot.querySelector('temba-modal') as any).updateComplete;
+    expect(panelOf(log).getBoundingClientRect().top).to.equal(under.top);
+  });
+
+  it('is headed by a title element the view gives', async () => {
+    mockGET(
+      /\/sheet\/contact/,
+      '<template data-sheet-chrome data-header="Bob"><div slot="title" class="contact-title">Bob ☰</div></template><div id="contact">a contact</div>'
+    );
+
+    const sheet = await getSheet();
+    sheet.showTitled('/sheet/contact', '', 1920);
+    await waitForCondition(() => !!sheet.querySelector('#contact'));
+    await sheet.updateComplete;
+
+    // in place of the header text, which is left for screen readers
+    const title = sheet.querySelector(':scope > .contact-title[slot="title"]');
+    expect(title).to.exist;
+    expect(sheet.current.header).to.equal('Bob');
+    expect(
+      (title as HTMLElement).assignedSlot,
+      'the title is slotted into the header'
+    ).to.exist;
+    expect(sheet.querySelector(':scope > [slot="icon"]')).to.equal(null);
+
+    // and it goes when the sheet is opened on something else
+    mockGET(/\/sheet\/plain/, '<div id="plain">plain</div>');
+    sheet.show('/sheet/plain', 'Plain');
+    await waitForCondition(() => !!sheet.querySelector('#plain'));
+    expect(sheet.querySelector(':scope > [slot="title"]')).to.equal(null);
+  });
+
+  it('runs the scripts in its content and keeps its data blocks', async () => {
+    mockGET(
+      /\/sheet\/scripted/,
+      '<div id="scripted"></div>' +
+        '<script type="application/json" id="scripted-data">{"name": "Bob"}</script>' +
+        '<script>document.querySelector("#scripted").textContent = JSON.parse(document.getElementById("scripted-data").textContent).name;</script>'
+    );
+
+    const sheet = await getSheet();
+    sheet.show('/sheet/scripted', 'Scripted');
+    await waitForCondition(
+      () => sheet.querySelector('#scripted')?.textContent === 'Bob'
+    );
+
+    const data = sheet.querySelector('#scripted-data') as HTMLScriptElement;
+    expect(data.type).to.equal('application/json');
+  });
+
+  it('stays under a dialog opened from it, which takes its own Escape', async () => {
+    mockGET(/\/sheet\/contact/, '<div id="contact">a contact</div>');
+    const sheet = await getSheet();
+    sheet.show('/sheet/contact', 'Contact');
+    await waitForCondition(() => !!sheet.querySelector('#contact'));
+
+    // e.g. starting a flow from the contact, in the page's shared dialog
+    const dialog = (await fixture(
+      html`<temba-dialog header="Start Flow" open
+        ><input id="flow"
+      /></temba-dialog>`
+    )) as HTMLElement;
+    await (dialog as any).updateComplete;
+
+    const zOf = (el: Element) => Number(getComputedStyle(el).zIndex);
+    const sheetRoot = sheet.shadowRoot
+      .querySelector('temba-modal')
+      .shadowRoot.querySelector('.root');
+    expect(zOf(dialog)).to.be.greaterThan(zOf(sheetRoot));
+
+    dialog.querySelector('#flow').dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+        cancelable: true
+      })
+    );
+    expect(sheet.open).to.equal(true);
   });
 
   it('keeps the header and icon it was opened with', async () => {

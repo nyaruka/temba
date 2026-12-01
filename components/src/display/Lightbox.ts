@@ -2,6 +2,7 @@ import { css, html, PropertyValueMap } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { RapidElement } from '../RapidElement';
 import { getClasses } from '../utils';
+import { OVER_MODAL_LAYER } from '../layers';
 
 /**
  * A full-screen viewer for an image attachment. `showElement` is handed the
@@ -16,7 +17,7 @@ export class Lightbox extends RapidElement {
         position: fixed;
         top: 0;
         left: 0;
-        z-index: 10000;
+        z-index: ${OVER_MODAL_LAYER};
       }
 
       /* a full-viewport layer that centers the image, catches the dismiss

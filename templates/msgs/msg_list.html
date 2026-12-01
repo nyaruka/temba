@@ -41,6 +41,7 @@
     empty-message='{% trans "No messages" %}'
   >
   </temba-msg-list>
+  {% include "contacts/includes/contact_sheet.html" with list="msg-list" %}
   {{ list_bulk_actions|json_script:"list-bulk-actions" }}
   {% if org_perms.msgs.label_create %}
     <temba-modax
@@ -59,14 +60,6 @@
     onSpload(function() {
       var list = document.querySelector("#msg-list");
       list.bulkActions = JSON.parse(document.getElementById("list-bulk-actions").textContent);
-
-      // clicking a row opens the contact
-      list.addEventListener("temba-row-click", function(event) {
-        var contact = event.detail.item && event.detail.item.contact;
-        if (contact && contact.uuid) {
-          spaGet("/contact/read/" + contact.uuid + "/");
-        }
-      });
 
       list.addEventListener("temba-selection", function(event) {
         dispatchContentMenuItem(event.detail.item, event.detail.event);

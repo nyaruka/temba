@@ -19,9 +19,9 @@ const MAX_FIELD_PAGES = 20;
 
 /**
  * Contact CRUDL list — drop-in replacement for the rapidpro
- * `contacts/contact_list.html` table. Each row carries a contact
- * silhouette as the leading icon, then the system columns (name,
- * URN, last-seen) followed by the workspace's featured fields.
+ * `contacts/contact_list.html` table. Each row leads with the
+ * contact's avatar and name, then the system columns (URN,
+ * last-seen) followed by the workspace's featured fields.
  * Name + Last-seen are sortable.
  *
  * Featured contact fields render as extra columns after the system
@@ -350,10 +350,6 @@ export class ContactList extends ContentList<Contact> {
       });
   }
 
-  protected getRowIcon(_item: Contact): string | null {
-    return Icon.contact;
-  }
-
   protected getRowHref(item: Contact): string | null {
     return item?.uuid ? `/contact/read/${item.uuid}/` : null;
   }
@@ -381,9 +377,7 @@ export class ContactList extends ContentList<Contact> {
     }
     switch (column.key) {
       case 'name':
-        return html`<span class="item-name" title=${item.name || ''}
-          >${item.name || EMPTY}</span
-        >`;
+        return this.renderContactCell(item.name, item.name || EMPTY);
       case 'urn':
         return html`<span class="contact-urn"
           >${this.primaryUrn(item) || EMPTY}</span

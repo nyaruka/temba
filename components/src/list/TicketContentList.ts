@@ -41,29 +41,6 @@ export class TicketContentList extends ContentList<Contact> {
     return css`
       ${ContentList.styles}
 
-      .contact-cell {
-        display: flex;
-        align-items: center;
-        gap: 2px;
-        min-width: 0;
-      }
-
-      /* the user circle's 26px scaled to 20px, which keeps its own
-         spacing to the name */
-      .contact-cell .avatar {
-        flex-shrink: 0;
-        --temba-scale: 0.77;
-      }
-
-      .contact-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-weight: var(--w-semibold, 600);
-        color: var(--text-1);
-      }
-
       .from {
         color: var(--text-3);
       }
@@ -73,7 +50,6 @@ export class TicketContentList extends ContentList<Contact> {
       }
 
       tr.row.closed .contact-name {
-        font-weight: normal;
         color: var(--text-2);
       }
     `;
@@ -213,17 +189,11 @@ export class TicketContentList extends ContentList<Contact> {
     const ticket = item.ticket;
     switch (column.key) {
       case 'contact':
-        // a small avatar, sized to the row, without the channel the bigger
-        // ones show on their corner
-        return html`<div class="contact-cell">
-          <temba-user
-            class="avatar"
-            name=${item.first_name ? item.name : ''}
-          ></temba-user>
-          <span class="contact-name" title=${item.name || ''}
-            >${item.name}</span
-          >
-        </div>`;
+        // only contacts with a name have a first name
+        return this.renderContactCell(
+          item.first_name ? item.name : null,
+          item.name
+        );
       case 'last_msg':
         return this.renderLastMessage(item);
       case 'topic':

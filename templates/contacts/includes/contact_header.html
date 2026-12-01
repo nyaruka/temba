@@ -11,16 +11,5 @@
     {# outside the page header so the hover ring isn't clipped by its title's text truncation #}
     <temba-icon size="1.2" class="back-button" name="arrow_left" clickable onclick="handleContactChanged()"> </temba-icon>
   {% endif %}
-  <temba-page-header id="page-header" content-menu-endpoint="{{ request.path }}" -temba-selection="handleContentMenuSelected(event)">
-    <div slot="title" class="flex" style="align-items: center">
-      <temba-contact-name
-        {% if contact_uuid %}contact="{{ contact_uuid }}"{% endif %}
-        -temba-refreshed="handleContactRefreshed"
-        avatar
-        icon-size="16"
-        {% if name_link and org_perms.contacts.contact_read %}onclick="handleNameClicked()" class="clickable"{% endif %}
-      >
-      </temba-contact-name>
-    </div>
-  </temba-page-header>
+  {% include "contacts/includes/contact_page_header.html" %}
 </div>

@@ -3,6 +3,10 @@ import { property, state } from 'lit/decorators.js';
 import { RapidElement } from '../RapidElement';
 import { CustomEventType } from '../interfaces';
 import { getClasses } from '../utils';
+import { MODAL_LAYER } from '../layers';
+
+/** how much lower a sheet opened over another sits, enough for the title of the one under it to show */
+export const SHEET_PEEK = 22;
 
 /**
  * The frame of a modal: the dimmed backdrop and a panel over it, with how
@@ -12,6 +16,9 @@ import { getClasses } from '../utils';
  *
  * It's a `dialog` (centered, sized by `--modal-width` and `--modal-height`)
  * or a `sheet` (nearly the whole window). On a phone, a sheet takes all of it.
+ * A sheet opened over another, e.g. a message's log from a contact, sits
+ * lower and at least as wide, so just the header of the one under it, with
+ * its title, peeks out above it.
  *
  * It doesn't close itself: Escape or a click on the backdrop fires
  * `temba-dismiss-requested`, so its owner can decide what that means (go back
@@ -28,7 +35,7 @@ export class Modal extends RapidElement {
       .root {
         position: fixed;
         inset: 0;
-        z-index: var(--modal-z, 10001);
+        z-index: var(--modal-z, ${MODAL_LAYER});
         display: flex;
         align-items: flex-start;
         justify-content: center;
@@ -67,25 +74,42 @@ export class Modal extends RapidElement {
         overflow: hidden;
       }
 
-      /* a sheet: nearly the whole window, on the page's background */
+      /* a sheet: nearly the whole window, on the page's background. One
+         opened over another sits a little lower, so the one under it peeks
+         out above it, and is at least as wide, so only its top shows */
       .sheet.root {
         align-items: stretch;
-        padding: 24px;
+        padding: calc(24px + var(--sheet-offset, 0px)) 24px 24px;
       }
 
       .sheet .panel {
-        max-width: var(--modal-width, 1280px);
+        max-width: max(
+          var(--modal-width, 1280px),
+          var(--sheet-under-width, 0px)
+        );
         height: auto;
         max-height: none;
         background: var(--bg, #f7f8fa);
       }
 
       .sheet.mobile.root {
-        padding: 0;
+        padding: var(--sheet-offset, 0px) 0 0;
       }
 
       .sheet.mobile .panel {
         border-radius: 0;
+      }
+
+      /* the page is already dimmed under the sheet below, so this only
+         sets that sheet back a little, leaving its top clear to peek out */
+      .sheet.layered .scrim {
+        background: rgba(15, 22, 36, 0.16);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+
+      .sheet.mobile.layered .panel {
+        border-radius: var(--r-lg, 12px) var(--r-lg, 12px) 0 0;
       }
     `;
   }
@@ -107,6 +131,14 @@ export class Modal extends RapidElement {
 
   // the modals open, the topmost last, since only it answers to Escape
   private static stack: Modal[] = [];
+
+  // for a sheet opened over others, how many there are and how wide the one
+  // right under it can be, which it covers
+  @state()
+  private sheetsUnder = 0;
+
+  @state()
+  private underWidth = '';
 
   // the element that opened us, to give focus back to on closing - only when
   // it was opened from the keyboard, since giving focus back after a click
@@ -152,6 +184,7 @@ export class Modal extends RapidElement {
           : null;
       this.exiting.forEach((a) => a.cancel());
       this.exiting = [];
+      this.layerOverSheets();
       this.showing = true;
     }
   }
@@ -248,6 +281,22 @@ export class Modal extends RapidElement {
     this.returnFocus = null;
   }
 
+  /** For a sheet, lays it over any showing under it, before it's drawn */
+  private layerOverSheets(): void {
+    const under =
+      this.size === 'sheet'
+        ? Modal.stack.filter(
+            (m) => m !== this && m.size === 'sheet' && m.showing
+          )
+        : [];
+    this.sheetsUnder = under.length;
+
+    // as wide as it can be, rather than as it is, so the two keep together
+    // as the window resizes
+    const panel = under.length ? under[under.length - 1].find('.panel') : null;
+    this.underWidth = panel ? getComputedStyle(panel).maxWidth : '';
+  }
+
   private find(selector: string): HTMLElement {
     return this.shadowRoot?.querySelector(selector) as HTMLElement;
   }
@@ -261,8 +310,16 @@ export class Modal extends RapidElement {
         class=${getClasses({
           root: true,
           sheet: this.size === 'sheet',
+          layered: this.sheetsUnder > 0,
           mobile: this.isMobile()
         })}
+        style=${this.sheetsUnder
+          ? `--sheet-offset: ${this.sheetsUnder * SHEET_PEEK}px;${
+              this.underWidth && this.underWidth !== 'none'
+                ? ` --sheet-under-width: ${this.underWidth};`
+                : ''
+            }`
+          : ''}
       >
         <div
           class="scrim"

@@ -5043,6 +5043,9 @@ msgstr[1] ""
 msgid "Row %(row)s: %(message)s"
 msgstr ""
 
+msgid "Open Contact"
+msgstr ""
+
 msgid "Message History"
 msgstr ""
 

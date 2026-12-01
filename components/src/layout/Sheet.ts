@@ -25,8 +25,8 @@ const isPosting = (form: HTMLFormElement): boolean =>
 /** the headers which have a view render just its content, for a sheet */
 const SHEET_HEADERS = { 'X-Temba-Spa': '1', 'X-Temba-Sheet': '1' };
 
-/** marks an icon the content showing gave the sheet, rather than the page */
-const CONTENT_ICON = 'data-content-icon';
+/** marks what the content showing gave the sheet's header, rather than the page */
+const CONTENT_CHROME = 'data-content-chrome';
 
 /** One view the sheet has loaded, the last being the one showing */
 interface SheetView {
@@ -51,7 +51,10 @@ interface SheetView {
  * Whatever opens a sheet usually gives it a header, and the page an icon. A
  * view opened with {@link showTitled} gives its own instead, in a
  * `<template data-sheet-chrome data-header="" data-subtitle="">` holding the
- * icon, so that it looks the same wherever it's opened from.
+ * icon, so that it looks the same wherever it's opened from. Instead of a
+ * header as text, the template can hold a `slot="title"` element to head
+ * the sheet, e.g. a contact's name with its menu - its data-header is then
+ * only what screen readers announce.
  */
 export class Sheet extends RapidElement {
   static get styles() {
@@ -74,6 +77,14 @@ export class Sheet extends RapidElement {
       /* the page can give every sheet an icon, e.g. its channel's logo */
       ::slotted([slot='icon']) {
         flex: none;
+      }
+
+      /* a title the view gives takes the header's room, e.g. a page header
+         with its menu, without the padding it has heading a page */
+      ::slotted([slot='title']) {
+        flex: 1;
+        min-width: 0;
+        --page-header-padding: 0;
       }
 
       .titles {
@@ -235,16 +246,20 @@ export class Sheet extends RapidElement {
     width: number = null
   ): void {
     this.width = width;
-    this.clearContentIcon();
+    this.clearContentChrome();
     this.views = [{ endpoint, header, subtitle }];
     this.open = true;
     this.load();
   }
 
   /** Opens the sheet on a view which gives its own header and icon, with a header to show until it has loaded */
-  public showTitled(endpoint: string, placeholder = ''): void {
-    this.width = null;
-    this.clearContentIcon();
+  public showTitled(
+    endpoint: string,
+    placeholder = '',
+    width: number = null
+  ): void {
+    this.width = width;
+    this.clearContentChrome();
     this.views = [
       { endpoint, header: placeholder, subtitle: '', titlesItself: true }
     ];
@@ -293,7 +308,7 @@ export class Sheet extends RapidElement {
   private handleModalClosed(): void {
     if (!this.open) {
       clearLightContent(this);
-      this.clearContentIcon();
+      this.clearContentChrome();
       this.views = [];
     }
   }
@@ -469,14 +484,14 @@ export class Sheet extends RapidElement {
     return false;
   }
 
-  /** Removes an icon the content gave us, which otherwise stays as we go deeper within what it showed */
-  private clearContentIcon(): void {
-    this.querySelectorAll(`:scope > [${CONTENT_ICON}]`).forEach((icon) =>
-      icon.remove()
+  /** Removes what the content gave our header, which otherwise stays as we go deeper within what it showed */
+  private clearContentChrome(): void {
+    this.querySelectorAll(`:scope > [${CONTENT_CHROME}]`).forEach((el) =>
+      el.remove()
     );
   }
 
-  /** Takes the header and icon the content gives, for a view which titles itself */
+  /** Takes the header, title and icon the content gives, for a view which titles itself */
   private applyContentChrome(): void {
     const chrome = this.querySelector(
       'template[data-sheet-chrome]'
@@ -497,11 +512,16 @@ export class Sheet extends RapidElement {
       ];
     }
 
-    const icon = chrome.content.firstElementChild;
-    if (icon && !this.querySelector(':scope > [slot="icon"]')) {
-      const clone = icon.cloneNode(true) as Element;
-      clone.setAttribute('slot', 'icon');
-      clone.setAttribute(CONTENT_ICON, '');
+    // a title element heads the sheet in place of its header text, and
+    // anything else is its icon - unless the page gave us one already
+    for (const el of Array.from(chrome.content.children)) {
+      const slot = el.getAttribute('slot') === 'title' ? 'title' : 'icon';
+      if (this.querySelector(`:scope > [slot="${slot}"]`)) {
+        continue;
+      }
+      const clone = el.cloneNode(true) as Element;
+      clone.setAttribute('slot', slot);
+      clone.setAttribute(CONTENT_CHROME, '');
       this.appendChild(clone);
     }
   }
@@ -546,12 +566,14 @@ export class Sheet extends RapidElement {
               </button>`
             : null}
           <slot name="icon"></slot>
-          <div class="titles">
-            <div class="title">${view ? view.header : ''}</div>
-            ${view && view.subtitle
-              ? html`<div class="subtitle">${view.subtitle}</div>`
-              : null}
-          </div>
+          <slot name="title">
+            <div class="titles">
+              <div class="title">${view ? view.header : ''}</div>
+              ${view && view.subtitle
+                ? html`<div class="subtitle">${view.subtitle}</div>`
+                : null}
+            </div>
+          </slot>
           <button
             class="close"
             title=${msg('Close')}
