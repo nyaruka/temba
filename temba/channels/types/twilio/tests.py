@@ -328,6 +328,17 @@ class TwilioTypeTest(TembaTest):
             self.assertIsNone(self.org.channels.filter(is_active=True).first())
             self.assertEqual(mock_numbers.call_args_list[-1][1], dict(voice_application_sid="", sms_application_sid=""))
 
+            # releasing a channel other than by the user removing it, e.g. with its workspace, logs Twilio errors instead
+            twilio_channel.is_active = True
+            twilio_channel.save(update_fields=("is_active",))
+            mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
+
+            with self.assertLogs("temba.channels.models", level="ERROR"):
+                twilio_channel.release(self.admin)
+
+            twilio_channel.refresh_from_db()
+            self.assertFalse(twilio_channel.is_active)
+
     @patch("temba.channels.types.twilio.views.TwilioClient", MockTwilioClient)
     @patch("temba.channels.types.twilio.type.TwilioClient", MockTwilioClient)
     @patch("twilio.request_validator.RequestValidator", MockRequestValidator)

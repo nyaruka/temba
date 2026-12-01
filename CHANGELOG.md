@@ -1,3 +1,20 @@
+## v26.3.244 (2026-12-01)
+ * Switch readers to deleted_on and remove is_active from the model for globals, labels, topics, LLMs, fields, campaigns and resthooks
+
+## v26.3.243 (2026-12-01)
+ * Show ticket folders as list pages, opening tickets in a sheet
+ * Fix infinite loop calculating monthly schedule fires in timezones ahead of UTC
+
+## v26.3.242 (2026-11-30)
+ * Log each workspace when it's released
+
+## v26.3.241 (2026-11-30)
+ * Add Org.deletes_on for scheduling deletion of suspended workspaces
+ * Add deleted_on to globals, labels, topics, LLMs, fields, campaigns and resthooks, written alongside is_active and backfilled
+ * Don't delete a suspended org whose children aren't all suspended
+ * Don't let one org's failure hold up deleting other suspended orgs
+ * Remove released channels migration test and exclude its backfill from coverage
+
 ## v26.3.240 (2026-11-30)
  * Add log_uuids to MsgSegment and include them in a message's logs
 

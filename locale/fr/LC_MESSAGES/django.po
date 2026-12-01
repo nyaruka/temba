@@ -3626,6 +3626,9 @@ msgstr "Nouveau sujet"
 msgid "Export Raw"
 msgstr "Exporter les données brutes"
 
+msgid "Edit Topic"
+msgstr "Modifier le sujet"
+
 msgid "Add Note"
 msgstr "Ajouter une note"
 
@@ -6212,8 +6215,11 @@ msgstr "Échec du chargement"
 msgid "Any tickets opened within the selected date range will be included. You may optionally include additional columns for fields for each contact."
 msgstr "Tous les billets ouverts dans la plage de dates sélectionnée seront inclus. Vous pouvez éventuellement inclure des colonnes supplémentaires pour les champs de chaque contact."
 
-msgid "Edit Topic"
-msgstr "Modifier le sujet"
+msgid "You're all caught up"
+msgstr "Vous êtes à jour"
+
+msgid "No tickets"
+msgstr "Aucun ticket"
 
 msgid "All agents"
 msgstr "Tous les agents"
@@ -6226,9 +6232,6 @@ msgstr "Plus récents"
 
 msgid "See more tickets"
 msgstr "Voir plus de billets"
-
-msgid "You're all caught up"
-msgstr "Vous êtes à jour"
 
 msgid "There are no tickets here waiting on you. New ones will show up here as they come in."
 msgstr "Aucun ticket ici n'attend votre réponse. Les nouveaux apparaîtront ici dès leur arrivée."

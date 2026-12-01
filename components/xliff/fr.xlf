@@ -3087,6 +3087,18 @@
   <source><x id="0" equiv-text="${count}"/> uses</source>
   <target><x id="0" equiv-text="${count}"/> utilisations</target>
 </trans-unit>
+<trans-unit id="s388be1e86199883f">
+  <source><x id="0" equiv-text="${formatCount(this.total)}"/> open</source>
+  <target><x id="0" equiv-text="${formatCount(this.total)}"/> ouverts</target>
+</trans-unit>
+<trans-unit id="s181a9cd49a6a9582">
+  <source>Last Message</source>
+  <target>Dernier message</target>
+</trans-unit>
+<trans-unit id="scdd11f953d446482">
+  <source>Last Activity</source>
+  <target>Dernière activité</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
