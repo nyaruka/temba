@@ -28,7 +28,14 @@ from temba.orgs.models import DependencyMixin, Export, ExportType, Org
 from temba.schedules.models import Schedule
 from temba.utils import languages, on_transaction_commit
 from temba.utils.export.models import MultiSheetExporter
-from temba.utils.models import CreatedByMixin, DeletedOnMixin, LegacyIDMixin, ModifiedByMixin, OrgAsset, SoftDeleteMixin
+from temba.utils.models import (
+    CreatedByMixin,
+    DeletedOnMixin,
+    LegacyIDMixin,
+    LegacyIsActiveMixin,
+    ModifiedByMixin,
+    OrgAsset,
+)
 from temba.utils.models.counts import BaseSquashableCount
 from temba.utils.s3 import public_file_storage
 from temba.utils.uuid import uuid4, uuid7_range
@@ -177,7 +184,7 @@ class Media(CreatedByMixin):
         ]
 
 
-class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     A broadcast is a message that is sent out to more than one recipient, such
     as a ContactGroup or a list of Contacts. It's nothing more than a way to tie
@@ -1043,7 +1050,6 @@ class Label(DeletedOnMixin, OrgAsset, DependencyMixin):
     org_limit_key = Org.LIMIT_LABELS
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="msgs_labels")
-    is_active = None
 
     @classmethod
     def create(cls, org, user, name: str):

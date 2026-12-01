@@ -41,7 +41,7 @@ from temba import mailroom
 from temba.mailroom.client.exceptions import RequestException
 from temba.orgs.models import BaseTally, Org
 from temba.utils import on_transaction_commit
-from temba.utils.models import CreatedByMixin, ModifiedByMixin, OrgAsset, SoftDeleteMixin, delete_in_batches
+from temba.utils.models import CreatedByMixin, LegacyIsActiveMixin, ModifiedByMixin, OrgAsset, delete_in_batches
 from temba.utils.s3 import public_file_storage
 from temba.utils.text import generate_secret
 from temba.utils.uuid import uuid4
@@ -659,7 +659,7 @@ def make_snippet(text: str, terms: list, *, length: int = 200) -> str:
     return mark_safe(html)
 
 
-class KnowledgeSource(OrgAsset):
+class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
     """
     A source of knowledge that AI agents can search semantically.
 
@@ -904,7 +904,7 @@ class KnowledgeSource(OrgAsset):
         ]
 
 
-class Article(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     An article in an org's helpdesk. Written by this app, read by mailroom, which indexes only published, active
     articles.

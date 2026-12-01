@@ -43,8 +43,8 @@ from temba.utils.models import (
     CreatedByMixin,
     DeletedOnMixin,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
-    SoftDeleteMixin,
     UUIDMixin,
     delete_in_batches,
 )
@@ -1537,7 +1537,7 @@ class OrgImport(CreatedByMixin):
             self.save(update_fields=("status", "modified_on"))
 
 
-class Invitation(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Invitation(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     An invitation to an e-mail address to join an org as a specific role.
     """

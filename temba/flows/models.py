@@ -36,6 +36,7 @@ from temba.utils.models import (
     DeletedOnMixin,
     JSONAsTextField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
     delete_in_batches,
@@ -68,7 +69,7 @@ FLOW_LOCK_TTL = 60  # 1 minute
 FLOW_LOCK_KEY = "org:%d:lock:flow:%d:definition"
 
 
-class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
+class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     asset_type = "flow"
 
     RESERVED_NAMES = {"ticket"}
@@ -1867,7 +1868,6 @@ class FlowLabel(DeletedOnMixin, OrgAsset):
     """
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="flow_labels")
-    is_active = None
 
     @classmethod
     def create(cls, org, user, name: str):
