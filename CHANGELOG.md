@@ -1,3 +1,6 @@
+## v26.3.244 (2026-12-01)
+ * Switch readers to deleted_on and remove is_active from the model for globals, labels, topics, LLMs, fields, campaigns and resthooks
+
 ## v26.3.243 (2026-12-01)
  * Show ticket folders as list pages, opening tickets in a sheet
  * Fix infinite loop calculating monthly schedule fires in timezones ahead of UTC
