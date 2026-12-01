@@ -1,4 +1,6 @@
+import importlib
 from datetime import datetime, timezone as tzone
+from unittest.mock import patch
 
 from django.db import connection
 
@@ -36,3 +38,17 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
         self.assertIsNone(self.active.deleted_on)
         self.assertEqual(self.modified_on, self.deleted.deleted_on)
         self.assertEqual(self.deleted_on, self.already_deleted.deleted_on)
+
+        # rerun in small batches, to cover batch boundaries and that a rerun only touches unfinished rows
+        migration = importlib.import_module("temba.contacts.migrations.0238_backfill_contact_uuid2_and_deleted_on")
+
+        with connection.cursor() as cursor:
+            cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [self.deleted.id])
+
+        with patch.object(migration, "BATCH_SIZE", 100):
+            migration.backfill_uuid2_and_deleted_on(self.apps, None)
+            migration.backfill_uuid2_and_deleted_on(self.apps, None)
+
+        self.deleted.refresh_from_db()
+        self.assertEqual(self.deleted.uuid, str(self.deleted.uuid2))
+        self.assertEqual(self.modified_on, self.deleted.deleted_on)
