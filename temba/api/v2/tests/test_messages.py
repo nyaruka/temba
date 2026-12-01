@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from temba.api.v2.serializers import format_datetime
 from temba.api.v2.views import MessagesEndpoint
-from temba.msgs.models import Msg
+from temba.msgs.models import Msg, MsgSegment
 from temba.orgs.models import Org
 from temba.tests import mock_mailroom
 
@@ -14,6 +14,24 @@ from . import APITest
 
 
 class MessagesEndpointTest(APITest):
+    def test_status_from_segments(self):
+        endpoint_url = reverse("api.v2.messages") + ".json"
+
+        joe = self.create_contact("Joe Blow", phone="+250788123123")
+        msg1 = self.create_outgoing_msg(joe, "Part one and two", status="W")
+        msg2 = self.create_outgoing_msg(joe, "Part one and two", status="W")
+        msg3 = self.create_outgoing_msg(joe, "No segments", status="W")
+        msg4 = self.create_outgoing_msg(joe, "Not yet wired again", status="E")
+
+        MsgSegment.objects.create(channel=self.channel, external_identifier="1a", msg=msg1, status="D")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="1b", msg=msg1, status="S")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="2a", msg=msg2, status="R")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="2b", msg=msg2, status="F")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="4a", msg=msg4, status="S")
+
+        response = self.assertGet(endpoint_url, [self.admin], results=[msg4, msg3, msg2, msg1])
+        self.assertEqual(["errored", "wired", "failed", "sent"], [m["status"] for m in response.json()["results"]])
+
     @mock_mailroom
     def test_endpoint(self, mr_mocks):
         endpoint_url = reverse("api.v2.messages") + ".json"
@@ -70,7 +88,7 @@ class MessagesEndpointTest(APITest):
             endpoint_url,
             [self.editor, self.admin],
             results=[joe_msg4, frank_msg4, frank_msg3, joe_msg3, frank_msg2, joe_msg2, frank_msg1, joe_msg1],
-            num_queries=self.BASE_SESSION_QUERIES + 6,
+            num_queries=self.BASE_SESSION_QUERIES + 7,
         )
 
         # filter by inbox
@@ -101,7 +119,7 @@ class MessagesEndpointTest(APITest):
                     "visibility": "visible",
                 }
             ],
-            num_queries=self.BASE_SESSION_QUERIES + 5,
+            num_queries=self.BASE_SESSION_QUERIES + 6,
         )
 
         # filter by folders..

@@ -76,18 +76,19 @@ def urn_icon(urn):
 @register.filter
 def msg_status_badge(msg) -> str:
     display = {}
+    status = msg.get_status()
 
-    if msg.status == Msg.STATUS_DELIVERED:
+    if status == Msg.STATUS_DELIVERED:
         display = {"background": "#efffe0", "icon": "check", "icon_color": "rgb(var(--success-rgb))"}
 
-    if msg.direction == Msg.DIRECTION_IN or msg.status == Msg.STATUS_WIRED:
+    if msg.direction == Msg.DIRECTION_IN or status == Msg.STATUS_WIRED:
         display = {"background": "#f9f9f9", "icon": "check", "icon_color": "var(--color-primary-dark)"}
 
-    if msg.status == Msg.STATUS_ERRORED or msg.status == Msg.STATUS_FAILED:
+    if status == Msg.STATUS_ERRORED or status == Msg.STATUS_FAILED:
         display = {"background": "#fff4f4", "icon": "x", "icon_color": "var(--color-error)"}
 
         # we are still working on errored messages, slightly different icon
-        if msg.status == Msg.STATUS_ERRORED:
+        if status == Msg.STATUS_ERRORED:
             display["icon"] = "retry"
 
     if len(display) >= 3:

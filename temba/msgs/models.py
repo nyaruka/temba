@@ -539,6 +539,10 @@ class Msg(models.Model):
     STATUS_READ = "R"  # outgoing msg having received read confirmation from channel
     STATUS_ERRORED = "E"  # outgoing msg which has errored and will be retried
     STATUS_FAILED = "F"  # outgoing msg which has failed permanently
+
+    # the order in which the parts of a wired message advance, other than failing
+    SEGMENT_PROGRESSION = (STATUS_WIRED, STATUS_SENT, STATUS_DELIVERED, STATUS_READ)
+
     STATUS_CHOICES = (
         (STATUS_PENDING, _("Pending")),
         (STATUS_HANDLED, _("Handled")),
@@ -719,6 +723,23 @@ class Msg(models.Model):
         Gets this message's attachments parsed into objects
         """
         return Attachment.parse_all(self.attachments)
+
+    def get_status(self) -> str:
+        """
+        Gets the status of this message. Once an outgoing message is wired, its provider's reports on its parts are
+        recorded on its segments rather than the message, and it takes their status: failed if any part failed,
+        otherwise that of its least advanced part. Prefetch segments when calling this for many messages.
+        """
+        if self.status != self.STATUS_WIRED:
+            return self.status
+
+        statuses = {s.status for s in self.segments.all()}
+        if not statuses:
+            return self.status
+        if self.STATUS_FAILED in statuses:
+            return self.STATUS_FAILED
+
+        return min(statuses, key=self.SEGMENT_PROGRESSION.index)
 
     def get_logs(self) -> list:
         uuids = list(self.log_uuids or [])
@@ -1334,6 +1355,7 @@ class MessageExport(ExportType):
                 Prefetch("contact", queryset=Contact.objects.only("uuid", "name")),
                 Prefetch("flow", queryset=Flow.objects.only("uuid", "name")),
                 Prefetch("labels", queryset=Label.objects.only("uuid", "name").order_by("name")),
+                Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "status")),
             ),
             using="readonly",
         ):
