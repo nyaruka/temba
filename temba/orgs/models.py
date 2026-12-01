@@ -923,7 +923,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         """
         Returns the resthooks configured on this Org
         """
-        return self.resthooks.filter(is_active=True).order_by("slug")
+        return self.resthooks.filter(deleted_on=None).order_by("slug")
 
     @classmethod
     def get_possible_countries(cls):
@@ -1173,7 +1173,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         if include_campaigns:
             all_campaigns = (
-                self.campaigns.filter(is_active=True).select_related("group").prefetch_related(*campaign_prefetches)
+                self.campaigns.filter(deleted_on=None).select_related("group").prefetch_related(*campaign_prefetches)
             )
         else:
             all_campaigns = Campaign.objects.none()
@@ -1193,7 +1193,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         # in flow-group-flow relationships - only relationships that go through a campaign
         campaigns_by_group = defaultdict(list)
         if include_campaigns:
-            for campaign in self.campaigns.filter(is_active=True).select_related("group"):
+            for campaign in self.campaigns.filter(deleted_on=None).select_related("group"):
                 campaigns_by_group[campaign.group].append(campaign)
 
         for c, deps in dependencies.items():
@@ -1659,7 +1659,7 @@ class DefinitionExport(ExportType):
     def get_campaigns(self, export):
         campigns_ids = export.config.get("campigns_ids")
 
-        return export.org.campaigns.filter(id__in=campigns_ids, is_active=True)
+        return export.org.campaigns.filter(id__in=campigns_ids, deleted_on=None)
 
     def write(self, export) -> tuple:
         org = export.org

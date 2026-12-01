@@ -100,7 +100,7 @@ class ContactFieldTest(TembaTest):
         self.assertFalse(ContactField.is_valid_name("âge"))  # a-z only
 
     def test_view_updatepriority_valid(self):
-        org_fields = ContactField.user_fields.filter(org=self.org, is_active=True)
+        org_fields = ContactField.user_fields.filter(org=self.org, deleted_on=None)
 
         self.assertListEqual([10, 0, 20], [cf.priority for cf in org_fields.order_by("id")])
 
@@ -135,7 +135,7 @@ class ContactFieldTest(TembaTest):
         self.assertListEqual([0, 1, 2], [cf.priority for cf in org_fields.order_by("id")])
 
     def test_view_updatepriority_invalid(self):
-        org_fields = ContactField.user_fields.filter(org=self.org, is_active=True)
+        org_fields = ContactField.user_fields.filter(org=self.org, deleted_on=None)
 
         self.assertListEqual([10, 0, 20], [cf.priority for cf in org_fields.order_by("id")])
 

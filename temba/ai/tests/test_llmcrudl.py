@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.ai.models import LLM
 from temba.ai.types.openai.type import OpenAIType
@@ -87,8 +88,8 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         mock_get_models.assert_called_once_with("openai-key")
 
     def test_connect_does_not_reuse_ineligible_api_keys(self):
-        self.openai.is_active = False
-        self.openai.save(update_fields=("is_active",))
+        self.openai.deleted_on = timezone.now()
+        self.openai.save(update_fields=("deleted_on",))
 
         other_org = self.org2.llms.get(name="Other Org")
         other_org.config = {"api_key": "other-org-key"}
@@ -97,8 +98,8 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         inactive = LLM.create(
             self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "Inactive", {"api_key": "inactive-key"}
         )
-        inactive.is_active = False
-        inactive.save(update_fields=("is_active",))
+        inactive.deleted_on = timezone.now()
+        inactive.save(update_fields=("deleted_on",))
 
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {"api_key": "system-key"})
         system.is_system = True

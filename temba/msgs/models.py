@@ -28,7 +28,7 @@ from temba.orgs.models import DependencyMixin, Export, ExportType, Org
 from temba.schedules.models import Schedule
 from temba.utils import languages, on_transaction_commit
 from temba.utils.export.models import MultiSheetExporter
-from temba.utils.models import CreatedByMixin, LegacyIDMixin, ModifiedByMixin, OrgAsset, SoftDeleteMixin
+from temba.utils.models import CreatedByMixin, DeletedOnMixin, LegacyIDMixin, ModifiedByMixin, OrgAsset, SoftDeleteMixin
 from temba.utils.models.counts import BaseSquashableCount
 from temba.utils.s3 import public_file_storage
 from temba.utils.uuid import uuid4, uuid7_range
@@ -1032,7 +1032,7 @@ def msg_uuid_bounds(after, before) -> tuple:
     return lower, upper
 
 
-class Label(OrgAsset, DependencyMixin):
+class Label(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     Labels represent both user defined labels and folders of labels. User defined labels that can be applied to messages
     much the same way labels or tags apply to messages in web-based email services.
@@ -1043,7 +1043,7 @@ class Label(OrgAsset, DependencyMixin):
     org_limit_key = Org.LIMIT_LABELS
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="msgs_labels")
-    deleted_on = models.DateTimeField(null=True)
+    is_active = None
 
     @classmethod
     def create(cls, org, user, name: str):
@@ -1114,10 +1114,9 @@ class Label(OrgAsset, DependencyMixin):
         self.counts.all().delete()
 
         self.name = self._deleted_name()
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
     def __str__(self):  # pragma: needs cover
         return self.name

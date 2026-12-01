@@ -513,7 +513,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         dep_types = {
             "channel": self.org.channels.filter(is_active=True),
             "flow": self.org.flows.filter(is_active=True),
-            "llm": self.org.llms.filter(is_active=True),
+            "llm": self.org.llms.filter(deleted_on=None),
             "template": self.org.templates.all(),
         }
         for dep_type, org_objs in dep_types.items():
@@ -916,7 +916,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
 
         # globals aren't included in exports so they're created here too if they don't exist, with blank values
         if identifiers["global"]:
-            org_globals = set(self.org.globals.filter(is_active=True).values_list("key", flat=True))
+            org_globals = set(self.org.globals.filter(deleted_on=None).values_list("key", flat=True))
 
             globals_to_create = set(identifiers["global"]).difference(org_globals)
             for g in globals_to_create:
@@ -925,14 +925,14 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         # find all the dependencies in the database
         dep_objs = {
             "channel": self.org.channels.filter(is_active=True, uuid__in=identifiers["channel"]),
-            "field": self.org.fields.filter(is_active=True, is_proxy=False, key__in=identifiers["field"]),
+            "field": self.org.fields.filter(deleted_on=None, is_proxy=False, key__in=identifiers["field"]),
             "flow": self.org.flows.filter(is_active=True, uuid__in=identifiers["flow"]),
-            "global": self.org.globals.filter(is_active=True, key__in=identifiers["global"]),
+            "global": self.org.globals.filter(deleted_on=None, key__in=identifiers["global"]),
             "group": ContactGroup.get_groups(self.org).filter(uuid__in=identifiers["group"]),
             "label": Label.get_for_org(self.org).filter(uuid__in=identifiers["label"]),
-            "llm": self.org.llms.filter(is_active=True, uuid__in=identifiers["llm"]),
+            "llm": self.org.llms.filter(deleted_on=None, uuid__in=identifiers["llm"]),
             "template": self.org.templates.filter(uuid__in=identifiers["template"]),
-            "topic": self.org.topics.filter(is_active=True, uuid__in=identifiers["topic"]),
+            "topic": self.org.topics.filter(deleted_on=None, uuid__in=identifiers["topic"]),
             "user": self.org.users.filter(is_active=True, email__in=identifiers["user"]),
         }
 

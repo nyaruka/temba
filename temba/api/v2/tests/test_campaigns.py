@@ -1,6 +1,7 @@
 from unittest.mock import call
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.api.v2.serializers import format_datetime
 from temba.campaigns.models import Campaign, CampaignEvent
@@ -139,8 +140,8 @@ class CampaignsEndpointTest(APITest):
         )
 
         # can't update deleted campaign
-        campaign1.is_active = False
-        campaign1.save(update_fields=("is_active",))
+        campaign1.deleted_on = timezone.now()
+        campaign1.save(update_fields=("deleted_on",))
 
         self.assertPost(
             endpoint_url + f"?uuid={campaign1.uuid}",
@@ -150,9 +151,9 @@ class CampaignsEndpointTest(APITest):
         )
 
         # can't update inactive or archived campaign
-        campaign1.is_active = True
+        campaign1.deleted_on = None
         campaign1.is_archived = True
-        campaign1.save(update_fields=("is_active", "is_archived"))
+        campaign1.save(update_fields=("deleted_on", "is_archived"))
 
         self.assertPost(
             endpoint_url + f"?uuid={campaign1.uuid}",

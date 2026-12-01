@@ -416,7 +416,7 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
         new_field_columns = [col for col in form.columns if col["mapping"]["type"] == "new_field"]
 
         # Set field limit to current count so we're at the limit
-        current_field_count = imp.org.fields.filter(is_system=False, is_active=True).count()
+        current_field_count = imp.org.fields.filter(is_system=False, deleted_on=None).count()
 
         # Now try to submit with new field when at limit
         with override_settings(ORG_LIMIT_DEFAULTS={"fields": current_field_count, "groups": 10}):

@@ -33,6 +33,7 @@ from temba.utils import dynamo, format_number, on_transaction_commit
 from temba.utils.export import MultiSheetExporter
 from temba.utils.models import (
     CreatedByMixin,
+    DeletedOnMixin,
     JSONField,
     LegacyIDMixin,
     LegacyUUIDMixin,
@@ -333,7 +334,7 @@ class UserContactFieldsManager(models.Manager):
         return UserContactFieldsQuerySet(self.model, using=self._db).filter(is_system=False)
 
 
-class ContactField(OrgAsset, DependencyMixin):
+class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     A custom user field for contacts.
     """
@@ -395,7 +396,7 @@ class ContactField(OrgAsset, DependencyMixin):
     show_in_table = models.BooleanField(default=False)
     priority = models.PositiveIntegerField(default=0)
     agent_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)
-    deleted_on = models.DateTimeField(null=True)
+    is_active = None
 
     # model managers
     objects = models.Manager()
@@ -432,8 +433,8 @@ class ContactField(OrgAsset, DependencyMixin):
         key = cls.make_key(name)
 
         assert cls.is_valid_key(key), f"{key} is not a valid field key"
-        assert not org.fields.filter(is_active=True, key=key).exists()  # TODO replace with db constraint
-        assert not org.fields.filter(is_active=True, name__iexact=name.lower()).exists()
+        assert not org.fields.filter(deleted_on=None, key=key).exists()  # TODO replace with db constraint
+        assert not org.fields.filter(deleted_on=None, name__iexact=name.lower()).exists()
 
         return cls.objects.create(
             org=org,
@@ -474,7 +475,7 @@ class ContactField(OrgAsset, DependencyMixin):
         used for imports and may ignore or modify the given name to ensure validity and uniqueness.
         """
 
-        if existing := org.fields.filter(is_system=False, is_active=True, key=key).first():
+        if existing := org.fields.filter(is_system=False, deleted_on=None, key=key).first():
             changed = False
 
             if name and existing.name != name and cls.is_valid_name(name):
@@ -519,7 +520,7 @@ class ContactField(OrgAsset, DependencyMixin):
         Gets the fields for the given org
         """
 
-        fields = org.fields.filter(is_active=True, is_proxy=False)
+        fields = org.fields.filter(deleted_on=None, is_proxy=False)
 
         if viewable_by and org.get_user_role(viewable_by) == OrgRole.AGENT:
             fields = fields.exclude(agent_access=cls.ACCESS_NONE)
@@ -564,10 +565,9 @@ class ContactField(OrgAsset, DependencyMixin):
             event.release(user)
 
         self.name = self._deleted_name()
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_on", "modified_by"))
+        self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
 class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
@@ -1763,7 +1763,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
             # build our list of the fields we are dependent on
             field_keys = [f["key"] for f in parsed.metadata.fields]
             field_ids = []
-            for c in self.org.fields.filter(is_active=True, key__in=field_keys).only("id"):
+            for c in self.org.fields.filter(deleted_on=None, key__in=field_keys).only("id"):
                 field_ids.append(c.id)
 
             # and add them as dependencies
@@ -1793,7 +1793,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
 
     def get_dependents(self):
         dependents = super().get_dependents()
-        dependents["campaign"] = self.campaigns.filter(is_active=True)
+        dependents["campaign"] = self.campaigns.filter(deleted_on=None)
         dependents["trigger"] = self.triggers.filter(is_active=True)
         return dependents
 
@@ -2343,7 +2343,7 @@ class ContactImport(CreatedByMixin):
 
         fields_by_key = {}
         fields_by_name = {}
-        for f in org.fields.filter(is_system=False, is_active=True):
+        for f in org.fields.filter(is_system=False, deleted_on=None):
             fields_by_key[f.key] = f
             fields_by_name[f.name.lower()] = f
 

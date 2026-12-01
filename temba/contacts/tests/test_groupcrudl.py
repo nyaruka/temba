@@ -233,8 +233,8 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         campaign1 = Campaign.create(self.org, self.admin, "Planting Reminders", group)
         campaign2 = Campaign.create(self.org, self.admin, "Deleted", group)
-        campaign2.is_active = False
-        campaign2.save(update_fields=("is_active",))
+        campaign2.deleted_on = timezone.now()
+        campaign2.save(update_fields=("deleted_on",))
 
         trigger1 = Trigger.create(
             self.org,
@@ -380,4 +380,4 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # check that the campaign is not deleted
         campaign1.refresh_from_db()
-        self.assertTrue(campaign1.is_active)
+        self.assertIsNone(campaign1.deleted_on)

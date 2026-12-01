@@ -212,7 +212,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
     def test_reimport(self, mock_schedule):
         self.import_file("flows/survey_campaign.json")
 
-        campaign = Campaign.objects.filter(is_active=True).last()
+        campaign = Campaign.objects.filter(deleted_on=None).last()
         event = campaign.events.filter(is_active=True).last()
 
         # create a contact and place her into our campaign
@@ -223,7 +223,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.import_file("flows/survey_campaign.json")
 
         # get our latest campaign and event
-        new_campaign = Campaign.objects.filter(is_active=True).last()
+        new_campaign = Campaign.objects.filter(deleted_on=None).last()
         new_event = campaign.events.filter(is_active=True).last()
 
         # same campaign, modified by the import, but new event
@@ -638,7 +638,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
 
         # and our objects should have the same names as before
         self.assertEqual("Confirm Appointment", Flow.objects.get(pk=flow.pk).name)
-        self.assertEqual("Appointment Schedule", Campaign.objects.filter(is_active=True).first().name)
+        self.assertEqual("Appointment Schedule", Campaign.objects.filter(deleted_on=None).first().name)
 
         # except the group.. we don't mess with their names
         self.assertFalse(ContactGroup.objects.filter(name="Pending Appointments").exists())

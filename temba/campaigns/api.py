@@ -23,7 +23,7 @@ class CampaignsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
 
     def derive_queryset(self):
         org = self.request.org
-        qs = Campaign.objects.filter(org=org, is_active=True)
+        qs = Campaign.objects.filter(org=org, deleted_on=None)
 
         if self.request.query_params.get("folder", "active").lower() == "archived":
             qs = qs.filter(is_archived=True)

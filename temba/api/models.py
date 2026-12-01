@@ -106,7 +106,7 @@ class SSLPermission(BasePermission):  # pragma: no cover
             return True
 
 
-class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     Represents a hook that a user creates on an organization. Outside apps can integrate by subscribing
     to this particular resthook.
@@ -120,7 +120,6 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     )
 
     slug = models.SlugField(help_text=_("A simple label for this event"))
-    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def get_or_create(cls, org, slug, user):
@@ -128,7 +127,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         Looks up (or creates) the resthook for the passed in org and slug
         """
         slug = slug.lower().strip()
-        resthook = Resthook.objects.filter(is_active=True, org=org, slug=slug).first()
+        resthook = Resthook.objects.filter(deleted_on=None, org=org, slug=slug).first()
         if not resthook:
             resthook = Resthook.objects.create(org=org, slug=slug, created_by=user, modified_by=user)
 
@@ -146,10 +145,9 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
             s.release(user)
 
         # then ourselves
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=["is_active", "deleted_on", "modified_on", "modified_by"])
+        self.save(update_fields=["deleted_on", "modified_on", "modified_by"])
 
     def delete(self):
         self.subscribers.all().delete()

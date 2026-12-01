@@ -96,13 +96,13 @@ class LabelsEndpointTest(APITest):
         # delete a label by UUID
         self.assertDelete(endpoint_url + f"?uuid={interesting.uuid}", self.admin)
         interesting.refresh_from_db()
-        self.assertFalse(interesting.is_active)
+        self.assertIsNotNone(interesting.deleted_on)
 
         # try to delete a label in another org
         self.assertDelete(endpoint_url + f"?uuid={spam.uuid}", self.admin, status=404)
 
         # try creating a new label after reaching the limit on labels
-        with override_settings(ORG_LIMIT_DEFAULTS={"labels": self.org.msgs_labels.filter(is_active=True).count()}):
+        with override_settings(ORG_LIMIT_DEFAULTS={"labels": self.org.msgs_labels.filter(deleted_on=None).count()}):
             self.assertPost(
                 endpoint_url,
                 self.admin,

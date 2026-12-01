@@ -20,7 +20,7 @@ class AIModelsEndpoint(ListAPIMixin, BaseEndpoint):
     pagination_class = ListPagination
 
     def derive_queryset(self):
-        qs = LLM.annotate_usage(LLM.objects.filter(org=self.request.org, is_active=True, is_system=False))
+        qs = LLM.annotate_usage(LLM.objects.filter(org=self.request.org, deleted_on=None, is_system=False))
 
         sort = self.request.query_params.get("sort") or ""
         desc = sort.startswith("-")

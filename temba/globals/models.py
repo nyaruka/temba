@@ -6,11 +6,11 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import DependencyMixin, Org
-from temba.utils.models import OrgAsset
+from temba.utils.models import DeletedOnMixin, OrgAsset
 from temba.utils.text import unsnakify
 
 
-class Global(OrgAsset, DependencyMixin):
+class Global(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     A global is a constant value that can be used in templates in flows and messages.
     """
@@ -23,13 +23,13 @@ class Global(OrgAsset, DependencyMixin):
     key = models.CharField(verbose_name=_("Key"), max_length=MAX_KEY_LEN)
     name = models.CharField(verbose_name=_("Name"), max_length=MAX_NAME_LEN)
     value = models.TextField(max_length=MAX_VALUE_LEN)
-    deleted_on = models.DateTimeField(null=True)
+    is_active = None
 
     org_limit_key = Org.LIMIT_GLOBALS
 
     @classmethod
     def get_or_create(cls, org, user, key, name, value):
-        existing = org.globals.filter(key__iexact=key, is_active=True).first()
+        existing = org.globals.filter(key__iexact=key, deleted_on=None).first()
         if existing:
             if value:
                 existing.value = value
@@ -61,8 +61,7 @@ class Global(OrgAsset, DependencyMixin):
     def release(self, user):
         super().release(user)
 
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("is_active", "deleted_on", "name", "modified_by", "modified_on"))
+        self.save(update_fields=("deleted_on", "name", "modified_by", "modified_on"))

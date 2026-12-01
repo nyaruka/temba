@@ -112,7 +112,7 @@ class MsgListView(BaseListComponentView):
         return super().get_queryset(**kwargs).select_related("contact", "channel", "flow")
 
     def get_bulk_action_labels(self):
-        return self.request.org.msgs_labels.filter(is_active=True).order_by(Lower("name"))
+        return self.request.org.msgs_labels.filter(deleted_on=None).order_by(Lower("name"))
 
     def build_context_menu(self, menu):
         if self.has_org_perm("msgs.broadcast_create"):
@@ -745,7 +745,7 @@ class MsgCRUDL(SmartCRUDL):
 
         @cached_property
         def label(self):
-            return get_object_or_404(self.request.org.msgs_labels, uuid=self.kwargs["label_uuid"], is_active=True)
+            return get_object_or_404(self.request.org.msgs_labels, uuid=self.kwargs["label_uuid"], deleted_on=None)
 
         def derive_folder(self):
             return self.label
