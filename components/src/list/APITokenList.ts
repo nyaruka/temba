@@ -31,7 +31,7 @@ export class APITokenList extends ContentList<APIToken> {
         justify-content: flex-end;
       }
       .actions-cell temba-icon:hover {
-        --icon-color: var(--danger);
+        --icon-color: var(--text-1);
       }
     `;
   }
