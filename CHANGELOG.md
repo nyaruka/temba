@@ -1,3 +1,6 @@
+## v26.3.250 (2026-12-01)
+ * Backfill Contact.uuid2 and deleted_on in one pass
+
 ## v26.3.249 (2026-12-01)
  * Add deleted_on to contacts and write it on soft delete
  * Drop is_active from knowledge sources, articles and shortcuts
