@@ -219,7 +219,7 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         """
         Deactivates this user, and soft deletes any orgs of which they are the sole owner.
         """
-        audit.record("user.released", user=self, actor=user)
+        audit.record("user.deleted", user=self, actor=user)
 
         self.first_name = ""
         self.last_name = ""

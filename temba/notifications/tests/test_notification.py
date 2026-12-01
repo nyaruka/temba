@@ -463,10 +463,11 @@ class NotificationTest(TembaTest):
 
         self.assertEqual(1, len(mail.outbox))
         email = mail.outbox[0]
-        unsubscribe_url = self.admin.notifications.get(export=export).get_unsubscribe_url()
-
-        self.assertTrue(unsubscribe_url.startswith("https://app.rapidpro.io/notification/unsubscribe/"))
-        self.assertEqual(f"<{unsubscribe_url}>", email.extra_headers["List-Unsubscribe"])
+        # the token is timestamped, so a URL generated here could differ from the one sent by a second
+        self.assertRegex(
+            email.extra_headers["List-Unsubscribe"], r"^<https://app\.rapidpro\.io/notification/unsubscribe/.+/>$"
+        )
+        unsubscribe_url = email.extra_headers["List-Unsubscribe"][1:-1]
         self.assertEqual("List-Unsubscribe=One-Click", email.extra_headers["List-Unsubscribe-Post"])
         self.assertIn(
             "You're receiving this email because you're a member of the Nyaruka workspace. If you no longer want "

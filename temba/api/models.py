@@ -243,7 +243,7 @@ class APIToken(DeletedOnMixin):
         self.deleted_on = timezone.now()
         self.save(update_fields=("deleted_on",))
 
-        audit.record("api_token.released", user=self.user, org=self.org, actor=user, token=self.key[:4])
+        audit.record("api_token.revoked", user=self.user, org=self.org, actor=user, token=self.key[:4])
 
     @property
     def digest(self) -> str:

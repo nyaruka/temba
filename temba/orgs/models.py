@@ -1280,7 +1280,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         for child in self.children.all():
             child.soft_delete(user, deactivate_users=deactivate_users)
 
-        audit.record("workspace.released", org=self, actor=user)
+        audit.record("workspace.deleted", org=self, actor=user)
 
         # deactivate ourselves
         self.modified_by = user
