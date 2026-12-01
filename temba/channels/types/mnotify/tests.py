@@ -13,12 +13,12 @@ class MNotifyTypeTest(TembaTest):
         self.login(self.admin)
 
         self.org.timezone = "Africa/Kigali"  # not supported
-        self.org.save()
+        self.org.save(update_fields=("timezone",))
 
         self.assertChannelTypeNotOffered(url)
 
         self.org.timezone = "Africa/Accra"
-        self.org.save()
+        self.org.save(update_fields=("timezone",))
 
         # only staff are offered it
         self.assertChannelTypeNotOffered(url)
