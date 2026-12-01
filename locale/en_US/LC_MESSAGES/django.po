@@ -3603,6 +3603,9 @@ msgstr ""
 msgid "Export Raw"
 msgstr ""
 
+msgid "Edit Topic"
+msgstr ""
+
 msgid "Add Note"
 msgstr ""
 
@@ -6172,7 +6175,10 @@ msgstr ""
 msgid "Any tickets opened within the selected date range will be included. You may optionally include additional columns for fields for each contact."
 msgstr ""
 
-msgid "Edit Topic"
+msgid "You're all caught up"
+msgstr ""
+
+msgid "No tickets"
 msgstr ""
 
 msgid "All agents"
@@ -6185,9 +6191,6 @@ msgid "Most recent"
 msgstr ""
 
 msgid "See more tickets"
-msgstr ""
-
-msgid "You're all caught up"
 msgstr ""
 
 msgid "There are no tickets here waiting on you. New ones will show up here as they come in."
