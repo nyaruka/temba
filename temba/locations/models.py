@@ -105,7 +105,7 @@ class AdminBoundary(MPTTModel, models.Model):
             child_boundary.delete()
 
         self.aliases.all().delete()
-        super().delete(*args, **kwargs)
+        return super().delete(*args, **kwargs)
 
     @classmethod
     def create(cls, osm_id, name, level, parent=None, **kwargs):
