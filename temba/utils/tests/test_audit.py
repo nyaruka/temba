@@ -192,7 +192,7 @@ class AuditTest(TembaTest):
 
         entries = self.assertAudited([("api_token.created", {})], lambda: APIToken.create(self.org, user))
         token1 = APIToken.objects.get(key__startswith=entries[0]["data"]["token"], user=user)
-        self.assertAudited([("api_token.deleted", {})], lambda: token1.revoke())
+        self.assertAudited([("api_token.revoked", {})], lambda: token1.revoke())
 
         token2 = APIToken.create(self.org, user)
 
@@ -205,7 +205,7 @@ class AuditTest(TembaTest):
 
         # releasing a user records each of their tokens being revoked, and outside of a request whoever released them
         entries = self.assertAudited(
-            [("user.deleted", {}), ("api_token.deleted", {"data": {"token": token2.key[:4]}})],
+            [("user.deleted", {}), ("api_token.revoked", {"data": {"token": token2.key[:4]}})],
             lambda: user.release(self.customer_support),
         )
         self.assertEqual([str(self.customer_support.uuid)] * 2, [e["actor"]["uuid"] for e in entries])
