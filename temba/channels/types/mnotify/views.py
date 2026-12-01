@@ -14,7 +14,7 @@ COUNTRY = "GH"
 
 class ClaimView(ClaimViewMixin, SmartFormView):
     class Form(ClaimViewMixin.Form):
-        number = forms.CharField(max_length=16, min_length=4, label=_("Number"), help_text=_("e.g. 0501234567"))
+        number = forms.CharField(max_length=24, min_length=4, label=_("Number"), help_text=_("e.g. 0501234567"))
         api_key = forms.CharField(max_length=128, label=_("API Key"))
 
         def clean_number(self):
@@ -23,13 +23,21 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             except phonenumbers.NumberParseException:
                 parsed = None
 
-            if not parsed or not phonenumbers.is_possible_number(parsed):
+            if not parsed or not phonenumbers.is_valid_number(parsed):
                 raise forms.ValidationError(_("Not a valid phone number."))
 
             if phonenumbers.region_code_for_number(parsed) != COUNTRY:
                 raise forms.ValidationError(_("Not a Ghanaian phone number."))
 
             return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+
+        def clean(self):
+            # a number can only be on one channel as it only has one callback URL
+            self.cleaned_data["address"] = self.cleaned_data.get("number")
+            if not self.cleaned_data["address"]:
+                return self.cleaned_data
+
+            return super().clean()
 
     form_class = Form
     readonly_servicing = False  # staff can create these channels whilst servicing a workspace

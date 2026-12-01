@@ -25,6 +25,7 @@ class MNotifyType(ChannelType):
     category = ChannelType.Category.PHONE
 
     schemes = [URN.TEL_SCHEME]
+    unique_addresses = True
     available_timezones = ["Africa/Accra"]
 
     claim_blurb = _(
@@ -54,6 +55,3 @@ class MNotifyType(ChannelType):
         in_region, any_region = super().is_available_to(org, user)
 
         return user.is_staff and in_region, user.is_staff and any_region
-
-    def is_recommended_to(self, org, user):
-        return self.is_available_to(org, user)[0]

@@ -12,14 +12,6 @@ class MNotifyTypeTest(TembaTest):
         url = reverse("channels.types.mnotify.claim")
         self.login(self.admin)
 
-        self.org.timezone = "Africa/Kigali"  # not supported
-        self.org.save(update_fields=("timezone",))
-
-        self.assertChannelTypeNotOffered(url)
-
-        self.org.timezone = "Africa/Accra"
-        self.org.save(update_fields=("timezone",))
-
         # only staff are offered it
         self.assertChannelTypeNotOffered(url)
 
@@ -27,6 +19,16 @@ class MNotifyTypeTest(TembaTest):
         self.assertEqual(404, response.status_code)
 
         self.login(self.customer_support, choose_org=self.org)
+
+        # and only by default to workspaces in Ghana
+        self.org.timezone = "Africa/Kigali"
+        self.org.save(update_fields=("timezone",))
+
+        self.assertChannelTypeNotOffered(url)
+        self.assertChannelTypeOffered(url, in_region=False)
+
+        self.org.timezone = "Africa/Accra"
+        self.org.save(update_fields=("timezone",))
 
         self.assertChannelTypeOffered(url)
 
@@ -41,6 +43,11 @@ class MNotifyTypeTest(TembaTest):
         self.assertEqual(0, Channel.objects.count())
 
         response = self.client.post(url, {"number": "abcd", "api_key": "key123"})
+        self.assertFormError(response.context["form"], "number", "Not a valid phone number.")
+        self.assertEqual(0, Channel.objects.count())
+
+        # a number that's a digit short isn't valid
+        response = self.client.post(url, {"number": "050 123 456", "api_key": "key123"})
         self.assertFormError(response.context["form"], "number", "Not a valid phone number.")
         self.assertEqual(0, Channel.objects.count())
 
@@ -78,8 +85,13 @@ class MNotifyTypeTest(TembaTest):
             f"https://{channel.callback_domain}/mr/ivr/c/{channel.uuid}/callback?token={channel.config['secret']}",
         )
 
-        # a number can also be given in international format
-        post_data["number"] = "+233 54 123 4567"
+        # a number can only be claimed once
+        response = self.client.post(url, post_data)
+        self.assertFormError(response.context["form"], None, "This channel is already connected in this workspace.")
+        self.assertEqual(1, Channel.objects.count())
+
+        # a number can also be given in international format, however that's written
+        post_data["number"] = "00233 (0)54 123 4567"
 
         response = self.client.post(url, post_data)
 
