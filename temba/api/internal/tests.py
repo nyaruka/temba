@@ -48,8 +48,8 @@ class EndpointsTest(APITestMixin, TembaTest):
         token2 = APIToken.create(self.org, self.admin)
         token2.last_used_on = timezone.now()
         token2.save(update_fields=("last_used_on",))
-        released = APIToken.create(self.org, self.admin)
-        released.release()
+        revoked = APIToken.create(self.org, self.admin)
+        revoked.revoke()
         APIToken.create(self.org, self.editor)  # other user
         APIToken.create(self.org2, self.admin2)  # other org
 

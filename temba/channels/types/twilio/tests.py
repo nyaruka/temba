@@ -328,7 +328,7 @@ class TwilioTypeTest(TembaTest):
             self.assertIsNone(self.org.channels.filter(is_active=True).first())
             self.assertEqual(mock_numbers.call_args_list[-1][1], dict(voice_application_sid="", sms_application_sid=""))
 
-            # releasing a channel other than by the user removing it, e.g. with its workspace, logs Twilio errors instead
+            # deleting a channel other than by the user removing it, e.g. with its workspace, logs Twilio errors instead
             twilio_channel.is_active = True
             twilio_channel.save(update_fields=("is_active",))
             mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
@@ -416,13 +416,13 @@ class TwilioTypeTest(TembaTest):
             )
         )
 
-        # mock an authentication failure during the release process
+        # mock an authentication failure while deleting
         with patch("temba.tests.twilio.MockTwilioClient.MockPhoneNumbers.update") as mock_numbers:
             mock_numbers.side_effect = TwilioRestException(
                 401, "http://twilio", msg="Authentication Failure", code=20003
             )
 
-            # releasing shouldn't blow up on auth failures
+            # deleting shouldn't blow up on auth failures
             twilio_channel.soft_delete(self.admin, interrupt=False)
             twilio_channel.refresh_from_db()
             self.assertFalse(twilio_channel.is_active)

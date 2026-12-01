@@ -654,7 +654,7 @@ class ChannelCRUDL(SmartCRUDL):
             if self.can_claim:
                 menu.add_js("openChannelPicker", _("New Channel"), primary=True, as_button=True)
 
-        RELEASED_TWILIO_KEY = "released_twilio_channel"
+        DELETED_TWILIO_KEY = "deleted_twilio_channel"
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
@@ -665,13 +665,13 @@ class ChannelCRUDL(SmartCRUDL):
             context["help_links"] = get_channel_help_links(self.request.branding)
 
             # shown once, after a Twilio channel is deleted, as its number lives on in the Twilio account
-            context["released_twilio"] = self.request.session.pop(self.RELEASED_TWILIO_KEY, False)
+            context["deleted_twilio"] = self.request.session.pop(self.DELETED_TWILIO_KEY, False)
 
             if self.can_claim:
                 has_channels = org.channels.filter(is_active=True).exists()
                 context["claimable_types"] = get_claimable_types(org, self.request.user)
                 context["open_picker"] = (
-                    not has_channels and not context["released_twilio"]
+                    not has_channels and not context["deleted_twilio"]
                 ) or "new" in self.request.GET
 
             return context
@@ -1131,7 +1131,7 @@ class ChannelCRUDL(SmartCRUDL):
 
             # the Twilio number itself still exists, which the channel list points out
             if channel.channel_type == "T":
-                request.session[ChannelCRUDL.List.RELEASED_TWILIO_KEY] = True
+                request.session[ChannelCRUDL.List.DELETED_TWILIO_KEY] = True
 
             response = HttpResponse()
             response["X-Temba-Success"] = self.get_success_url()
