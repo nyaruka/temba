@@ -1,3 +1,7 @@
+## v26.3.243 (2026-12-01)
+ * Show ticket folders as list pages, opening tickets in a sheet
+ * Fix infinite loop calculating monthly schedule fires in timezones ahead of UTC
+
 ## v26.3.242 (2026-11-30)
  * Log each workspace when it's released
 
