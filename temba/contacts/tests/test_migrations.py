@@ -39,16 +39,27 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
         self.assertEqual(self.modified_on, self.deleted.deleted_on)
         self.assertEqual(self.deleted_on, self.already_deleted.deleted_on)
 
-        # rerun in small batches, to cover batch boundaries and that a rerun only touches unfinished rows
+        # rerun in small batches over an active contact missing uuid2 and a deleted one only missing deleted_on
         migration = importlib.import_module("temba.contacts.migrations.0238_backfill_contact_uuid2_and_deleted_on")
 
         with connection.cursor() as cursor:
-            cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [self.deleted.id])
+            cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [self.active.id])
+            cursor.execute("UPDATE contacts_contact SET deleted_on = NULL WHERE id = %s", [self.deleted.id])
 
         with patch.object(migration, "BATCH_SIZE", 100):
             migration.backfill_uuid2_and_deleted_on(self.apps, None)
-            migration.backfill_uuid2_and_deleted_on(self.apps, None)
 
+        self.active.refresh_from_db()
         self.deleted.refresh_from_db()
-        self.assertEqual(self.deleted.uuid, str(self.deleted.uuid2))
+        self.assertEqual(self.active.uuid, str(self.active.uuid2))
+        self.assertIsNone(self.active.deleted_on)
         self.assertEqual(self.modified_on, self.deleted.deleted_on)
+
+        # a run resumed past a contact's id leaves it alone
+        with connection.cursor() as cursor:
+            cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [self.active.id])
+
+        migration.backfill_uuid2_and_deleted_on(self.apps, None, from_id=self.active.id)
+
+        self.active.refresh_from_db()
+        self.assertIsNone(self.active.uuid2)
