@@ -678,7 +678,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.assertContains(response, "Register Patient")
 
         # delete our flow, and reimport
-        confirm_appointment.release(self.admin, interrupt_sessions=False)
+        confirm_appointment.soft_delete(self.admin, interrupt_sessions=False)
         self.org.import_app(exported, self.admin, site="https://app.rapidpro.io")
 
         # make sure we have the previously exported expiration

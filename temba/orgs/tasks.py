@@ -74,7 +74,7 @@ def expire_invitations():
     expire_before = timezone.now() - settings.INVITATION_VALIDITY
     num_expired = 0
     for invitation in Invitation.objects.filter(created_on__lt=expire_before, is_active=True):
-        invitation.release()
+        invitation.revoke()
         num_expired += 1
 
     return {"expired": num_expired}
@@ -126,7 +126,7 @@ def delete_suspended_orgs():
                         num_skipped += 1
                         continue
 
-                    org.release(User.get_system_user())
+                    org.soft_delete(User.get_system_user())
                     num_deleted += 1
         except Exception:
             # one org failing mustn't hold up the others
@@ -138,7 +138,7 @@ def delete_suspended_orgs():
 
 @cron_task(lock_timeout=7 * 24 * 60 * 60)
 def purge_deleted_orgs():
-    # for each org that was released over 7 days ago, delete it for real
+    # for each org that was soft deleted over 7 days ago, delete it for real
     week_ago = timezone.now() - timedelta(days=Org.DELETE_DELAY_DAYS)
 
     num_deleted, num_failed = 0, 0

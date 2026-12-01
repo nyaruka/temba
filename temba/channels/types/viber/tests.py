@@ -66,9 +66,9 @@ class ViberTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(mock_post.call_args[0][0], "https://chatapi.viber.com/pa/set_webhook")
 
     @patch("requests.post")
-    def test_release(self, mock_post):
+    def test_soft_delete(self, mock_post):
         mock_post.side_effect = [MockResponse(200, json.dumps({"status": 0, "status_message": "ok"}))]
-        self.channel.release(self.admin, interrupt=False)
+        self.channel.soft_delete(self.admin, interrupt=False)
 
         self.assertEqual(mock_post.call_args[0][0], "https://chatapi.viber.com/pa/set_webhook")
 

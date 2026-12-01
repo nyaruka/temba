@@ -43,7 +43,7 @@ class ArticlesEndpointTest(APITest):
 
         # a deleted article
         deleted = Article.create(self.helpdesk, self.admin, "Deleted", parent=flows)
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
 
         # an article in another workspace's helpdesk
         other = Article.create(self.org2.sources.get(source_type=KnowledgeSource.TYPE_HELPDESK), self.admin2, "Other")

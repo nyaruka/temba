@@ -96,7 +96,7 @@ class Command(BaseCommand):  # pragma: no cover
                 self.messenger.incoming(path, line)
 
         except KeyboardInterrupt:
-            self.messenger.release(release_channel=False)
+            self.messenger.stop(delete_channel=False)
             self.stdout.write("🛑 Messenger stopped")
 
     def response_callback(self, data):

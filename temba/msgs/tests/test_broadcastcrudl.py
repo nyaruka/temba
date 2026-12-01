@@ -531,8 +531,8 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
         )
         self.org.counts.prefix("msgs:folder:").delete()
 
-        # if we release our send channel we can't send a broadcast
-        self.channel.release(self.admin)
+        # if we delete our send channel we can't send a broadcast
+        self.channel.soft_delete(self.admin)
         mr_mocks.msg_broadcast_preview(query='age > 30 AND status = "active"', total=100)
 
         response = self.client.post(

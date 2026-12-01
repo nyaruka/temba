@@ -38,7 +38,7 @@ class FieldsEndpointTest(APITest):
         self.create_group("Farmers").query_fields.add(registered)
 
         deleted = self.create_field("deleted", "Deleted")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
 
         # no filtering
         self.assertGet(

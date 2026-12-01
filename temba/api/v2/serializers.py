@@ -1178,7 +1178,7 @@ class ContactBulkActionSerializer(WriteSerializer):
             Contact.bulk_change_status(user, contacts, modifiers.Status.ACTIVE, via_api=True)
         elif action == self.DELETE:
             for contact in contacts:
-                contact.release(user)
+                contact.soft_delete(user)
 
 
 class FlowReadSerializer(ReadSerializer):

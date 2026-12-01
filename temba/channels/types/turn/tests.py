@@ -93,7 +93,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             self.assertEqual(200, response.status_code)
 
             # we tried to register the webhooks, but because that failed we don't try to clear them as the channel is
-            # released - the user may have a webhook of their own configured
+            # deleted - the user may have a webhook of their own configured
             self.assertEqual(1, mock_patch.call_count)
             self.assertEqual(0, mock_delete.call_count)
 
@@ -137,7 +137,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         self.assertNotIn(Channel.CONFIG_PASSWORD, channel.config)
         self.assertEqual("https://whatsapp.turn.io", channel.config[Channel.CONFIG_BASE_URL])
 
-        # the registered webhook is recorded so that we know to clear it when the channel is released
+        # the registered webhook is recorded so that we know to clear it when the channel is deleted
         self.assertEqual(f"https://app.rapidpro.io/c/trn/{channel.uuid}/receive", channel.config[CONFIG_WEBHOOK_URL])
 
         self.assertEqual("+250788123123", channel.address)
@@ -244,7 +244,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
 
         mock_post.assert_not_called()
 
-    def test_release(self):
+    def test_soft_delete(self):
         def create_turn_channel(address, webhook_url="https://app.rapidpro.io/c/trn/1234/receive"):
             config = {
                 Channel.CONFIG_BASE_URL: "https://whatsapp.turn.io",
@@ -259,11 +259,11 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
 
         channel = create_turn_channel("1234")
 
-        # releasing the channel clears the webhooks by resetting the application settings
+        # deleting the channel clears the webhooks by resetting the application settings
         with patch("requests.delete") as mock_delete:
             mock_delete.return_value = MockResponse(200, "{}")
 
-            channel.release(self.admin, interrupt=False)
+            channel.soft_delete(self.admin, interrupt=False)
 
         mock_delete.assert_called_once_with(
             "https://whatsapp.turn.io/v1/settings/application",
@@ -273,24 +273,24 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         channel.refresh_from_db()
         self.assertFalse(channel.is_active)
 
-        # a failure to clear the webhooks doesn't prevent the channel being released
+        # a failure to clear the webhooks doesn't prevent the channel being deleted
         channel = create_turn_channel("1235")
 
         with patch("requests.delete") as mock_delete:
             mock_delete.return_value = MockResponse(400, '{"errors": ["invalid"]}')
 
-            channel.release(self.admin, interrupt=False)
+            channel.soft_delete(self.admin, interrupt=False)
 
         self.assertEqual(1, mock_delete.call_count)
 
         channel.refresh_from_db()
         self.assertFalse(channel.is_active)
 
-        # a channel we never registered a webhook for is released without touching the turn.io settings
+        # a channel we never registered a webhook for is deleted without touching the turn.io settings
         channel = create_turn_channel("1236", webhook_url=None)
 
         with patch("requests.delete") as mock_delete:
-            channel.release(self.admin, interrupt=False)
+            channel.soft_delete(self.admin, interrupt=False)
 
         self.assertEqual(0, mock_delete.call_count)
 

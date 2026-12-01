@@ -80,8 +80,8 @@ class TelegramTypeTest(TembaTest):
         self.assertEqual(send_channel.channel_type, "TG")
 
     @patch("requests.post")
-    def test_release(self, mock_post):
-        self.channel.release(self.admin, interrupt=False)
+    def test_soft_delete(self, mock_post):
+        self.channel.soft_delete(self.admin, interrupt=False)
 
         mock_post.assert_called_once_with(
             f"https://api.telegram.org/bot{self.channel.config['auth_token']}/deleteWebhook"

@@ -408,7 +408,7 @@ class BroadcastCRUDL(SmartCRUDL):
         submit_button_name = _("Delete")
 
         def post(self, request, *args, **kwargs):
-            self.get_object().delete(self.request.user, soft=True)
+            self.get_object().soft_delete(self.request.user)
 
             response = HttpResponse()
             response["X-Temba-Success"] = self.get_success_url()

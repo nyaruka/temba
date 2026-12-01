@@ -841,8 +841,8 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
         except Exception:
             logger.exception("error requesting knowledge indexing from mailroom", extra={"source_id": self.id})
 
-    def release(self, user):
-        assert not (self.is_system and not self.org.deleted_on), "can't release system knowledge"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system knowledge"
 
         # deactivate first so nothing reads or indexes it while we purge
         self.is_active = False
@@ -1153,14 +1153,14 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         self.modified_by = user
         self.save(update_fields=("status", "published_on", "modified_by", "modified_on"))
 
-    def release(self, user):
+    def soft_delete(self, user):
         """
         Soft delete - a tombstone, so mailroom's next index of the helpdesk drops our chunks. A section goes only once
         it's empty, since its articles would otherwise be left as sections themselves; the images go for good, since
         nothing will render this body again.
         """
         assert not (self.is_section and self.children.filter(is_active=True).exists()), (
-            "a section with articles in it can't be released"
+            "a section with articles in it can't be deleted"
         )
 
         image_paths = list(self.images.values_list("path", flat=True))
@@ -1262,7 +1262,7 @@ class ArticleImage(CreatedByMixin):
 
         super().delete()
 
-        # only remove the storage object once the deletion has committed - see Article.release
+        # only remove the storage object once the deletion has committed - see Article.soft_delete
         on_transaction_commit(lambda: public_file_storage.delete(path))
 
 

@@ -158,10 +158,10 @@ class LLM(DeletedOnMixin, OrgAsset, DependencyMixin):
     def translate(self, source: str, target: str, items: dict[str, list[str]]) -> dict[str, list[str]]:
         return mailroom.get_client().llm_translate(self, source, target, items)
 
-    def release(self, user):
-        assert not (self.is_system and not self.org.deleted_on), "can't release system LLMs"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system LLMs"
 
-        super().release(user)
+        super().soft_delete(user)
 
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()

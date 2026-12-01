@@ -943,7 +943,7 @@ class OrgCRUDL(SmartCRUDL):
             assert self.get_object().is_child, "can only delete child orgs"
 
             self.object = self.get_object()
-            self.object.release(request.user)
+            self.object.soft_delete(request.user)
             return self.render_modal_response()
 
     class List(RequireFeatureMixin, SpaMixin, ContextMenuMixin, BaseListView):
@@ -1374,10 +1374,10 @@ class OrgCRUDL(SmartCRUDL):
             if new_slug:
                 Resthook.get_or_create(obj, new_slug, self.request.user)
 
-            # release any resthooks that the user removed
+            # soft delete any resthooks that the user removed
             for resthook in self.current_resthooks:
                 if self.form.data.get(resthook["field"]):
-                    resthook["resthook"].release(self.request.user)
+                    resthook["resthook"].soft_delete(self.request.user)
 
             return super().pre_save(obj)
 
@@ -1674,6 +1674,11 @@ class InvitationCRUDL(SmartCRUDL):
         require_feature = Org.FEATURE_USERS
         cancel_url = "@orgs.invitation_list"
         redirect_url = "@orgs.invitation_list"
+
+        def post(self, request, *args, **kwargs):
+            self.get_object().revoke(request.user)
+
+            return HttpResponseRedirect(self.get_redirect_url())
 
 
 class OrgImportCRUDL(SmartCRUDL):

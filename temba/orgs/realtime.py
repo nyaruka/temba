@@ -87,7 +87,7 @@ class PublishedAssetMixin:
         loaded_name = getattr(self, "_loaded_name", None)
         renamed = loaded_name is not None and loaded_name != self.name
 
-        # objects being deactivated aren't published as release() renames to a tombstone
+        # objects being deactivated aren't published as soft_delete() renames to a tombstone
         if ((creating and self.publish_creations) or renamed) and self.is_published_asset():
             publish_asset_changed(self.org, self.as_asset())
 

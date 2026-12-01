@@ -20,7 +20,7 @@ class LabelsEndpointTest(APITest):
 
         # a deleted label
         deleted = self.create_label("Deleted")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
 
         # create label for other org
         spam = self.create_label("Spam", org=self.org2)

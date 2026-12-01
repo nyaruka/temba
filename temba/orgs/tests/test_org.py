@@ -422,9 +422,9 @@ class OrgTest(TembaTest):
         child = self.org.create_new(self.admin, "Child", tzone.utc, as_child=True)
 
         child_channel = self.create_channel("T", "Child Twilio", "+250785551313", org=child)
-        released = self.create_channel("T", "Old Twilio", "+250785551314")
-        released.is_active = False
-        released.save(update_fields=("is_active",))
+        deleted = self.create_channel("T", "Old Twilio", "+250785551314")
+        deleted.is_active = False
+        deleted.save(update_fields=("is_active",))
         self.create_channel("T", "Org2 Twilio", "+250785551315", org=self.org2)
 
         org_channels = set(self.org.channels.filter(is_active=True).values_list("id", flat=True))
@@ -559,8 +559,8 @@ class OrgTest(TembaTest):
         self.assertTrue(any("FOR UPDATE" in q["sql"] for q in queries.captured_queries))
         self.assertEqual(
             [
-                f"WARNING:temba.orgs.models:released 'Child' (#{child.id})",
-                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+                f"WARNING:temba.orgs.models:soft deleted 'Child' (#{child.id})",
+                f"WARNING:temba.orgs.models:soft deleted 'Nyaruka' (#{self.org.id})",
             ],
             logs.output,
         )
@@ -608,14 +608,14 @@ class OrgTest(TembaTest):
             org.suspend(Org.RESTRICTED_STAFF)
             org.schedule_deletion(deletes_on)
 
-        real_release = Org.release
+        real_soft_delete = Org.soft_delete
 
-        def release(org, user, **kwargs):
+        def soft_delete(org, user, **kwargs):
             if org.id == org3.id:
                 raise ValueError("boom")
-            return real_release(org, user, **kwargs)
+            return real_soft_delete(org, user, **kwargs)
 
-        with patch.object(Org, "release", release):
+        with patch.object(Org, "soft_delete", soft_delete):
             self.assertEqual({"deleted": 1, "skipped": 0, "failed": 1}, delete_suspended_orgs())
 
         org3.refresh_from_db()
@@ -1347,7 +1347,7 @@ class OrgDeleteTest(TembaTest):
         for o in org_content:
             self.assertTrue(self._exists(o), f"{repr(o)} should still exist")
 
-    def assertOrgReleased(self, org, org_content=()):
+    def assertOrgSoftDeleted(self, org, org_content=()):
         org.refresh_from_db()
 
         self.assertIsNotNone(org.deleted_on)
@@ -1379,7 +1379,7 @@ class OrgDeleteTest(TembaTest):
         self.assertEqual("", user.password)
 
     @mock_mailroom
-    def test_release_and_delete(self, mr_mocks):
+    def test_soft_delete_and_delete(self, mr_mocks):
         org1_content = self.create_content(self.org, self.admin)
         org2_content = self.create_content(self.org2, self.admin2)
 
@@ -1394,7 +1394,7 @@ class OrgDeleteTest(TembaTest):
         self.org.add_user(group_admin, OrgRole.ADMINISTRATOR)
         self.create_admin_group("Global Admins", orgs=[self.org2], users=[group_admin])
 
-        # can't delete an org that wasn't previously released
+        # can't delete an org that wasn't previously soft deleted
         with self.assertRaises(AssertionError):
             self.org.delete()
 
@@ -1402,21 +1402,21 @@ class OrgDeleteTest(TembaTest):
         self.assertOrgActive(self.org2, org2_content)
 
         with self.assertLogs("temba.orgs.models", "WARNING") as logs:
-            self.org.release(self.customer_support)
+            self.org.soft_delete(self.customer_support)
 
         self.assertEqual(
             [
-                f"WARNING:temba.orgs.models:released 'Child 1' (#{org1_child1.id})",
-                f"WARNING:temba.orgs.models:released 'Child 2' (#{org1_child2.id})",
-                f"WARNING:temba.orgs.models:released 'Nyaruka' (#{self.org.id})",
+                f"WARNING:temba.orgs.models:soft deleted 'Child 1' (#{org1_child1.id})",
+                f"WARNING:temba.orgs.models:soft deleted 'Child 2' (#{org1_child2.id})",
+                f"WARNING:temba.orgs.models:soft deleted 'Nyaruka' (#{self.org.id})",
             ],
             logs.output,
         )
 
         # org and its children should be marked for deletion
-        self.assertOrgReleased(self.org, org1_content)
-        self.assertOrgReleased(org1_child1)
-        self.assertOrgReleased(org1_child2)
+        self.assertOrgSoftDeleted(self.org, org1_content)
+        self.assertOrgSoftDeleted(org1_child1)
+        self.assertOrgSoftDeleted(org1_child2)
         self.assertOrgActive(self.org2, org2_content)
 
         self.assertUserReleased(self.admin)
@@ -1428,15 +1428,17 @@ class OrgDeleteTest(TembaTest):
 
         purge_deleted_orgs()
 
-        self.assertOrgReleased(self.org, org1_content)  # deletion hasn't occurred yet because releasing was too soon
-        self.assertOrgReleased(org1_child1)
-        self.assertOrgReleased(org1_child2)
+        self.assertOrgSoftDeleted(
+            self.org, org1_content
+        )  # deletion hasn't occurred yet because soft deleting was too soon
+        self.assertOrgSoftDeleted(org1_child1)
+        self.assertOrgSoftDeleted(org1_child2)
         self.assertOrgActive(self.org2, org2_content)
 
-        # make it look like released orgs were released over a week ago
+        # make it look like deleted orgs were soft deleted over a week ago
         Org.objects.exclude(deleted_on=None).update(deleted_on=F("deleted_on") - timedelta(days=8))
 
-        # a membership added after release shouldn't block deletion of the team it references
+        # a membership added after soft deletion shouldn't block deletion of the team it references
         self.org.add_user(self.agent, OrgRole.AGENT, team=Team.objects.get(org=self.org, name="Spam Only"))
 
         purge_deleted_orgs()
@@ -1462,9 +1464,9 @@ class OrgDeleteTest(TembaTest):
         Model.delete(org1_child2)
         Model.delete(self.org)
 
-        # releasing an already released org won't do anything
+        # soft deleting an already deleted org won't do anything
         prev_deleted_on = self.org.deleted_on
-        self.org.release(self.customer_support)
+        self.org.soft_delete(self.customer_support)
         self.assertEqual(prev_deleted_on, self.org.deleted_on)
 
 

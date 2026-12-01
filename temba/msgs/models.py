@@ -325,31 +325,31 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
         self.modified_by = user
         self.save(update_fields=("status", "modified_by", "modified_on"))
 
-    def delete(self, user, *, soft: bool):
-        if soft:
-            assert self.schedule, "can only soft delete scheduled broadcasts"
-            schedule = self.schedule
+    def soft_delete(self, user):
+        assert self.schedule, "can only soft delete scheduled broadcasts"
+        schedule = self.schedule
 
-            self.schedule = None
-            self.modified_by = user
-            self.modified_on = timezone.now()
-            self.is_active = False
-            self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active"))
+        self.schedule = None
+        self.modified_by = user
+        self.modified_on = timezone.now()
+        self.is_active = False
+        self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active"))
 
-            schedule.delete()
-        else:
-            for child in self.children.all():
-                child.delete(user, soft=False)
+        schedule.delete()
 
-            for msg in self.msgs.all():
-                msg.delete()
+    def delete(self):
+        for child in self.children.all():
+            child.delete()
 
-            BroadcastMsgCount.objects.filter(broadcast=self).delete()
+        for msg in self.msgs.all():
+            msg.delete()
 
-            super().delete()
+        BroadcastMsgCount.objects.filter(broadcast=self).delete()
 
-            if self.schedule:
-                self.schedule.delete()
+        super().delete()
+
+        if self.schedule:
+            self.schedule.delete()
 
     def update_recipients(self, *, groups=None, contacts=None):
         """
@@ -1111,8 +1111,8 @@ class Label(DeletedOnMixin, OrgAsset, DependencyMixin):
         if msgs:
             mailroom.get_client().msg_label(self.org, self, msgs, add=add)
 
-    def release(self, user):
-        super().release(user)  # releases flow dependencies
+    def soft_delete(self, user):
+        super().soft_delete(user)  # clears flow dependencies
 
         # delete labellings of messages with this label (not the actual messages)
         MsgLabel.objects.filter(label=self).delete()
@@ -1134,7 +1134,7 @@ class Label(DeletedOnMixin, OrgAsset, DependencyMixin):
 class MsgLabel(models.Model):
     """
     The labelling of a message with a label. Rows are written by mailroom - labelling goes through it - and only
-    removed here when a label is released. Counts per label are maintained by database triggers (see LabelCount).
+    removed here when a label is deleted. Counts per label are maintained by database triggers (see LabelCount).
 
     The message's uuid is duplicated here so that a label's messages can be paged and date-bounded by uuid (time
     ordered, as message uuids are v7) from the index on (label, -msg_uuid) alone, the same way the folder views page

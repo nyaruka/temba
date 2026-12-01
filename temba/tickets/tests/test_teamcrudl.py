@@ -201,7 +201,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
             response, "Sorry, the <b>Sales</b> team can't be deleted while it still has pending invitations"
         )
 
-        invite.release()
+        invite.revoke()
 
         # try again...
         response = self.assertDeleteFetch(delete_url, [self.admin])

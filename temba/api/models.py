@@ -140,10 +140,10 @@ class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         self.save(update_fields=["modified_on", "modified_by"])
         return subscriber
 
-    def release(self, user):
-        # release any active subscribers
+    def soft_delete(self, user):
+        # soft delete any active subscribers
         for s in self.subscribers.filter(is_active=True):
-            s.release(user)
+            s.soft_delete(user)
 
         # then ourselves
         self.deleted_on = timezone.now()
@@ -173,7 +173,7 @@ class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     def as_json(self):  # pragma: needs cover
         return dict(id=self.id, resthook=self.resthook.slug, target_url=self.target_url, created_on=self.created_on)
 
-    def release(self, user):
+    def soft_delete(self, user):
         self.is_active = False
         self.modified_by = user
         self.save(update_fields=["is_active", "modified_on", "modified_by"])
@@ -239,7 +239,7 @@ class APIToken(DeletedOnMixin):
         r = get_valkey_connection()
         return [k.decode() for k in r.spop("api_tokens_used", r.scard("api_tokens_used"))]
 
-    def release(self, user=None):
+    def revoke(self, user=None):
         self.deleted_on = timezone.now()
         self.save(update_fields=("deleted_on",))
 

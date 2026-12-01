@@ -57,8 +57,8 @@ class Global(DeletedOnMixin, OrgAsset, DependencyMixin):
     def is_valid_name(cls, name):
         return regex.match(r"^[A-Za-z0-9_\- ]+$", name, regex.V0) and len(name) <= cls.MAX_NAME_LEN
 
-    def release(self, user):
-        super().release(user)
+    def soft_delete(self, user):
+        super().soft_delete(user)
 
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()

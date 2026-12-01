@@ -296,7 +296,7 @@ class DeleteAPIMixin(mixins.DestroyModelMixin):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def perform_destroy(self, instance):
-        instance.release(self.request.user)
+        instance.soft_delete(self.request.user)
 
 
 class APITokenCRUDL(SmartCRUDL):
@@ -373,6 +373,6 @@ class APITokenCRUDL(SmartCRUDL):
             raise Http404()
 
         def post(self, request, *args, **kwargs):
-            self.get_object().release()
+            self.get_object().revoke()
 
             return HttpResponseRedirect(self.get_redirect_url())
