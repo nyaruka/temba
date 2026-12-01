@@ -735,6 +735,8 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
     num_items = models.IntegerField(default=0)
     num_chunks = models.IntegerField(default=0)
 
+    deleted_on = models.DateTimeField(null=True)
+
     org_limit_key = Org.LIMIT_KNOWLEDGE
 
     @classmethod
@@ -846,11 +848,14 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
 
         # deactivate first so nothing reads or indexes it while we purge
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.num_items = 0
         self.num_chunks = 0
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "num_items", "num_chunks", "modified_by", "modified_on"))
+        self.save(
+            update_fields=("name", "is_active", "deleted_on", "num_items", "num_chunks", "modified_by", "modified_on")
+        )
 
         self._purge()
 
@@ -900,6 +905,11 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
             # mailroom's indexing sweep's worklist - pending, failed or indexing sources, so never most of them
             models.Index(
                 name="knowledgesource_unready", fields=("id",), condition=Q(is_active=True, status__in=("P", "F", "I"))
+            ),
+            models.Index(
+                name="knowledgesource_worklist",
+                fields=("id",),
+                condition=Q(deleted_on=None, status__in=("P", "F", "I")),
             ),
         ]
 
@@ -956,6 +966,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
 
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_DRAFT)
     published_on = models.DateTimeField(null=True)
+    deleted_on = models.DateTimeField(null=True)
 
     # saving bumping modified_on is load-bearing: mailroom's staleness sweep is MAX(modified_on) >
     # source.last_indexed_on, so an unpublish or a soft-delete has to bump it for the removal to be noticed
@@ -986,7 +997,9 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     @classmethod
     def get_unique_slug(cls, source, title: str, ignore=None) -> str:
         base = slugify(title)[: cls.MAX_SLUG_LEN] or "article"
-        qs = cls.objects.filter(source=source, is_active=True)
+        # both unique indexes apply while is_active and deleted_on are both written, and the previous release only
+        # clears is_active
+        qs = cls.objects.filter(source=source).filter(Q(is_active=True) | Q(deleted_on=None))
         if ignore:
             qs = qs.exclude(id=ignore.id)
 
@@ -1170,10 +1183,11 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
             self.images.all().delete()
 
             self.is_active = False
+            self.deleted_on = timezone.now()
             self.status = self.STATUS_DRAFT
             self.published_on = None
             self.modified_by = user
-            self.save(update_fields=("is_active", "status", "published_on", "modified_by", "modified_on"))
+            self.save(update_fields=("is_active", "deleted_on", "status", "published_on", "modified_by", "modified_on"))
 
             # a draft was never indexed so there's nothing to drop
             if was_published:
@@ -1188,7 +1202,8 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint("source", "slug", condition=Q(is_active=True), name="unique_article_slugs")
+            models.UniqueConstraint("source", "slug", condition=Q(is_active=True), name="unique_article_slugs"),
+            models.UniqueConstraint("source", "slug", condition=Q(deleted_on=None), name="unique_article_source_slugs"),
         ]
         indexes = [
             # the tree, in display order
