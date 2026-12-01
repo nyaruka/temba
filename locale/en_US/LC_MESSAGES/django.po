@@ -1138,6 +1138,9 @@ msgstr ""
 msgid "Not a valid phone number."
 msgstr ""
 
+msgid "Not a Ghanaian phone number."
+msgstr ""
+
 #, python-format
 msgid "%(link)s is a French messaging platform with direct connections to mobile operators, used by more than 3,000 clients. Connect a service you have with MTarget to send and receive SMS in France and internationally."
 msgstr ""

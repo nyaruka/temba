@@ -1156,6 +1156,9 @@ msgstr "ex. 0501234567"
 msgid "Not a valid phone number."
 msgstr "Não é um número de telefone válido."
 
+msgid "Not a Ghanaian phone number."
+msgstr "Não é um número de telefone de Gana."
+
 #, python-format
 msgid "%(link)s is a French messaging platform with direct connections to mobile operators, used by more than 3,000 clients. Connect a service you have with MTarget to send and receive SMS in France and internationally."
 msgstr "%(link)s é uma plataforma francesa de mensagens com conexões diretas a operadoras móveis, usada por mais de 3.000 clientes. Conecte um serviço que você tem com a MTarget para enviar e receber SMS na França e no exterior."

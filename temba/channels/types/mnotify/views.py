@@ -26,6 +26,9 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             if not parsed or not phonenumbers.is_possible_number(parsed):
                 raise forms.ValidationError(_("Not a valid phone number."))
 
+            if phonenumbers.region_code_for_number(parsed) != COUNTRY:
+                raise forms.ValidationError(_("Not a Ghanaian phone number."))
+
             return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
 
     form_class = Form

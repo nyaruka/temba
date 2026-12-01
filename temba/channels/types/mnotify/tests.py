@@ -44,6 +44,11 @@ class MNotifyTypeTest(TembaTest):
         self.assertFormError(response.context["form"], "number", "Not a valid phone number.")
         self.assertEqual(0, Channel.objects.count())
 
+        # it has to be a number in Ghana
+        response = self.client.post(url, {"number": "+1 202 555 0123", "api_key": "key123"})
+        self.assertFormError(response.context["form"], "number", "Not a Ghanaian phone number.")
+        self.assertEqual(0, Channel.objects.count())
+
         # a number in local format is saved in international format
         post_data["number"] = "050 123 4567"
         post_data["api_key"] = "key123"
@@ -72,3 +77,12 @@ class MNotifyTypeTest(TembaTest):
             response,
             f"https://{channel.callback_domain}/mr/ivr/c/{channel.uuid}/callback?token={channel.config['secret']}",
         )
+
+        # a number can also be given in international format
+        post_data["number"] = "+233 54 123 4567"
+
+        response = self.client.post(url, post_data)
+
+        channel = Channel.objects.exclude(id=channel.id).get()
+        self.assertEqual("+233541234567", channel.address)
+        self.assertRedirect(response, reverse("channels.channel_configuration", args=[channel.uuid]))
