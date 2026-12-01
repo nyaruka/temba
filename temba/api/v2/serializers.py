@@ -30,6 +30,7 @@ from temba.utils.fields import NameValidator
 from temba.utils.models import changed_fields, field_values
 
 from ..models import BulkActionFailure, Resthook, ResthookSubscriber, WebHookEvent
+from ..support import record_deprecated
 from ..validators import UniqueForOrgValidator
 from . import fields
 
@@ -1676,9 +1677,14 @@ class MsgBulkActionSerializer(WriteSerializer):
     label = fields.LabelField(required=False)
 
     def validate_messages(self, value):
-        for msg in value:
+        requested = self.initial_data["messages"]
+
+        if any(isinstance(r, int) for r in requested):
+            record_deprecated(self.context["org"], "message_actions#messages:id")
+
+        for msg, req in zip(value, requested):
             if msg and msg.direction != Msg.DIRECTION_IN:
-                raise serializers.ValidationError("Not an incoming message: %d" % msg.id)
+                raise serializers.ValidationError(f"Not an incoming message: {req}")
 
         return value
 
@@ -1697,17 +1703,16 @@ class MsgBulkActionSerializer(WriteSerializer):
         action = self.validated_data["action"]
         label = self.validated_data.get("label")
 
-        requested_message_ids = self.initial_data["messages"]
-        requested_messages = self.validated_data["messages"]
+        requested = self.initial_data["messages"]
 
-        # requested_messages contains nones where msg no longer exists so compile lists of real messages and missing ids
+        # validated messages has nones where a message no longer exists, which are reported back as they were requested
         messages = []
-        missing_message_ids = []
-        for m, msg in enumerate(requested_messages):
+        missing = []
+        for msg, req in zip(self.validated_data["messages"], requested):
             if msg is not None:
                 messages.append(msg)
             else:
-                missing_message_ids.append(requested_message_ids[m])
+                missing.append(req)
 
         if action == self.LABEL:
             label.toggle_label(messages, add=True)
@@ -1720,7 +1725,7 @@ class MsgBulkActionSerializer(WriteSerializer):
         elif action == self.RESTORE:
             Msg.bulk_restore(self.context["org"], messages)
 
-        return BulkActionFailure(missing_message_ids) if missing_message_ids else None
+        return BulkActionFailure(missing) if missing else None
 
 
 class ResthookReadSerializer(ReadSerializer):

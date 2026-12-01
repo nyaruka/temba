@@ -405,7 +405,7 @@ class MediaField(TembaModelField):
 
 class MessageField(TembaModelField):
     model = Msg
-    lookup_fields = ("id",)
+    lookup_fields = ("uuid", "id")
 
     # messages get archived automatically so don't error if a message doesn't exist
     require_exists = False
