@@ -1,9 +1,11 @@
 import { expect, fixture, html } from '@open-wc/testing';
+import { stub } from 'sinon';
 import { Sheet } from '../src/layout/Sheet';
 import { openLinkInSheet } from '../src/layout/sheets';
 import {
   clearMockGets,
   clearMockPosts,
+  loadStore,
   mockGET,
   mockPOST,
   removeSharedSheet,
@@ -142,6 +144,45 @@ describe('temba-sheet', () => {
 
     sheet.close();
     await waitForCondition(() => root.activeElement === button);
+  });
+
+  it('asks before closing over unsaved changes', async () => {
+    mockGET(/\/sheet\/log/, LOG);
+    const store = await loadStore();
+    const sheet = await getSheet();
+    sheet.show('/sheet/log', 'Log');
+    await waitForCondition(() => !!sheet.querySelector('#log'));
+
+    // e.g. a note being edited in it
+    let cleaned = false;
+    const note = { markClean: () => (cleaned = true) };
+    store.markDirty(note);
+
+    const confirm = stub(window, 'confirm');
+    try {
+      // which can be kept
+      confirm.returns(false);
+      sheet.close();
+      expect(confirm.callCount).to.equal(1);
+      expect(sheet.open).to.be.true;
+
+      // or thrown away with the sheet
+      confirm.returns(true);
+      sheet.close();
+      expect(sheet.open).to.be.false;
+      expect(cleaned).to.be.true;
+      expect(store.getDirtyMessage()).to.be.undefined;
+
+      // and with nothing unsaved it just closes
+      sheet.show('/sheet/log', 'Log');
+      await waitForCondition(() => !!sheet.querySelector('#log'));
+      sheet.close();
+      expect(confirm.callCount).to.equal(2);
+      expect(sheet.open).to.be.false;
+    } finally {
+      confirm.restore();
+      store.remove();
+    }
   });
 
   it('shares a sheet over the page for links which open in one', async () => {
