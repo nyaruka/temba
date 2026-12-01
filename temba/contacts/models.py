@@ -613,6 +613,7 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
     current_session_uuid = models.UUIDField(null=True)  # waiting session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
     last_seen_on = models.DateTimeField(null=True)
+    deleted_on = models.DateTimeField(null=True)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, db_index=False, related_name="+"
@@ -1241,12 +1242,21 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
             for bc in self.addressed_broadcasts.exclude(schedule=None):
                 bc.contacts.remove(self)
 
-            # now deactivate the contact itself
+            # now deactivate the contact itself, with an update rather than save() which would give modified_on a
+            # different timestamp to deleted_on
             self.is_active = False
+            self.deleted_on = self.modified_on = timezone.now()
             self.name = None
             self.fields = None
             self.modified_by = user
-            self.save(update_fields=("name", "is_active", "fields", "modified_by", "modified_on"))
+            Contact.objects.filter(id=self.id).update(
+                is_active=False,
+                deleted_on=self.deleted_on,
+                name=None,
+                fields=None,
+                modified_by=user,
+                modified_on=self.modified_on,
+            )
 
         # the hard work of removing everything this contact owns can be given to a celery task
         if immediately:

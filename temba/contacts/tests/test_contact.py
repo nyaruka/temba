@@ -327,6 +327,14 @@ class ContactTest(TembaTest):
         with patch("temba.contacts.models.Contact._purge"):
             contact.soft_delete(self.admin)
 
+        contact.refresh_from_db()
+        self.assertFalse(contact.is_active)
+        self.assertIsNotNone(contact.deleted_on)
+        self.assertEqual(contact.modified_on, contact.deleted_on)
+        self.assertIsNone(contact.name)
+        self.assertIsNone(contact.fields)
+        self.assertEqual(self.admin, contact.modified_by)
+
         self.assertEqual(2, contact.urns.all().count())
         for urn in contact.urns.all():
             UUID(urn.path, version=4)
