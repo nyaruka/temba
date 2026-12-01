@@ -1327,7 +1327,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         )
 
         # an org whose helpdesk has somehow gone is served an empty tree rather than an error
-        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(is_active=False)
+        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(deleted_on=timezone.now())
 
         self.assertGet(endpoint_url, [self.admin], results=[])
 

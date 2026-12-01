@@ -124,7 +124,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
             self.assertNotIn("edit_article", response.context)
 
         # 404 if the system source is somehow absent
-        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(is_active=False)
+        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(deleted_on=timezone.now())
         response = self.requestView(list_url, self.admin)
         self.assertEqual(404, response.status_code)
 
@@ -608,7 +608,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(200, response.status_code)
         self.assertContains(response, "still holds articles")
         section.refresh_from_db()
-        self.assertTrue(section.is_active)
+        self.assertIsNone(section.deleted_on)
 
         response = self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=article, success_status=302)
         self.assertEqual(reverse("knowledge.article_list"), response.url)

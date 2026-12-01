@@ -160,7 +160,7 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # other shortcut unaffected
         shortcut2.refresh_from_db()
-        self.assertTrue(shortcut2.is_active)
+        self.assertIsNone(shortcut2.deleted_on)
 
         source.refresh_from_db()
         self.assertEqual(KnowledgeSource.STATUS_PENDING, source.status)

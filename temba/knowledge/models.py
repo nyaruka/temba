@@ -41,7 +41,7 @@ from temba import mailroom
 from temba.mailroom.client.exceptions import RequestException
 from temba.orgs.models import BaseTally, Org
 from temba.utils import on_transaction_commit
-from temba.utils.models import CreatedByMixin, LegacyIsActiveMixin, ModifiedByMixin, OrgAsset, delete_in_batches
+from temba.utils.models import CreatedByMixin, DeletedOnMixin, ModifiedByMixin, OrgAsset, delete_in_batches
 from temba.utils.s3 import public_file_storage
 from temba.utils.text import generate_secret
 from temba.utils.uuid import uuid4
@@ -659,7 +659,7 @@ def make_snippet(text: str, terms: list, *, length: int = 200) -> str:
     return mark_safe(html)
 
 
-class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
+class KnowledgeSource(OrgAsset, DeletedOnMixin):
     """
     A source of knowledge that AI agents can search semantically.
 
@@ -735,8 +735,6 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
     num_items = models.IntegerField(default=0)
     num_chunks = models.IntegerField(default=0)
 
-    deleted_on = models.DateTimeField(null=True)
-
     org_limit_key = Org.LIMIT_KNOWLEDGE
 
     @classmethod
@@ -759,12 +757,12 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
 
     @classmethod
     def get_system(cls, org, source_type: str):
-        return org.sources.filter(source_type=source_type, is_system=True, is_active=True).first()
+        return org.sources.filter(source_type=source_type, is_system=True, deleted_on=None).first()
 
     @classmethod
     def create_website(cls, org, user, name: str, url: str, *, max_depth=None, max_pages=None, refresh=None):
         assert cls.is_valid_name(name), f"'{name}' is not a valid knowledge name"
-        assert not org.sources.filter(name__iexact=name, is_active=True).exists()
+        assert not org.sources.filter(name__iexact=name, deleted_on=None).exists()
 
         source = org.sources.create(
             name=name,
@@ -784,7 +782,7 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
     @classmethod
     def create_documents(cls, org, user, name: str):
         assert cls.is_valid_name(name), f"'{name}' is not a valid knowledge name"
-        assert not org.sources.filter(name__iexact=name, is_active=True).exists()
+        assert not org.sources.filter(name__iexact=name, deleted_on=None).exists()
 
         # nothing to index until files are uploaded
         return org.sources.create(
@@ -847,15 +845,12 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
         assert not (self.is_system and not self.org.deleted_on), "can't delete system knowledge"
 
         # deactivate first so nothing reads or indexes it while we purge
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.num_items = 0
         self.num_chunks = 0
         self.modified_by = user
-        self.save(
-            update_fields=("name", "is_active", "deleted_on", "num_items", "num_chunks", "modified_by", "modified_on")
-        )
+        self.save(update_fields=("name", "deleted_on", "num_items", "num_chunks", "modified_by", "modified_on"))
 
         self._purge()
 
@@ -904,9 +899,6 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
         indexes = [
             # mailroom's indexing sweep's worklist - pending, failed or indexing sources, so never most of them
             models.Index(
-                name="knowledgesource_unready", fields=("id",), condition=Q(is_active=True, status__in=("P", "F", "I"))
-            ),
-            models.Index(
                 name="knowledgesource_worklist",
                 fields=("id",),
                 condition=Q(deleted_on=None, status__in=("P", "F", "I")),
@@ -914,7 +906,7 @@ class KnowledgeSource(OrgAsset, LegacyIsActiveMixin):
         ]
 
 
-class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
+class Article(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     An article in an org's helpdesk. Written by this app, read by mailroom, which indexes only published, active
     articles.
@@ -966,7 +958,6 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
 
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_DRAFT)
     published_on = models.DateTimeField(null=True)
-    deleted_on = models.DateTimeField(null=True)
 
     # saving bumping modified_on is load-bearing: mailroom's staleness sweep is MAX(modified_on) >
     # source.last_indexed_on, so an unpublish or a soft-delete has to bump it for the removal to be noticed
@@ -979,7 +970,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         assert parent is None or parent.source_id == source.id, "parent must be in the same helpdesk"
 
         # new articles go to the end of their level so creating one never reshuffles the tree
-        last = cls.objects.filter(source=source, parent=parent, is_active=True).order_by("-sort_order").first()
+        last = cls.objects.filter(source=source, parent=parent, deleted_on=None).order_by("-sort_order").first()
 
         return cls.objects.create(
             source=source,
@@ -997,9 +988,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     @classmethod
     def get_unique_slug(cls, source, title: str, ignore=None) -> str:
         base = slugify(title)[: cls.MAX_SLUG_LEN] or "article"
-        # both unique indexes apply while is_active and deleted_on are both written, and the previous release only
-        # clears is_active
-        qs = cls.objects.filter(source=source).filter(Q(is_active=True) | Q(deleted_on=None))
+        qs = cls.objects.filter(source=source, deleted_on=None)
         if ignore:
             qs = qs.exclude(id=ignore.id)
 
@@ -1022,7 +1011,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         stored deeper than MAX_DEPTH allows - data can predate the cap - render flattened rather than hidden: as
         siblings following their parent, under the deepest ancestor the cap does allow.
         """
-        active = list(source.articles.filter(is_active=True).order_by("sort_order", "title"))
+        active = list(source.articles.filter(deleted_on=None).order_by("sort_order", "title"))
         active_ids = {a.id for a in active}
 
         by_parent = defaultdict(list)
@@ -1055,7 +1044,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         what moved. The client's tree is never trusted - the resulting forest is re-derived here and rejected if it
         names an article that isn't in this helpdesk, introduces a cycle, or nests deeper than MAX_DEPTH.
         """
-        articles = {str(a.uuid): a for a in source.articles.filter(is_active=True)}
+        articles = {str(a.uuid): a for a in source.articles.filter(deleted_on=None)}
         uuids_by_id = {a.id: uuid for uuid, a in articles.items()}
 
         # start from the tree as it stands so unmentioned articles keep their place
@@ -1172,7 +1161,7 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         it's empty, since its articles would otherwise be left as sections themselves; the images go for good, since
         nothing will render this body again.
         """
-        assert not (self.is_section and self.children.filter(is_active=True).exists()), (
+        assert not (self.is_section and self.children.filter(deleted_on=None).exists()), (
             "a section with articles in it can't be deleted"
         )
 
@@ -1182,12 +1171,11 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
         with transaction.atomic():
             self.images.all().delete()
 
-            self.is_active = False
             self.deleted_on = timezone.now()
             self.status = self.STATUS_DRAFT
             self.published_on = None
             self.modified_by = user
-            self.save(update_fields=("is_active", "deleted_on", "status", "published_on", "modified_by", "modified_on"))
+            self.save(update_fields=("deleted_on", "status", "published_on", "modified_by", "modified_on"))
 
             # a draft was never indexed so there's nothing to drop
             if was_published:
@@ -1202,7 +1190,6 @@ class Article(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint("source", "slug", condition=Q(is_active=True), name="unique_article_slugs"),
             models.UniqueConstraint("source", "slug", condition=Q(deleted_on=None), name="unique_article_source_slugs"),
         ]
         indexes = [
@@ -1521,7 +1508,7 @@ class HelpSite(CreatedByMixin, ModifiedByMixin):
         return (
             self.is_enabled
             and self.is_domain_verified
-            and self.source.is_active
+            and not self.source.deleted_on
             and not self.org.deleted_on
             and Org.FEATURE_AGENTS in self.org.features
         )
@@ -1611,7 +1598,7 @@ class HelpSite(CreatedByMixin, ModifiedByMixin):
         self.save(update_fields=("config", "modified_by", "modified_on"))
 
     def _published(self):
-        return self.source.articles.filter(is_active=True, status=Article.STATUS_PUBLISHED)
+        return self.source.articles.filter(deleted_on=None, status=Article.STATUS_PUBLISHED)
 
     def get_sections(self) -> list:
         """
@@ -1704,9 +1691,9 @@ class HelpSite(CreatedByMixin, ModifiedByMixin):
         totals = (
             ArticleTally.objects.filter(
                 article__source=self.source,
-                article__is_active=True,
+                article__deleted_on=None,
                 article__status=Article.STATUS_PUBLISHED,
-                article__parent__is_active=True,
+                article__parent__deleted_on=None,
                 article__parent__status=Article.STATUS_PUBLISHED,
                 scope__gte=f"{ArticleTally.SCOPE_VIEWS}@{since.isoformat()}",
                 scope__lt=f"{ArticleTally.SCOPE_VIEWS}@{until.isoformat()}",

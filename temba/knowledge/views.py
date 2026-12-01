@@ -48,7 +48,7 @@ class KnowledgeSourceCRUDL(SmartCRUDL):
                     menu_id="shortcuts",
                     name=_("Shortcuts"),
                     icon="shortcut",
-                    count=org.shortcuts.filter(is_active=True).count(),
+                    count=org.shortcuts.filter(deleted_on=None).count(),
                     href="knowledge.knowledgesource_shortcuts",
                     perm="knowledge.knowledgesource_read",
                 ),
@@ -61,7 +61,7 @@ class KnowledgeSourceCRUDL(SmartCRUDL):
                 ),
             ]
 
-            sources = org.sources.filter(is_system=False, is_active=True).order_by(Lower("name"))
+            sources = org.sources.filter(is_system=False, deleted_on=None).order_by(Lower("name"))
             if sources:
                 menu.append(self.create_divider())
                 for source in sources:
@@ -370,7 +370,7 @@ class ArticleCRUDL(SmartCRUDL):
                 return None
 
             try:
-                return self.helpdesk.articles.filter(uuid=uuid, is_active=True).first()
+                return self.helpdesk.articles.filter(uuid=uuid, deleted_on=None).first()
             except ValidationError:  # not a uuid at all
                 return None
 
@@ -435,7 +435,7 @@ class ArticleCRUDL(SmartCRUDL):
                 return None
 
             try:
-                section = self.helpdesk.articles.filter(uuid=uuid, parent=None, is_active=True).first()
+                section = self.helpdesk.articles.filter(uuid=uuid, parent=None, deleted_on=None).first()
             except ValidationError:  # not a uuid at all
                 section = None
             if not section:
@@ -449,7 +449,7 @@ class ArticleCRUDL(SmartCRUDL):
             return _("New Article") if self.section else _("New Section")
 
         def get_blocker(self) -> str:
-            if self.helpdesk.articles.filter(is_active=True).count() >= Article.MAX_ARTICLES:
+            if self.helpdesk.articles.filter(deleted_on=None).count() >= Article.MAX_ARTICLES:
                 return "limit_reached"
             return ""
 
@@ -570,7 +570,7 @@ class ArticleCRUDL(SmartCRUDL):
                 return JsonResponse({"error": _("Invalid request.")}, status=400)
 
             try:
-                article = self.helpdesk.articles.filter(uuid=uuid, is_active=True).first()
+                article = self.helpdesk.articles.filter(uuid=uuid, deleted_on=None).first()
             except ValidationError:  # not a uuid at all
                 article = None
 
@@ -611,7 +611,7 @@ class ArticleCRUDL(SmartCRUDL):
 
         def get_blocker(self) -> str:
             obj = self.get_object()
-            if obj.is_section and obj.children.filter(is_active=True).exists():
+            if obj.is_section and obj.children.filter(deleted_on=None).exists():
                 return "has_articles"
             return ""
 
