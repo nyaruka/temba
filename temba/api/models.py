@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import Org, OrgRole
 from temba.utils import audit
-from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, ModifiedByMixin, SoftDeleteMixin
+from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, LegacyIsActiveMixin, ModifiedByMixin
 from temba.utils.text import generate_secret
 
 logger = logging.getLogger(__name__)
@@ -158,7 +158,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         return str(self.slug)
 
 
-class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     Represents a subscriber on a specific resthook within one of our flows.
     """

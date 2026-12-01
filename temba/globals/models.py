@@ -23,7 +23,6 @@ class Global(DeletedOnMixin, OrgAsset, DependencyMixin):
     key = models.CharField(verbose_name=_("Key"), max_length=MAX_KEY_LEN)
     name = models.CharField(verbose_name=_("Name"), max_length=MAX_NAME_LEN)
     value = models.TextField(max_length=MAX_VALUE_LEN)
-    is_active = None
 
     org_limit_key = Org.LIMIT_GLOBALS
 

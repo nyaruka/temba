@@ -36,10 +36,10 @@ from temba.utils.models import (
     DeletedOnMixin,
     JSONField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     LegacyUUIDMixin,
     ModifiedByMixin,
     OrgAsset,
-    SoftDeleteMixin,
     delete_in_batches,
 )
 from temba.utils.models.counts import BaseSquashableCount
@@ -396,7 +396,6 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     show_in_table = models.BooleanField(default=False)
     priority = models.PositiveIntegerField(default=0)
     agent_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)
-    is_active = None
 
     # model managers
     objects = models.Manager()
@@ -570,7 +569,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
-class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     A contact represents an individual with which we can communicate and collect data
     """
@@ -1546,7 +1545,7 @@ class ContactURN(LegacyIDMixin, models.Model):
         ]
 
 
-class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
+class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     """
     A group of contacts whose membership can be manual or query based
     """

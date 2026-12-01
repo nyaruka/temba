@@ -8,7 +8,7 @@ from temba.channels.models import Channel
 from temba.contacts.models import Contact, ContactGroup
 from temba.flows.models import Flow
 from temba.orgs.models import Org
-from temba.utils.models import CreatedByMixin, ModifiedByMixin, OrgLimitMixin, SoftDeleteMixin, UUIDMixin
+from temba.utils.models import CreatedByMixin, LegacyIsActiveMixin, ModifiedByMixin, OrgLimitMixin, UUIDMixin
 
 
 class TriggerType:
@@ -71,7 +71,7 @@ class ChannelTriggerType(TriggerType):
     export_fields = TriggerType.export_fields + ("channel",)
 
 
-class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     A Trigger is used to start a user in a flow based on an event. For example, triggers might fire for missed calls,
     inbound messages starting with a keyword, or on a repeating schedule.

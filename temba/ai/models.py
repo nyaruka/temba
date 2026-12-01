@@ -67,7 +67,6 @@ class LLM(DeletedOnMixin, OrgAsset, DependencyMixin):
     max_output_tokens = models.PositiveIntegerField(default=4_096)
     config = models.JSONField()
     roles = models.CharField(max_length=3, default=ALL_ROLES)
-    is_active = None
 
     org_limit_key = Org.LIMIT_LLMS
 

@@ -18,9 +18,9 @@ from temba.utils import json, languages, on_transaction_commit
 from temba.utils.models import (
     CreatedByMixin,
     DeletedOnMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
-    SoftDeleteMixin,
     UUIDMixin,
     delete_in_batches,
 )
@@ -30,7 +30,6 @@ class Campaign(DeletedOnMixin, OrgAsset):
     org = models.ForeignKey(Org, related_name="campaigns", on_delete=models.PROTECT)
     group = models.ForeignKey(ContactGroup, on_delete=models.PROTECT, related_name="campaigns")
     is_archived = models.BooleanField(default=False)
-    is_active = None
 
     @classmethod
     def create(cls, org, user, name, group):
@@ -328,7 +327,7 @@ class Campaign(DeletedOnMixin, OrgAsset):
         verbose_name_plural = _("Campaigns")
 
 
-class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     An event within a campaign that can send a message to a contact or start them in a flow
     """

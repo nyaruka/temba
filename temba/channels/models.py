@@ -33,6 +33,7 @@ from temba.utils import dynamo, on_transaction_commit, redact
 from temba.utils.models import (
     JSONAsTextField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     OrgAsset,
     UUIDMixin,
     delete_in_batches,
@@ -259,7 +260,7 @@ def _get_default_channel_scheme():
     return ["tel"]
 
 
-class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
+class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     """
     Notes:
         - we want to reuse keys as much as possible (2018-10-11)

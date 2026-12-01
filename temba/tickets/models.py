@@ -21,13 +21,13 @@ from temba.users.models import User
 from temba.utils.dates import date_range
 from temba.utils.db.functions import SplitPart
 from temba.utils.export import MultiSheetExporter
-from temba.utils.models import DeletedOnMixin, OrgAsset
+from temba.utils.models import DeletedOnMixin, LegacyIsActiveMixin, OrgAsset
 from temba.utils.uuid import is_uuid
 
 logger = logging.getLogger(__name__)
 
 
-class Shortcut(OrgAsset):
+class Shortcut(OrgAsset, LegacyIsActiveMixin):
     """
     A canned response available from the ticketing interface.
     """
@@ -80,7 +80,6 @@ class Topic(DeletedOnMixin, OrgAsset, DependencyMixin):
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="topics")
     is_default = models.BooleanField(default=False)
-    is_active = None
 
     org_limit_key = Org.LIMIT_TOPICS
 
@@ -171,7 +170,6 @@ class Team(DeletedOnMixin, OrgAsset):
     topics = models.ManyToManyField(Topic, related_name="teams")
     all_topics = models.BooleanField(default=False)
     is_default = models.BooleanField(default=False)
-    is_active = None
 
     org_limit_key = Org.LIMIT_TEAMS
     max_topics = 10
