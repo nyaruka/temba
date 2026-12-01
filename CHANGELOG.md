@@ -1,3 +1,9 @@
+## v26.3.246 (2026-12-01)
+ * Add mNotify IVR channel type
+ * Rename soft-delete release() methods to soft_delete()
+ * Rename released audit events
+ * Fix a clock-dependent notification test
+
 ## v26.3.245 (2026-12-01)
  * Convert API tokens page to a list component and only show a token's key once, when it's created
  * Use shared content menu dispatch and a group permission for creating API tokens
