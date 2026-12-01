@@ -93,8 +93,8 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertRedirect(response, editor_url)
         self.assertEqual(2, self.org.flows.filter(is_active=True).count())
 
-        # archived flows still count against the limit but released ones don't
-        flow1.release(self.admin)
+        # archived flows still count against the limit but deleted ones don't
+        flow1.soft_delete(self.admin)
 
         self.assertContentMenu(list_url, self.admin, ["New Flow", "New Label", "Import", "Export"])
 
@@ -1292,8 +1292,8 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
                 "Your channels cannot send fast enough to reach all of the selected contacts in a reasonable time. Select fewer contacts to continue.",
             )
 
-        # if we release our send channel we also can't start a regular messaging flow
-        self.channel.release(self.admin)
+        # if we delete our send channel we also can't start a regular messaging flow
+        self.channel.soft_delete(self.admin)
         mr_mocks.flow_start_preview(query='age > 30 AND status = "active" AND history != "Test Flow"', total=100)
 
         response = self.client.post(
@@ -1942,7 +1942,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertRequestDisallowed(results_url, [None, self.agent])
         self.assertReadFetch(results_url, [self.editor, self.admin])
 
-        flow.release(self.admin)
+        flow.soft_delete(self.admin)
 
         response = self.requestView(results_url, self.admin)
         self.assertEqual(404, response.status_code)
@@ -2171,7 +2171,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_activity_inactive_flow(self):
         flow = self.create_flow("Deleted")
-        flow.release(self.admin)
+        flow.soft_delete(self.admin)
 
         self.login(self.admin)
 
@@ -2560,12 +2560,12 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_delete_of_inactive_flow(self):
         flow = self.create_flow("Test")
-        flow.release(self.admin)
+        flow.soft_delete(self.admin)
 
         self.login(self.admin)
         response = self.client.post(reverse("flows.flow_delete", args=[flow.pk]))
 
-        # can't delete already released flow
+        # can't delete already deleted flow
         self.assertEqual(response.status_code, 404)
 
     def test_open_ended_no_chart(self):

@@ -203,7 +203,7 @@ class GroupsEndpointTest(APITest):
         )
 
         # a deleted trigger doesn't block deletion, but a campaign dependency does
-        trigger.release(self.admin)
+        trigger.soft_delete(self.admin)
         campaign = Campaign.create(self.org, self.admin, "Reminders", customers)
 
         self.assertDelete(
@@ -238,7 +238,7 @@ class GroupsEndpointTest(APITest):
 
         campaign.delete()
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org2, self.admin2, "group%d" % i)

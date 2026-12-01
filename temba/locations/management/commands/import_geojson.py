@@ -135,7 +135,7 @@ class Command(BaseCommand):
                 unseen_boundaries = country.get_descendants().filter(level=level).exclude(osm_id__in=seen_osm_ids)
                 deleted_count = 0
                 for unseen_boundary in unseen_boundaries:
-                    unseen_boundary.release()
+                    unseen_boundary.delete()
                     deleted_count += 1
                 if deleted_count > 0:
                     self.stdout.write(f" ** Unseen boundaries removed: {deleted_count}")

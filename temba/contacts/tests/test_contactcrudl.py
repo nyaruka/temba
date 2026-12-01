@@ -333,7 +333,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         frank.refresh_from_db()
         self.assertEqual(Contact.STATUS_ARCHIVED, frank.status)
 
-    @patch("temba.contacts.models.Contact.BULK_RELEASE_IMMEDIATELY_LIMIT", 5)
+    @patch("temba.contacts.models.Contact.BULK_DELETE_IMMEDIATELY_LIMIT", 5)
     def test_archived(self):
         joe = self.create_contact("Joe", urns=["twitter:joe"])
         frank = self.create_contact("Frank", urns=["twitter:frank"])
@@ -490,7 +490,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual("/contact/blocked", response.headers[TEMBA_MENU_SELECTION])
 
         # can't access a deleted contact
-        joe.release(self.admin)
+        joe.soft_delete(self.admin)
 
         response = self.client.get(read_url)
         self.assertEqual(response.status_code, 404)

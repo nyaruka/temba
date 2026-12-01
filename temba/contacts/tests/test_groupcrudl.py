@@ -73,7 +73,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         ContactGroup.objects.get(org=self.org, name="Frank", query="tel = 1234")
 
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org2, self.admin2, "group%d" % i)
@@ -83,7 +83,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         ContactGroup.objects.get(org=self.org, name="People")
 
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org, self.admin, "group%d" % i)
@@ -357,7 +357,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertTrue(flow2.has_issues)
         self.assertNotIn(group3, flow2.field_dependencies.all())
 
-        # check that the trigger is released
+        # check that the trigger is deleted
         trigger1.refresh_from_db()
         self.assertFalse(trigger1.is_active)
 
@@ -374,7 +374,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         flow3.refresh_from_db()
         self.assertTrue(flow3.is_active)
 
-        # check that the trigger is not released
+        # check that the trigger is not deleted
         trigger2.refresh_from_db()
         self.assertTrue(trigger2.is_active)
 

@@ -126,7 +126,7 @@ class SiteViewsTest(TembaTest):
             )
 
         # and none once the channel is gone
-        webchat.release(self.admin)
+        webchat.soft_delete(self.admin)
         self.assertNotContains(self.public("/"), "<temba-webchat")
 
         # popular articles show up once there are views

@@ -440,7 +440,7 @@ class ArticlesEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint
         if instance.is_section and instance.children.filter(is_active=True).exists():
             raise InvalidQueryError("A section with articles in it can't be deleted.")
 
-        instance.release(self.request.user)
+        instance.soft_delete(self.request.user)
 
 
 class BoundariesEndpoint(ListAPIMixin, BaseEndpoint):
@@ -2003,7 +2003,7 @@ class GroupsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         if instance.campaigns.filter(deleted_on=None).exists():
             raise InvalidQueryError("Group is being used by campaigns which must be deleted first.")
 
-        instance.release(self.request.user)
+        instance.soft_delete(self.request.user)
 
     @classmethod
     def get_read_explorer(cls):

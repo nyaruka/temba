@@ -334,7 +334,7 @@ class TwilioTypeTest(TembaTest):
             mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
 
             with self.assertLogs("temba.channels.models", level="ERROR"):
-                twilio_channel.release(self.admin)
+                twilio_channel.soft_delete(self.admin)
 
             twilio_channel.refresh_from_db()
             self.assertFalse(twilio_channel.is_active)
@@ -423,7 +423,7 @@ class TwilioTypeTest(TembaTest):
             )
 
             # releasing shouldn't blow up on auth failures
-            twilio_channel.release(self.admin, interrupt=False)
+            twilio_channel.soft_delete(self.admin, interrupt=False)
             twilio_channel.refresh_from_db()
             self.assertFalse(twilio_channel.is_active)
 

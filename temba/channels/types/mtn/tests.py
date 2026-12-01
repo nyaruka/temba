@@ -104,8 +104,8 @@ class MtnTypeTest(TembaTest):
                 response = self.client.get(url)
                 self.assertRedirect(response, "/channels/channel/")
 
-            # release channel and deactivate the subscription
-            channel.release(self.admin, interrupt=False)
+            # soft delete channel and deactivate the subscription
+            channel.soft_delete(self.admin, interrupt=False)
             self.assertEqual(mock_delete.call_count, 1)
 
             self.assertEqual(

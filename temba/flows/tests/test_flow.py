@@ -127,9 +127,9 @@ class FlowTest(TembaTest, CRUDLTestMixin):
 
         self.assertEqual(1, len(mr_mocks.calls["org_publish"]))
 
-        # releasing renames the flow to a tombstone but that isn't published
+        # soft deleting renames the flow to a tombstone but that isn't published
         with self.captureOnCommitCallbacks(execute=True):
-            flow.release(self.admin)
+            flow.soft_delete(self.admin)
 
         self.assertEqual(1, len(mr_mocks.calls["org_publish"]))
 
@@ -163,13 +163,13 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(flow.is_active, True)
 
     @mock_mailroom
-    def test_release(self, mr_mocks):
+    def test_soft_delete(self, mr_mocks):
         global1 = Global.get_or_create(self.org, self.admin, "api_key", "API Key", "234325")
         flow = self.create_flow("Test")
         flow.global_dependencies.add(global1)
         flow.tallies.create(scope="segment:a:b", count=1)
 
-        flow.release(self.admin)
+        flow.soft_delete(self.admin)
 
         self.assertEqual([call(self.org, flow)], mr_mocks.calls["flow_interrupt"])
 
@@ -769,7 +769,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
     def test_group_send(self):
         # create an inactive group with the same name, to test that this doesn't blow up our import
         group = ContactGroup.get_or_create(self.org, self.admin, "Survey Audience")
-        group.release(self.admin)
+        group.soft_delete(self.admin)
 
         # and create another as well
         ContactGroup.get_or_create(self.org, self.admin, "Survey Audience")

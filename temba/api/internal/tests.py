@@ -93,7 +93,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         openai = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "GPT-4", {})
         azure = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "azure GPT", {})
         deleted = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "Deleted", {})
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
         system.is_system = True
         system.save(update_fields=("is_system",))
@@ -597,7 +597,7 @@ class EndpointsTest(APITestMixin, TembaTest):
 
         # deleted contacts can't be modified
         deleted = self.create_contact("Del", phone="+250788000000")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         self.assertPost(
             endpoint_url + f"?uuid={deleted.uuid}",
             self.editor,
@@ -1219,8 +1219,8 @@ class EndpointsTest(APITestMixin, TembaTest):
         flows = Article.create(helpdesk, self.admin, "Flows", description="All about flows.")
         nodes = Article.create(helpdesk, self.admin, "Nodes", parent=flows, body="Text\n\n/* check this */")
         contacts = Article.create(helpdesk, self.admin, "Contacts")
-        released = Article.create(helpdesk, self.admin, "Old", parent=flows)
-        released.release(self.admin)
+        deleted = Article.create(helpdesk, self.admin, "Old", parent=flows)
+        deleted.soft_delete(self.admin)
         flows.publish(self.admin)
 
         Article.create(self.org2.sources.get(source_type=KnowledgeSource.TYPE_HELPDESK), self.admin2, "Other")
@@ -1231,7 +1231,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.org.features = [Org.FEATURE_AGENTS]
         self.org.save(update_fields=("features",))
 
-        # depth first, with the parent each article is shown under, and released ones omitted
+        # depth first, with the parent each article is shown under, and deleted ones omitted
         self.assertGet(
             endpoint_url,
             [self.editor, self.admin],
@@ -1285,7 +1285,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         shortcut1 = Shortcut.create(self.org, self.admin, "Planes", "Planes are...")
         shortcut2 = Shortcut.create(self.org, self.admin, "Trains", "Trains are...")
         deleted = Shortcut.create(self.org, self.admin, "Deleted", "Deleted shortcut")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         Shortcut.create(self.org2, self.admin, "Cars", "Other org")
 
         self.assertGet(
@@ -1752,7 +1752,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         LLM.objects.filter(id=openai.id).update(roles=LLM.ROLE_TRANSLATE)
         LLM.objects.filter(id=classifier.id).update(roles=LLM.ROLE_CLASSIFY)
         deleted = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "Deleted", {})
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
         system.is_system = True
         system.save(update_fields=("is_system",))

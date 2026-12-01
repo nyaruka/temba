@@ -145,7 +145,7 @@ class TemplateTest(TembaTest):
         )
         org4.initialize()
         org4.add_user(self.admin, OrgRole.ADMINISTRATOR)
-        org4.release(self.admin)
+        org4.soft_delete(self.admin)
 
         # channels on restricted orgs are still refreshed
         self.org2.restrict(Org.RESTRICTED_STAFF)
@@ -197,7 +197,7 @@ class TemplateTest(TembaTest):
                 Channel.CONFIG_BASE_URL: "https://waba-v2.360dialog.io",
                 Channel.CONFIG_AUTH_TOKEN: "123456789",
             },
-        ).release(self.admin)
+        ).soft_delete(self.admin)
 
         d3c_channel = self.create_channel(
             "D3C",
@@ -272,8 +272,8 @@ class TemplateTest(TembaTest):
         )
         self.assertEqual(5, len(mr_mocks.calls["channel_sync_templates"]))
 
-        # channel that has been released since being queued is skipped
-        d3c_channel.release(self.admin)
+        # channel that has been deleted since being queued is skipped
+        d3c_channel.soft_delete(self.admin)
 
         refresh_channel_templates(d3c_channel.id)
 

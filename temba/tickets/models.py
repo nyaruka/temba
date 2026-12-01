@@ -56,7 +56,7 @@ class Shortcut(OrgAsset, LegacyIsActiveMixin):
         if source:
             source.mark_pending()
 
-    def release(self, user):
+    def soft_delete(self, user):
         self.is_active = False
         self.name = self._deleted_name()
         self.modified_by = user
@@ -135,11 +135,11 @@ class Topic(DeletedOnMixin, OrgAsset, DependencyMixin):
         restricted = cls.get_restriction(org, user)
         return org.topics.filter(deleted_on=None) if restricted is None else restricted
 
-    def release(self, user):
-        assert not (self.is_system and not self.org.deleted_on), "can't release system topics"
-        assert not self.tickets.exists(), "can't release topic with tickets"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system topics"
+        assert not self.tickets.exists(), "can't delete topic with tickets"
 
-        super().release(user)
+        super().soft_delete(user)
 
         for team in self.teams.all():
             team.topics.remove(self)
@@ -200,8 +200,8 @@ class Team(DeletedOnMixin, OrgAsset):
     def get_users(self):
         return self.org.users.filter(orgmembership__team=self)
 
-    def release(self, user):
-        assert not (self.is_system and not self.org.deleted_on), "can't release system teams"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system teams"
 
         # re-assign agents in this team to the default team
         OrgMembership.objects.filter(org=self.org, team=self).update(team=self.org.default_team)

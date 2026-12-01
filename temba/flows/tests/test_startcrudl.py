@@ -29,7 +29,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         # a non-manual start without params
         start4 = self.create_flowstart(flow1, self.admin, contacts=[contact], typ="A")
 
-        flow2.release(self.admin)
+        flow2.soft_delete(self.admin)
 
         FlowStartCount.objects.create(start=start3, count=1000)
         FlowStartCount.objects.create(start=start3, count=234)
@@ -80,7 +80,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         start3 = self.create_flowstart(
             flow2, self.admin, groups=[group], typ="Z", exclude=Exclusions(in_a_flow=True), params={"event": "signup"}
         )
-        flow2.release(self.admin)
+        flow2.soft_delete(self.admin)
 
         read1_url = reverse("flows.flowstart_read", args=[start1.uuid])
         read2_url = reverse("flows.flowstart_read", args=[start2.uuid])

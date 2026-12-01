@@ -158,7 +158,7 @@ class KnowledgeSourceTest(TembaTest):
         )
 
     @cleanup(s3=True)
-    def test_release(self):
+    def test_soft_delete(self):
         docs = KnowledgeSource.create_documents(self.org, self.admin, "Guides")
         item = KnowledgeItem.from_upload(
             docs, self.admin, SimpleUploadedFile("guide.txt", b"hello", content_type="text/plain")
@@ -168,12 +168,12 @@ class KnowledgeSourceTest(TembaTest):
         docs.num_chunks = 1
         docs.save(update_fields=("num_items", "num_chunks"))
 
-        # can't release either system source
+        # can't delete either system source
         for kb_type in KnowledgeSource.SYSTEM_TYPES:
             with self.assertRaises(AssertionError):
-                self.org.sources.get(source_type=kb_type).release(self.admin)
+                self.org.sources.get(source_type=kb_type).soft_delete(self.admin)
 
-        docs.release(self.admin)
+        docs.soft_delete(self.admin)
 
         docs.refresh_from_db()
         self.assertFalse(docs.is_active)
@@ -357,8 +357,8 @@ class ArticleTest(TembaTest):
         self.create_article(self.helpdesk, long_title)
         self.assertEqual("x" * 253 + "-2", Article.get_unique_slug(self.helpdesk, long_title))
 
-        # a released article's slug is free for re-use
-        article.release(self.admin)
+        # a deleted article's slug is free for re-use
+        article.soft_delete(self.admin)
         self.assertEqual("getting-started", Article.get_unique_slug(self.helpdesk, "Getting Started"))
 
     def test_unique_slugs(self):
@@ -410,11 +410,11 @@ class ArticleTest(TembaTest):
 
         Article.objects.filter(id=contacts.id).update(sort_order=1)
         Article.objects.filter(id=nodes.id).update(sort_order=1)
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
 
         tree = Article.get_tree(self.helpdesk)
 
-        # depth first, siblings by sort order then title, and released articles omitted
+        # depth first, siblings by sort order then title, and deleted articles omitted
         self.assertEqual([flows, edges, nodes, contacts], tree)
         self.assertEqual([0, 1, 1, 0], [a.depth for a in tree])
         self.assertEqual([None, flows.uuid, flows.uuid, None], [a.parent_uuid for a in tree])
@@ -429,7 +429,7 @@ class ArticleTest(TembaTest):
         self.assertEqual([0, 1, 1, 1, 0], [a.depth for a in tree])
         self.assertEqual([None, flows.uuid, flows.uuid, flows.uuid, None], [a.parent_uuid for a in tree])
 
-        grand.release(self.admin)
+        grand.soft_delete(self.admin)
 
         # an article orphaned by its parent going inactive is shown as a root rather than dropped - otherwise it would
         # be invisible here, and so unmovable, while still being indexed if it were published
@@ -942,7 +942,7 @@ class ArticleTest(TembaTest):
 
     @cleanup(s3=True)
     @mock_mailroom
-    def test_release(self, mr_mocks):
+    def test_soft_delete(self, mr_mocks):
         section = self.create_article(self.helpdesk, "Flows", status=Article.STATUS_PUBLISHED)
         article = self.create_article(self.helpdesk, "Nodes", parent=section, status=Article.STATUS_PUBLISHED)
         modified_on = article.modified_on
@@ -956,7 +956,7 @@ class ArticleTest(TembaTest):
 
         # a section with articles in it can't go - they'd be left as sections themselves
         with self.assertRaises(AssertionError):
-            section.release(self.admin)
+            section.soft_delete(self.admin)
 
         section.refresh_from_db()
         self.assertTrue(section.is_active)
@@ -964,7 +964,7 @@ class ArticleTest(TembaTest):
         self.helpdesk.status = KnowledgeSource.STATUS_READY
         self.helpdesk.save(update_fields=("status",))
 
-        article.release(self.admin)
+        article.soft_delete(self.admin)
 
         # soft deleted, back to draft, and modified_on bumped so mailroom's next index sees the tombstone
         article.refresh_from_db()
@@ -982,14 +982,14 @@ class ArticleTest(TembaTest):
         self.assertEqual(KnowledgeSource.STATUS_PENDING, self.helpdesk.status)
         self.assertEqual([call(self.org, self.helpdesk)], mr_mocks.calls["knowledge_index"])
 
-        # but a draft was never indexed, so releasing one doesn't need it
+        # but a draft was never indexed, so deleting one doesn't need it
         draft = self.create_article(self.helpdesk, "Drafty", parent=section)
-        draft.release(self.admin)
+        draft.soft_delete(self.admin)
 
         self.assertEqual(1, len(mr_mocks.calls["knowledge_index"]))
 
         # emptied, the section can go too
-        section.release(self.admin)
+        section.soft_delete(self.admin)
         section.refresh_from_db()
         self.assertFalse(section.is_active)
 

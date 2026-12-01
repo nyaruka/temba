@@ -32,9 +32,9 @@ class FacebookLegacyTypeTest(TembaTest):
         self.assertContains(response, f"/c/fb/{self.channel.uuid}/receive")
 
     @patch("requests.delete")
-    def test_release(self, mock_delete):
+    def test_soft_delete(self, mock_delete):
         mock_delete.return_value = MockResponse(200, json.dumps({"success": True}))
-        self.channel.release(self.admin, interrupt=False)
+        self.channel.soft_delete(self.admin, interrupt=False)
 
         mock_delete.assert_called_once_with(
             "https://graph.facebook.com/v3.3/me/subscribed_apps", params={"access_token": "09876543"}

@@ -94,11 +94,11 @@ class Messenger:
     def handle_outgoing(self, data):
         return self.callback(data) or "OK"
 
-    def release(self, release_channel=False):
+    def stop(self, delete_channel=False):
         self.server.shutdown()
 
-        if release_channel:
-            self.channel.release(user=self.channel.created_by)
+        if delete_channel:
+            self.channel.soft_delete(user=self.channel.created_by)
 
     class Server(ThreadingHTTPServer):
         # Courier sends MT replies from a pool of concurrent workers (its foreman defaults to 32 senders), so this

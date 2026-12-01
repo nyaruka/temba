@@ -999,28 +999,28 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
         counts = FlowTally.get_totals(self, [f"msgsin:hour:{h}" for h in range(24)])
         return {parse(scope): count for scope, count in counts.items()}
 
-    def release(self, user, *, interrupt_sessions: bool = True):
+    def soft_delete(self, user, *, interrupt_sessions: bool = True):
         """
-        Releases this flow, marking it inactive. We interrupt all flow runs in a background process.
+        Soft deletes this flow. We interrupt all flow runs in a background process.
         We keep FlowRevisions and FlowStarts however.
         """
 
         from temba.campaigns.models import CampaignEvent
 
-        super().release(user)
+        super().soft_delete(user)
 
         self.name = self._deleted_name()
         self.is_active = False
         self.modified_by = user
         self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
 
-        # release any campaign events that depend on this flow
+        # soft delete any campaign events that depend on this flow
         for event in CampaignEvent.objects.filter(flow=self, is_active=True):
-            event.release(user)
+            event.soft_delete(user)
 
-        # release any triggers that depend on this flow
+        # soft delete any triggers that depend on this flow
         for trigger in self.triggers.filter(is_active=True):
-            trigger.release(user)
+            trigger.soft_delete(user)
 
         self.channel_dependencies.clear()
         self.field_dependencies.clear()
@@ -1043,7 +1043,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
         Does actual deletion of this flow during org deletion.
         """
 
-        assert not self.is_active, "can't delete flow which hasn't been released"
+        assert not self.is_active, "can't delete flow which hasn't been soft deleted"
 
         delete_in_batches(self.revisions.all())
 

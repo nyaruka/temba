@@ -192,7 +192,7 @@ class AuditTest(TembaTest):
 
         entries = self.assertAudited([("api_token.created", {})], lambda: APIToken.create(self.org, user))
         token1 = APIToken.objects.get(key__startswith=entries[0]["data"]["token"], user=user)
-        self.assertAudited([("api_token.released", {})], lambda: token1.release())
+        self.assertAudited([("api_token.released", {})], lambda: token1.revoke())
 
         token2 = APIToken.create(self.org, user)
 
@@ -203,18 +203,18 @@ class AuditTest(TembaTest):
             lambda: Invitation.create(self.org, self.admin, "Carol@textit.com", OrgRole.AGENT),
         )
 
-        # releasing a user records each of their tokens being released, and outside of a request whoever released them
+        # releasing a user records each of their tokens being revoked, and outside of a request whoever released them
         entries = self.assertAudited(
             [("user.released", {}), ("api_token.released", {"data": {"token": token2.key[:4]}})],
             lambda: user.release(self.customer_support),
         )
         self.assertEqual([str(self.customer_support.uuid)] * 2, [e["actor"]["uuid"] for e in entries])
 
-        # releasing a workspace also removes its members
+        # soft deleting a workspace also removes its members
         num_members = self.org2.users.count()
         self.assertAudited(
             [("workspace.released", {})] + [("workspace.member_removed", {})] * num_members,
-            lambda: self.org2.release(self.customer_support, release_users=False),
+            lambda: self.org2.soft_delete(self.customer_support, deactivate_users=False),
         )
 
     def test_exports(self):

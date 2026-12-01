@@ -38,7 +38,7 @@ class ContactsEndpointTest(APITest):
 
         contact1.stop(self.editor)
         contact2.block(self.editor)
-        contact3.release(self.editor)
+        contact3.soft_delete(self.editor)
 
         # put some contacts in a group
         group = self.create_group("Customers", contacts=[self.joe, contact4])

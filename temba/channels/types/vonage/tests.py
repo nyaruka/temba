@@ -268,8 +268,8 @@ class VonageTypeTest(TembaTest):
         with patch("vonage_application.Application.delete_application") as mock_delete_application:
             mock_delete_application.side_effect = NotFoundError(MockResponse(404, '{"error": "not found"}'))
 
-            # releasing shouldn't blow up on auth failures
-            channel.release(self.admin, interrupt=False)
+            # soft deleting shouldn't blow up on auth failures
+            channel.soft_delete(self.admin, interrupt=False)
             channel.refresh_from_db()
 
             self.assertFalse(channel.is_active)

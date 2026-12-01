@@ -92,7 +92,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # it's also ok to create a field with the same name as a deleted field
-        ContactField.user_fields.get(key="age").release(self.admin)
+        ContactField.user_fields.get(key="age").soft_delete(self.admin)
 
         self.assertCreateSubmit(
             create_url,

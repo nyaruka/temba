@@ -22,7 +22,7 @@ class ContactActionsEndpointTest(APITest):
         self.assertDeleteNotAllowed(endpoint_url)
 
         for contact in Contact.objects.all():
-            contact.release(self.admin)
+            contact.soft_delete(self.admin)
             contact.delete()
 
         # create some contacts to act on
@@ -32,7 +32,7 @@ class ContactActionsEndpointTest(APITest):
         contact4 = self.create_contact("Don", phone="+250788000004")  # a blocked contact
         contact5 = self.create_contact("Eve", phone="+250788000005")  # a deleted contact
         contact4.block(self.editor)
-        contact5.release(self.editor)
+        contact5.soft_delete(self.editor)
 
         group = self.create_group("Testers")
         self.create_field("isdeveloper", "Is developer")

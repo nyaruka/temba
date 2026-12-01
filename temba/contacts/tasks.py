@@ -12,16 +12,16 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task
-def release_contacts(user_id, contact_ids):
+def soft_delete_contacts(user_id, contact_ids):
     """
-    Releases the given contacts
+    Soft deletes the given contacts
     """
     user = User.objects.get(pk=user_id)
 
     for id_batch in itertools.batched(contact_ids, 100):
         batch = Contact.objects.filter(id__in=id_batch, is_active=True).prefetch_related("urns")
         for contact in batch:
-            contact.release(user)
+            contact.soft_delete(user)
 
 
 @shared_task
@@ -33,11 +33,11 @@ def import_contacts_task(import_id):
 
 
 @shared_task
-def release_group_task(group_id):
+def purge_group_task(group_id):
     """
-    Releases group
+    Purges a soft deleted group
     """
-    ContactGroup.objects.get(id=group_id)._full_release()
+    ContactGroup.objects.get(id=group_id)._purge()
 
 
 @cron_task(lock_timeout=7200)
@@ -49,8 +49,26 @@ def squash_group_counts():
 
 
 @shared_task
-def full_release_contact(contact_id):
+def purge_contact(contact_id):
     contact = Contact.objects.filter(id=contact_id).first()
 
     if contact and not contact.is_active:
-        contact._full_release()
+        contact._purge()
+
+
+# the previous names of the tasks above, so that tasks queued by older code during a deploy still run
+
+
+@shared_task
+def release_contacts(user_id, contact_ids):  # pragma: no cover
+    soft_delete_contacts(user_id, contact_ids)
+
+
+@shared_task
+def release_group_task(group_id):  # pragma: no cover
+    purge_group_task(group_id)
+
+
+@shared_task
+def full_release_contact(contact_id):  # pragma: no cover
+    purge_contact(contact_id)

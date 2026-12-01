@@ -555,13 +555,13 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     def get_attrs(self):
         return {"icon": "info" if self.is_proxy else "fields", "type": "field"}
 
-    def release(self, user):
-        assert not (self.is_system and not self.org.deleted_on), "can't release system fields"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system fields"
 
-        super().release(user)
+        super().soft_delete(user)
 
         for event in self.campaign_events.all():
-            event.release(user)
+            event.soft_delete(user)
 
         self.name = self._deleted_name()
         self.deleted_on = timezone.now()
@@ -621,8 +621,8 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, db_index=False, related_name="+"
     )
 
-    # maximum number of contacts to release without using a background task
-    BULK_RELEASE_IMMEDIATELY_LIMIT = 50
+    # maximum number of contacts to soft delete without using a background task
+    BULK_DELETE_IMMEDIATELY_LIMIT = 50
 
     @classmethod
     def create(
@@ -1133,13 +1133,13 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
 
     @classmethod
     def apply_action_delete(cls, user, contacts):
-        if len(contacts) <= cls.BULK_RELEASE_IMMEDIATELY_LIMIT:
+        if len(contacts) <= cls.BULK_DELETE_IMMEDIATELY_LIMIT:
             for contact in contacts:
-                contact.release(user)
+                contact.soft_delete(user)
         else:
-            from .tasks import release_contacts
+            from .tasks import soft_delete_contacts
 
-            on_transaction_commit(lambda: release_contacts.delay(user.id, [c.id for c in contacts]))
+            on_transaction_commit(lambda: soft_delete_contacts.delay(user.id, [c.id for c in contacts]))
 
     def set_note(self, user, text):
         """
@@ -1204,12 +1204,12 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
         Contact.bulk_change_status(user, [self], modifiers.Status.ACTIVE)
         self.refresh_from_db()
 
-    def release(self, user, *, immediately=False, deindex=True, interrupt=True) -> dict:
+    def soft_delete(self, user, *, immediately=False, deindex=True, interrupt=True) -> dict:
         """
-        Releases this contact. Note that we clear all identifying data but don't hard delete the contact because we need
-        to expose deleted contacts over the API to allow external systems to know that contacts have been deleted.
+        Soft deletes this contact. Note that we clear all identifying data but don't hard delete the contact because we
+        need to expose deleted contacts over the API to allow external systems to know that contacts have been deleted.
         """
-        from .tasks import full_release_contact
+        from .tasks import purge_contact
 
         # end any waiting session so that its runs are exited rather than being deleted whilst still active, and has to
         # happen before we deactivate this contact because mailroom only loads active contacts
@@ -1250,23 +1250,23 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
 
         # the hard work of removing everything this contact owns can be given to a celery task
         if immediately:
-            return self._full_release()
+            return self._purge()
         else:
-            on_transaction_commit(lambda: full_release_contact.delay(self.id))
+            on_transaction_commit(lambda: purge_contact.delay(self.id))
             return {}
 
-    def _full_release(self) -> dict:
+    def _purge(self) -> dict:
         """
         Deletes everything owned by this contact
         """
 
         from temba.msgs.models import Msg
 
-        assert not self.is_active, "can't fully release a contact which hasn't been released"
+        assert not self.is_active, "can't purge a contact which hasn't been soft deleted"
 
         counts = defaultdict(int)
 
-        # release our tickets
+        # delete our tickets
         for ticket in self.tickets.all():
             ticket.delete()
 
@@ -1796,21 +1796,21 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
         dependents["trigger"] = self.triggers.filter(is_active=True)
         return dependents
 
-    def release(self, user, immediate: bool = False):
+    def soft_delete(self, user, immediate: bool = False):
         """
-        Releases this group, removing all contacts and marking as inactive
+        Soft deletes this group, removing all contacts
         """
 
-        assert not (self.is_system and not self.org.deleted_on), "can't release system groups"
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system groups"
 
-        from .tasks import release_group_task
+        from .tasks import purge_group_task
 
         self.query_fields.clear()
 
         for trigger in self.triggers.filter(is_active=True):
-            trigger.release(user)
+            trigger.soft_delete(user)
 
-        super().release(user)
+        super().soft_delete(user)
 
         self.name = self._deleted_name()
         self.is_active = False
@@ -1818,12 +1818,12 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
         self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
 
         if immediate:
-            self._full_release()
+            self._purge()
         else:
             # do the hard work of actually clearing out contacts etc in a background task
-            on_transaction_commit(lambda: release_group_task.delay(self.id))
+            on_transaction_commit(lambda: purge_group_task.delay(self.id))
 
-    def _full_release(self):
+    def _purge(self):
         # detach from contact imports associated with this group
         ContactImport.objects.filter(group=self).update(group=None)
 

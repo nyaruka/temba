@@ -100,12 +100,12 @@ class AdminBoundary(MPTTModel, models.Model):
 
             BoundaryAlias.create(org, user, self, new_alias)
 
-    def release(self):
+    def delete(self, *args, **kwargs):
         for child_boundary in AdminBoundary.objects.filter(parent=self):  # pragma: no cover
-            child_boundary.release()
+            child_boundary.delete()
 
         self.aliases.all().delete()
-        self.delete()
+        super().delete(*args, **kwargs)
 
     @classmethod
     def create(cls, osm_id, name, level, parent=None, **kwargs):
