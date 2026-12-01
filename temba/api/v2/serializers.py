@@ -1551,7 +1551,7 @@ class MsgReadSerializer(ReadSerializer):
         return self.TYPES.get(obj.msg_type)
 
     def get_status(self, obj):
-        return self.STATUSES.get(obj.status)
+        return self.STATUSES.get(obj.get_status())
 
     def get_attachments(self, obj):
         return [a.as_json() for a in obj.get_attachments()]
