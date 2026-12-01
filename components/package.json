@@ -20,7 +20,7 @@
     "format": "bun run format:eslint && bun run format:prettier",
     "test": "wtr --node-resolve",
     "test:fast": "wtr --node-resolve --fast",
-    "test:coverage": "wtr --node-resolve --coverage",
+    "test:coverage": "NODE_OPTIONS=--max-old-space-size=6144 wtr --node-resolve --coverage",
     "check-coverage": "node check-coverage.js",
     "check-locales": "node check-locales.js",
     "validate": "bun run format && bun run check-locales && bun run build && bun run test:coverage && bun run check-coverage",
