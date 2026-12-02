@@ -2499,7 +2499,7 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
 
     A **POST** can be used to perform an action on a set of messages in bulk.
 
-    * **messages** - the message ids (array of up to 100 integers).
+    * **messages** - the UUIDs of the messages (array of up to 100 strings).
     * **action** - the action to perform, a string one of:
 
         * `label` - apply the given label to the messages.
@@ -2517,17 +2517,18 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
 
         POST /api/v2/message_actions.json
         {
-            "messages": [1234, 2345, 3456],
+            "messages": ["0199bd3a-5e5d-7b5c-9e2a-1c2f4a6b8d01", "0199bd3a-6f1e-7a2b-8c3d-4e5f6a7b8c02"],
             "action": "label",
             "label": "Testing"
         }
 
     You will receive an empty response with status code 204 if successful. In the case that some messages couldn't be
-    updated because they no longer exist, the status code will be 200 and the body will include the failed message ids:
+    updated because they no longer exist, the status code will be 200 and the body will include the failed message
+    UUIDs:
 
     Example response:
 
-        {"failures": [2345, 3456]}
+        {"failures": ["0199bd3a-6f1e-7a2b-8c3d-4e5f6a7b8c02"]}
 
     """
 
@@ -2544,7 +2545,7 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
             "url": reverse("api.v2.message_actions"),
             "slug": "message-actions",
             "fields": [
-                {"name": "messages", "required": True, "help": "The ids of the messages to update"},
+                {"name": "messages", "required": True, "help": "The UUIDs of the messages to update"},
                 {"name": "action", "required": True, "help": "One of the following strings: " + ", ".join(actions)},
                 {"name": "label", "required": False, "help": "The UUID or name of an existing message label"},
             ],
