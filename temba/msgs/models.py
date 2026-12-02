@@ -889,11 +889,11 @@ class Msg(models.Model):
                 name="no_sent_status_without_sent_on",
                 condition=(~Q(status__in=("W", "S", "D", "R"), sent_on__isnull=True)),
             ),
-            # used by courier to lookup messages for status updates and prevent duplicate incoming messages
+            # prevents duplicate incoming messages - outgoing messages keep their external identifiers on segments
             models.UniqueConstraint(
-                name="unique_msgs_external_identifiers",
+                name="msgs_incoming_external_identifiers",
                 fields=["channel", "external_identifier"],
-                condition=Q(external_identifier__isnull=False),
+                condition=Q(direction="I", external_identifier__isnull=False),
             ),
         ]
 
