@@ -263,6 +263,14 @@ class TembaTagLibraryTest(TembaTest):
         context = {"request": self.client.get("/").wsgi_request}
         self.assertEqual(tags.absolute_url(context, "msgs.msg_inbox"), "http://testserver/msg/")
 
+    def test_compact_count(self):
+        self.assertEqual("0", tags.compact_count(None))
+        self.assertEqual("999,999", tags.compact_count(999_999))
+        self.assertEqual("1M", tags.compact_count(1_000_000))
+        self.assertEqual("52.3M", tags.compact_count(52_340_129))
+        self.assertEqual("1B", tags.compact_count(999_960_000))
+        self.assertEqual("1.2B", tags.compact_count(1_234_567_890))
+
     def test_sparkline(self):
         # too few values to draw a line
         self.assertEqual("", tags.sparkline(None))

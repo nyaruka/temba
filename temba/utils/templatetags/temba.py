@@ -3,9 +3,11 @@ import re
 from datetime import timezone as tzone
 
 from django import forms
+from django.contrib.humanize.templatetags.humanize import intcomma
 from django.db.models.utils import get_blank_choice_label
 from django.template.defaultfilters import register
 from django.urls import reverse
+from django.utils.formats import number_format
 from django.utils.html import escape, escapejs
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
@@ -177,6 +179,25 @@ def format_datetime(context, dt, seconds: bool = False):
 def absolute_url(context, url_pattern):
     request = context["request"]
     return request.build_absolute_uri(reverse(url_pattern))
+
+
+@register.filter
+def compact_count(value) -> str:
+    """
+    A count which fits a small space: in full with separators up to a million, e.g. "999,999", and abbreviated from
+    there, e.g. "52.3M" or "1.2B"
+    """
+    count = int(value or 0)
+    if abs(count) < 1_000_000:
+        return intcomma(count)
+
+    def short(n: float) -> str:
+        n = round(n, 1)
+        return number_format(int(n) if n == int(n) else n)
+
+    if abs(count) < 999_950_000:  # anything that would round up to 1000M reads better as 1B
+        return _("%(count)sM") % {"count": short(count / 1_000_000)}
+    return _("%(count)sB") % {"count": short(count / 1_000_000_000)}
 
 
 @register.filter

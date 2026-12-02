@@ -302,6 +302,8 @@ class BaseMenuView(OrgPermsMixin, SmartTemplateView):
         name=None,
         icon=None,
         avatar=None,
+        avatar_shape=None,
+        avatar_image=None,
         endpoint=None,
         href=None,
         count=None,
@@ -323,6 +325,10 @@ class BaseMenuView(OrgPermsMixin, SmartTemplateView):
         menu_item["bottom"] = bottom
         menu_item["popup"] = popup
         menu_item["avatar"] = avatar
+        if avatar_shape:
+            menu_item["avatar_shape"] = avatar_shape
+        if avatar_image:
+            menu_item["avatar_image"] = avatar_image
         menu_item["posterize"] = posterize
         menu_item["event"] = event
         menu_item["mobile"] = mobile
@@ -351,8 +357,8 @@ class BaseMenuView(OrgPermsMixin, SmartTemplateView):
         if items:  # pragma: no cover
             menu_item["items"] = [item for item in items if item is not None]
 
-        # only include the menu item if we have somewhere to go
-        if "href" not in menu_item and "endpoint" not in menu_item and not inline and not popup and not event:
+        # only include the menu item if we have somewhere to go, or it's an avatar saying who or where we are
+        if "href" not in menu_item and "endpoint" not in menu_item and not (inline or popup or event or avatar):
             return None
 
         return menu_item

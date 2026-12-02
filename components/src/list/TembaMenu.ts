@@ -38,6 +38,8 @@ export interface MenuItem {
   bubble?: string;
   popup?: boolean;
   avatar?: string;
+  avatar_shape?: 'circle' | 'square';
+  avatar_image?: string;
   trigger?: boolean;
   event?: string;
   initial?: string;
@@ -173,6 +175,7 @@ export class TembaMenu extends ResizeElement {
       }
 
       .level-0 > .item,
+      .level-0 > .avatar,
       .level-0 > temba-dropdown > div[slot='toggle'] > .avatar,
       .level-0 > temba-dropdown > div[slot='toggle'] > .item {
         padding: 0px;
@@ -209,7 +212,7 @@ export class TembaMenu extends ResizeElement {
       }
 
       .level-0 {
-        padding-top: var(--menu-padding) !important;
+        padding-top: calc(var(--menu-padding) / 2) !important;
       }
 
       .level-0 > .empty {
@@ -221,6 +224,22 @@ export class TembaMenu extends ResizeElement {
       .level-0 > .bottom {
         height: 1em;
         background: var(--menu-rail);
+      }
+
+      .level-0 > .avatar {
+        cursor: pointer;
+      }
+
+      .level-0 > .avatar.inert {
+        cursor: default;
+      }
+
+      .level-0 > .avatar.selected .avatar-circle {
+        box-shadow: 0 0 0 2px #fff !important;
+      }
+
+      .level-0 > temba-dropdown > div[slot='toggle'] > .avatar .avatar-circle {
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3) !important;
       }
 
       .level-0 > temba-dropdown.open > div[slot='toggle'] > .avatar {
@@ -287,6 +306,7 @@ export class TembaMenu extends ResizeElement {
       }
 
       .level-0 > .item > .details,
+      .level-0 > .avatar > .details,
       .level-0 > temba-dropdown > div[slot='toggle'] .details {
         display: none !important;
       }
@@ -469,6 +489,61 @@ export class TembaMenu extends ResizeElement {
 
       .mobile .level-1 {
         flex-grow: 1;
+      }
+
+      /* on a phone with nothing below the selected item, e.g. the dashboard, the
+         rail fills the screen as a list, naming each item beside its icon */
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 {
+        flex-grow: 1;
+        position: relative;
+      }
+
+      /* with a submenu its header has the close button, without one the rail does */
+      .close-menu {
+        display: none;
+      }
+
+      .mobile.no-submenu:not(.fully-collapsed) .close-menu {
+        display: block;
+        position: absolute;
+        top: 0.75em;
+        right: 1em;
+        --icon-color: rgba(255, 255, 255, 0.8);
+      }
+
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 > .item,
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 > .avatar,
+      .mobile.no-submenu:not(.fully-collapsed)
+        .level-0
+        > temba-dropdown
+        > div[slot='toggle']
+        > .item,
+      .mobile.no-submenu:not(.fully-collapsed)
+        .level-0
+        > temba-dropdown
+        > div[slot='toggle']
+        > .avatar {
+        width: auto;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.75em;
+        padding: 0 0.25em;
+      }
+
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 > .item > .details,
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 > .avatar > .details,
+      .mobile.no-submenu:not(.fully-collapsed)
+        .level-0
+        > temba-dropdown
+        > div[slot='toggle']
+        .details {
+        display: flex !important;
+        color: #fff;
+        font-size: 1.05em;
+      }
+
+      .mobile.no-submenu:not(.fully-collapsed) .level-0 temba-tip {
+        pointer-events: none;
       }
 
       .mobile .level-1 .item {
@@ -1317,13 +1392,17 @@ export class TembaMenu extends ResizeElement {
       inline: menuItem.inline,
       expanded: this.isExpanded(menuItem),
       iconless: !icon && !collapsedIcon && !menuItem.avatar,
+      // an avatar that goes nowhere, e.g. the workspace for a user who can't see its dashboard
+      inert: !!menuItem.avatar && !menuItem.href && !menuItem.popup,
       pressed: this.pressedItem && this.pressedItem.id == menuItem.id
     });
 
     if (menuItem.avatar) {
       icon = renderAvatar({
         name: menuItem.avatar,
-        scale: parent ? 0.9 : 1.2
+        image: menuItem.avatar_image,
+        square: menuItem.avatar_shape === 'square',
+        scale: parent ? 0.9 : menuItem.popup ? 0.85 : 1.0
       });
       if (menuItem.bubble) {
         icon = html`${icon}${menuItem.bubble
@@ -1344,6 +1423,9 @@ export class TembaMenu extends ResizeElement {
         @click=${(event) => {
           event.preventDefault();
           this.pressedItem = null;
+          if (menuItem.avatar && !menuItem.href && !menuItem.popup) {
+            return;
+          }
           this.handleItemClicked(event, menuItem, parent);
         }}
         @mousedown=${() => {
@@ -1356,7 +1438,7 @@ export class TembaMenu extends ResizeElement {
         }}
       >
         ${menuItem.level === 0
-          ? menuItem.avatar || menuItem.popup
+          ? menuItem.popup
             ? icon
             : html`<temba-tip
                 position="right"
@@ -1439,6 +1521,15 @@ export class TembaMenu extends ResizeElement {
               size="1.4"
             ></temba-icon>
           </div>
+          ${this.isMobile() && !this.collapsed
+            ? html`<temba-icon
+                class="close-menu"
+                name=${Icon.close}
+                size="1.2"
+                clickable
+                @click=${this.handleCollapse}
+              ></temba-icon>`
+            : null}
         </div>
         <div class="top-spacer"></div>
 
@@ -1531,7 +1622,8 @@ export class TembaMenu extends ResizeElement {
       class="${getClasses({
         root: true,
         'fully-collapsed': this.collapsed,
-        mobile: this.isMobile()
+        mobile: this.isMobile(),
+        'no-submenu': levels.length === 1
       })}"
     >
       ${levels}

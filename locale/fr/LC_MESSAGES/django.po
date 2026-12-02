@@ -2272,8 +2272,52 @@ msgstr "Existe déjà."
 msgid "Contact Import"
 msgstr "Importation de contacts"
 
+msgid "Steady"
+msgstr "Stable"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "Add a channel to start sending and receiving messages."
+msgstr "Ajoutez un canal pour commencer à envoyer et recevoir des messages."
+
+#, python-format
+msgid "%(count)d unhealthy"
+msgid_plural "%(count)d unhealthy"
+msgstr[0] "%(count)d en mauvais état"
+msgstr[1] "%(count)d en mauvais état"
+msgstr[2] "%(count)d en mauvais état"
+
+#, python-format
+msgid "%(count)d needs a look"
+msgid_plural "%(count)d need a look"
+msgstr[0] "%(count)d à vérifier"
+msgstr[1] "%(count)d à vérifier"
+msgstr[2] "%(count)d à vérifier"
+
+msgid "All ready"
+msgstr "Tout est prêt"
+
+#, python-format
+msgid "%(count)d channel sending and receiving"
+msgid_plural "%(count)d channels sending and receiving"
+msgstr[0] "%(count)d canal envoie et reçoit"
+msgstr[1] "%(count)d canaux envoient et reçoivent"
+msgstr[2] "%(count)d canaux envoient et reçoivent"
+
+msgid "No channels are enabled."
+msgstr "Aucun canal n'est activé."
+
 msgid "Dashboard"
 msgstr "Tableau de bord"
+
+#, python-format
+msgid "%(workspace)s Dashboard"
+msgstr "Tableau de bord de %(workspace)s"
+
+#, python-format
+msgid "%(workspace)s Messages"
+msgstr "Messages de %(workspace)s"
 
 msgid "Phone Call"
 msgstr "Appel téléphonique"
@@ -2698,9 +2742,6 @@ msgstr "Bulle 2"
 
 msgid "Bubble 3"
 msgstr "Bulle 3"
-
-msgid "None"
-msgstr "Aucun"
 
 msgid "Not a valid color."
 msgstr "Ce n'est pas une couleur valide."
@@ -3266,18 +3307,6 @@ msgstr "Exécutions de flux"
 msgid "Archives"
 msgstr "Archives"
 
-msgid "New Workspace"
-msgstr "Nouvel espace de travail"
-
-msgid "Workspace"
-msgstr "Espace de travail"
-
-msgid "Account"
-msgstr "Compte"
-
-msgid "Sign Out"
-msgstr "Déconnexion"
-
 msgid "Triggers"
 msgstr "Déclencheurs"
 
@@ -3295,6 +3324,15 @@ msgstr "Paramètres"
 
 msgid "Staff"
 msgstr "Personnel"
+
+msgid "New Workspace"
+msgstr "Nouvel espace de travail"
+
+msgid "Account"
+msgstr "Compte"
+
+msgid "Sign Out"
+msgstr "Déconnexion"
 
 msgid "Create Export"
 msgstr "Créer une exportation"
@@ -3337,6 +3375,9 @@ msgstr "Rejoignez"
 
 msgid "At least eight characters. Leave blank if the user already has a login."
 msgstr "Au moins huit caractères. Laissez vide si l'utilisateur a déjà un compte."
+
+msgid "Workspace"
+msgstr "Espace de travail"
 
 msgid "Login already exists, please do not include password."
 msgstr "La connexion existe déjà, veuillez ne pas inclure le mot de passe."
@@ -3849,6 +3890,14 @@ msgstr "L'identifiant unique pour cet objet"
 
 msgid "and"
 msgstr "et"
+
+#, python-format
+msgid "%(count)sM"
+msgstr "%(count)s M"
+
+#, python-format
+msgid "%(count)sB"
+msgstr "%(count)s Md"
 
 msgid "You don't have permission to do that."
 msgstr "Vous n'avez pas la permission de faire cela."
@@ -5078,6 +5127,161 @@ msgstr "Historique des messages"
 msgid "Workspace Statistics"
 msgstr "Statistiques de l'espace de travail"
 
+#, python-format
+msgid "%(channel)s is %(status)s"
+msgstr "%(channel)s : %(status)s"
+
+msgid "View channel"
+msgstr "Voir le canal"
+
+#, python-format
+msgid "Ongoing for %(since)s"
+msgstr "En cours depuis %(since)s"
+
+msgid "Today"
+msgstr "Aujourd'hui"
+
+msgid "in flows now"
+msgstr "dans des flux maintenant"
+
+msgid "received"
+msgstr "reçus"
+
+msgid "sent"
+msgstr "envoyés"
+
+msgid "new contacts"
+msgstr "nouveaux contacts"
+
+msgid "tickets opened"
+msgstr "tickets ouverts"
+
+msgid "Live"
+msgstr "En direct"
+
+msgid "View channels"
+msgstr "Voir les canaux"
+
+#, python-format
+msgid "%(rate)s of sends failed"
+msgstr "%(rate)s des envois ont échoué"
+
+#, python-format
+msgid "Flows · %(days)s days"
+msgstr "Flux · %(days)s jours"
+
+msgid "responses"
+msgstr "réponses"
+
+#, python-format
+msgid "%(num)s flow with responses"
+msgid_plural "%(num)s flows with responses"
+msgstr[0] "%(num)s flux avec des réponses"
+msgstr[1] "%(num)s flux avec des réponses"
+msgstr[2] "%(num)s flux avec des réponses"
+
+#, python-format
+msgid "%(counter)s flow has issues"
+msgid_plural "%(counter)s flows have issues"
+msgstr[0] "%(counter)s flux a des problèmes"
+msgstr[1] "%(counter)s flux ont des problèmes"
+msgstr[2] "%(counter)s flux ont des problèmes"
+
+msgid "View flows"
+msgstr "Voir les flux"
+
+msgid "open"
+msgstr "ouverts"
+
+#, python-format
+msgid "%(unassigned)s unassigned"
+msgid_plural "%(unassigned)s unassigned"
+msgstr[0] "%(unassigned)s non assigné"
+msgstr[1] "%(unassigned)s non assignés"
+msgstr[2] "%(unassigned)s non assignés"
+
+#, python-format
+msgid "%(opened)s opened in %(days)s days"
+msgid_plural "%(opened)s opened in %(days)s days"
+msgstr[0] "%(opened)s ouvert en %(days)s jours"
+msgstr[1] "%(opened)s ouverts en %(days)s jours"
+msgstr[2] "%(opened)s ouverts en %(days)s jours"
+
+#, python-format
+msgid "First reply in %(duration)s on average"
+msgstr "Première réponse en %(duration)s en moyenne"
+
+msgid "View tickets"
+msgstr "Voir les tickets"
+
+msgid "active"
+msgstr "actives"
+
+#, python-format
+msgid "%(counter)s event for %(contacts)s contacts"
+msgid_plural "%(counter)s events for %(contacts)s contacts"
+msgstr[0] "%(counter)s événement pour %(contacts)s contacts"
+msgstr[1] "%(counter)s événements pour %(contacts)s contacts"
+msgstr[2] "%(counter)s événements pour %(contacts)s contacts"
+
+#, python-format
+msgid "%(counter)s event scheduling"
+msgid_plural "%(counter)s events scheduling"
+msgstr[0] "%(counter)s événement en cours de planification"
+msgstr[1] "%(counter)s événements en cours de planification"
+msgstr[2] "%(counter)s événements en cours de planification"
+
+#, python-format
+msgid "%(fires)s sent so far"
+msgstr "%(fires)s envoyés jusqu'à présent"
+
+msgid "View campaigns"
+msgstr "Voir les campagnes"
+
+#, python-format
+msgid "%(added)s new in %(days)s days"
+msgstr "%(added)s nouveaux en %(days)s jours"
+
+msgid "View contacts"
+msgstr "Voir les contacts"
+
+msgid "Most active flows"
+msgstr "Flux les plus actifs"
+
+#, python-format
+msgid "%(responses)s response · %(active)s in flow now"
+msgid_plural "%(responses)s responses · %(active)s in flow now"
+msgstr[0] "%(responses)s réponse · %(active)s dans le flux maintenant"
+msgstr[1] "%(responses)s réponses · %(active)s dans le flux maintenant"
+msgstr[2] "%(responses)s réponses · %(active)s dans le flux maintenant"
+
+#, python-format
+msgid "%(total)s message in 14 days"
+msgid_plural "%(total)s messages in 14 days"
+msgstr[0] "%(total)s message en 14 jours"
+msgstr[1] "%(total)s messages en 14 jours"
+msgstr[2] "%(total)s messages en 14 jours"
+
+msgid "No channels yet."
+msgstr "Aucun canal pour le moment."
+
+msgid "Waiting longest"
+msgstr "En attente depuis le plus longtemps"
+
+msgid "Assigned"
+msgstr "Assigné"
+
+#, python-format
+msgid "%(topic)s · %(assignee)s"
+msgstr "%(topic)s · %(assignee)s"
+
+#, python-format
+msgid "%(topic)s · Unassigned"
+msgstr "%(topic)s · Non assigné"
+
+msgid "No open tickets. Nobody is waiting."
+msgstr "Aucun ticket ouvert. Personne n'attend."
+
 msgid "This email was generated at"
 msgstr "Cet e-mail a été généré le"
 
@@ -5916,9 +6120,6 @@ msgstr "Une erreur s'est produite, veuillez réessayer."
 
 msgid "Finished successfully"
 msgstr "Terminé avec succès"
-
-msgid "View flows"
-msgstr "Voir les flux"
 
 #, python-format
 msgid "You are about to remove the user <b>%(object)s</b> from your workspace. Are you sure?"

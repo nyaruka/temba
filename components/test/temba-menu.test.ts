@@ -67,6 +67,22 @@ describe('temba-menu', () => {
     await assertScreenshot('menu/menu-submenu', getClip(menu));
   });
 
+  it('knows when the selection has no submenu', async () => {
+    const menu: TembaMenu = await getMenu({
+      endpoint: '/test/assets/menu/menu-root.json'
+    });
+    const getRoot = () => menu.shadowRoot.querySelector('.root');
+
+    // nothing selected yet, so the rail is all there is
+    expect(getRoot().classList.contains('no-submenu')).to.be.true;
+
+    menu.getDiv('#menu-tasks').click();
+    await menu.httpComplete;
+    menu.requestUpdate();
+    await menu.updateComplete;
+    expect(getRoot().classList.contains('no-submenu')).to.be.false;
+  });
+
   it('sets focus', async () => {
     // setting focus just shows the selection, it does
     // not trigger events such as loading or dispatching
@@ -297,6 +313,46 @@ describe('temba-menu notifications', () => {
 });
 
 describe('avatars', () => {
+  const getAvatarCircle = (menu: TembaMenu, id: string) =>
+    menu.shadowRoot.querySelector(
+      `#menu-${id} .avatar-circle`
+    ) as HTMLDivElement;
+
+  it('draws workspaces square and people round', async () => {
+    const menu = await getMenu({
+      endpoint: '/test/assets/menu/menu-avatars.json'
+    });
+
+    expect(getAvatarCircle(menu, 'dashboard').style.borderRadius).to.equal(
+      '28%'
+    );
+    expect(getAvatarCircle(menu, 'user').style.borderRadius).to.equal('100%');
+
+    // an avatar that's a link gets a tip naming it, a popup's doesn't
+    const tip = menu.shadowRoot.querySelector('#menu-dashboard temba-tip');
+    expect(tip.getAttribute('text')).to.equal('Riverside Health');
+    expect(menu.shadowRoot.querySelector('#menu-user temba-tip')).to.be.null;
+  });
+
+  it('navigates from a linked avatar but not an inert one', async () => {
+    const menu = await getMenu({
+      endpoint: '/test/assets/menu/menu-avatars.json'
+    });
+
+    const inert = menu.getDiv('#menu-workspace');
+    expect(inert.classList.contains('inert')).to.be.true;
+    inert.click();
+    await menu.updateComplete;
+    expect(menu.getSelection()).to.not.include('workspace');
+
+    const dashboard = menu.getDiv('#menu-dashboard');
+    expect(dashboard.classList.contains('inert')).to.be.false;
+    dashboard.click();
+    await menu.updateComplete;
+    expect(menu.getSelection()).to.include('dashboard');
+    expect(dashboard.classList.contains('selected')).to.be.true;
+  });
+
   it('can generate initials from text', async () => {
     assert.equal(extractInitials(''), '?');
     assert.equal(extractInitials('~~'), '?');

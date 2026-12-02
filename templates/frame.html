@@ -106,14 +106,6 @@
       });
     });
 
-    document.addEventListener("temba-workspace-settings", function(event) {
-      spaGet('/org/workspace');
-      var menu = document.querySelector('temba-menu');
-      if (menu) {
-        menu.click();
-      }
-    });
-
     // our session is no longer in this page's workspace, i.e. it was switched in another tab
     document.addEventListener("temba-workspace-access-lost", function(event) {
       showWorkspaceChangedDialog();

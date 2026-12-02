@@ -54,6 +54,10 @@ export class TembaUser extends RapidElement {
   @property({ type: Boolean })
   system: boolean;
 
+  // workspaces are drawn as rounded squares, people as circles
+  @property({ type: Boolean })
+  square: boolean;
+
   @property({ type: String, attribute: false })
   bgimage: string = null;
 
@@ -139,7 +143,7 @@ export class TembaUser extends RapidElement {
               flex-direction: row;
               align-items: center;
               color: #fff;
-              border-radius: 100%;
+              border-radius: ${this.square ? '28%' : '100%'};
               font-weight: 400;
               overflow: hidden;
               font-size: 0.8em;

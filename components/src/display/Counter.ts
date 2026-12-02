@@ -2,9 +2,13 @@ import { css, html, PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { RapidElement } from '../RapidElement';
-import { formatCount } from '../utils';
+import { formatCompactCount, formatCount } from '../utils';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+// given compact, counts from this size are abbreviated, e.g. 52.3M, while
+// smaller ones are still shown in full so every change to them can be seen
+const COMPACT_FROM = 1_000_000;
 
 // each column's strip holds the digits twice, so that a digit can always
 // roll onward past 9 to the 0 that follows it, or back past 0 to the 9
@@ -18,7 +22,8 @@ const STRIP = [...DIGITS, ...DIGITS];
  * the text. All digits roll the same way: onward when the count went up and
  * back when it went down, wrapping through zero as a wheel would. Columns are
  * keyed from the right so the ones, tens, etc. keep their identity as the
- * number grows or shrinks.
+ * number grows or shrinks. Given compact, a count in the millions or more is
+ * abbreviated to fit, with the full count as its label and tooltip.
  */
 export class Counter extends RapidElement {
   static styles = css`
@@ -52,6 +57,9 @@ export class Counter extends RapidElement {
   @property({ type: Number })
   value = 0;
 
+  @property({ type: Boolean })
+  compact = false;
+
   // the characters of the formatted value, each keyed by its position from
   // the right so that columns are reused as digits are added or dropped
   private chars: { key: string; char: string }[] = [];
@@ -63,13 +71,22 @@ export class Counter extends RapidElement {
 
   public willUpdate(changes: PropertyValues): void {
     super.willUpdate(changes);
-    if (changes.has('value')) {
-      const text = formatCount(this.value);
+    if (changes.has('value') || changes.has('compact')) {
+      const full = formatCount(this.value);
+      const text =
+        this.compact && Math.abs(this.value) >= COMPACT_FROM
+          ? formatCompactCount(this.value)
+          : full;
       this.chars = Array.from(text).map((char, i) => ({
         key: `${text.length - i}`,
         char
       }));
-      this.setAttribute('aria-label', text);
+      this.setAttribute('aria-label', full);
+      if (text === full) {
+        this.removeAttribute('title');
+      } else {
+        this.setAttribute('title', full);
+      }
     }
   }
 

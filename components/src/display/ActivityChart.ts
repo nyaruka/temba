@@ -355,8 +355,14 @@ export class ActivityChart extends RapidElement {
   }
 
   private formatCount(n: number): string {
-    if (n >= 1000) {
-      return `${+(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
+    for (const [size, unit] of [
+      [1e9, 'B'],
+      [1e6, 'M'],
+      [1e3, 'k']
+    ] as const) {
+      if (n >= size) {
+        return `${+(n / size).toFixed(n >= size * 10 ? 0 : 1)}${unit}`;
+      }
     }
     return String(n);
   }

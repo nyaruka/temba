@@ -1,0 +1,374 @@
+{% extends "smartmin/base.html" %}
+{% load smartmin temba contacts i18n tz humanize %}
+
+{% block title %}
+  <div id="title-text">
+    {% blocktrans trimmed with workspace=request.org.name %}{{ workspace }} Dashboard{% endblocktrans %}
+  </div>
+{% endblock title %}
+{% block subtitle %}
+{% endblock subtitle %}
+{% block content %}
+  <div class="dash">
+    {# channels that aren't working, each with the way to look into it #}
+    {% for row in channels.problems|slice:":3" %}
+      <div class="dash-banner">
+        <temba-channel-logo type="{{ row.channel.channel_type }}" name="{{ row.channel.type.name }}" size="22"></temba-channel-logo>
+        <div class="dash-banner-text">
+          <div class="dash-banner-title">
+            {% blocktrans trimmed with channel=row.channel.name status=row.health.value %}
+              {{ channel }} is {{ status }}
+            {% endblocktrans %}
+          </div>
+          {{ row.health.note }}
+        </div>
+        <div class="dash-banner-actions">
+          <a class="dash-link" href="{{ row.url }}">{% trans "View channel" %}</a>
+        </div>
+      </div>
+    {% endfor %}
+    {% for incident in incidents %}
+      <div class="dash-banner warn">
+        <temba-icon name="alert_warning" size="1.1"></temba-icon>
+        <div class="dash-banner-text">
+          <div class="dash-banner-title">
+            {% blocktrans trimmed with since=incident.started_on|timesince %}
+              Ongoing for {{ since }}
+            {% endblocktrans %}
+          </div>
+          {% include incident.template with incident=incident %}
+        </div>
+      </div>
+    {% endfor %}
+    {# today so far, kept up to date while the page is open #}
+    <div class="dash-live" data-live-url="{% url 'dashboard.dashboard_today' %}">
+      <span class="dash-live-badge">
+        <span class="dash-live-dot" aria-hidden="true"></span>
+        {% trans "Today" %}
+      </span>
+      <div class="dash-live-stats">
+        <span class="dash-live-stat">
+          <temba-counter compact data-live="in_flows" data-count="{{ today.in_flows }}"></temba-counter>
+          <span>{% trans "in flows now" %}</span>
+        </span>
+        <span class="dash-live-stat">
+          <temba-counter compact data-live="received" data-count="{{ today.received }}"></temba-counter>
+          <span>{% trans "received" %}</span>
+        </span>
+        <span class="dash-live-stat">
+          <temba-counter compact data-live="sent" data-count="{{ today.sent }}"></temba-counter>
+          <span>{% trans "sent" %}</span>
+        </span>
+        <span class="dash-live-stat">
+          <temba-counter compact data-live="contacts" data-count="{{ today.contacts }}"></temba-counter>
+          <span>{% trans "new contacts" %}</span>
+        </span>
+        {% if tickets %}
+          <span class="dash-live-stat">
+            <temba-counter compact data-live="tickets" data-count="{{ today.tickets }}"></temba-counter>
+            <span>{% trans "tickets opened" %}</span>
+          </span>
+        {% endif %}
+      </div>
+      <span class="dash-live-updated" aria-live="polite">{% trans "Live" %}</span>
+    </div>
+    <div class="dash-cards">
+      {# whether the channels are working, as everything else depends on them #}
+      <a class="dash-card {{ channels.tone }}" href="{% url 'channels.channel_list' %}">
+        <span class="dash-card-label">{% trans "Channels" %}</span>
+        <span class="dash-card-value">{{ channels.value }}</span>
+        <span class="dash-card-note">{{ channels.note }}</span>
+        <span class="dash-card-more">{% trans "View channels" %}</span>
+      </a>
+      <button type="button" class="dash-card {{ messages.failures.tone }}" data-sheet="activity">
+        <span class="dash-card-label">
+          {% blocktrans trimmed with days=messages.days %}
+            Messages · {{ days }} days
+          {% endblocktrans %}
+        </span>
+        <span class="dash-card-value">
+          <temba-counter compact data-count="{{ messages.total }}"></temba-counter>
+          {% if messages.change %}<span class="dash-change {{ messages.change.tone }}">{{ messages.change.text }}</span>{% endif %}
+        </span>
+        {{ messages.series|sparkline }}
+        <span class="dash-card-note">
+          {% blocktrans trimmed with received=messages.received|compact_count sent=messages.sent|compact_count %}
+            {{ received }} in · {{ sent }} out
+          {% endblocktrans %}
+        </span>
+        {% if messages.failures %}
+          <span class="dash-card-note">
+            {% blocktrans trimmed with rate=messages.failures.rate %}
+              {{ rate }} of sends failed
+            {% endblocktrans %}
+          </span>
+        {% endif %}
+        <span class="dash-card-more">{% trans "See activity" %}</span>
+      </button>
+      {% if flows %}
+        <a class="dash-card" href="{% url 'flows.flow_list' %}">
+          <span class="dash-card-label">
+            {% blocktrans trimmed with days=flows.days %}
+              Flows · {{ days }} days
+            {% endblocktrans %}
+          </span>
+          <span class="dash-card-value">
+            <temba-counter compact data-count="{{ flows.responses }}"></temba-counter>
+            <small>{% trans "responses" %}</small>
+            {% if flows.change %}<span class="dash-change {{ flows.change.tone }}">{{ flows.change.text }}</span>{% endif %}
+          </span>
+          {{ flows.series|sparkline }}
+          <span class="dash-card-note">
+            {% blocktrans trimmed count counter=flows.with_responses with num=flows.with_responses|compact_count %}
+              {{ num }} flow with responses
+            {% plural %}
+              {{ num }} flows with responses
+            {% endblocktrans %}
+          </span>
+          {% if flows.with_issues %}
+            <span class="dash-card-note">
+              {% blocktrans trimmed count counter=flows.with_issues %}
+                {{ counter }} flow has issues
+              {% plural %}
+                {{ counter }} flows have issues
+              {% endblocktrans %}
+            </span>
+          {% endif %}
+          <span class="dash-card-more">{% trans "View flows" %}</span>
+        </a>
+      {% endif %}
+      {% if tickets %}
+        <a class="dash-card {{ tickets.tone }}" href="{{ tickets.url }}">
+          <span class="dash-card-label">{% trans "Tickets" %}</span>
+          <span class="dash-card-value">
+            <temba-counter compact data-count="{{ tickets.open }}"></temba-counter>
+            <small>{% trans "open" %}</small>
+          </span>
+          {{ tickets.series|sparkline }}
+          <span class="dash-card-note">
+            {% if tickets.unassigned %}
+              {% blocktrans trimmed count counter=tickets.unassigned with unassigned=tickets.unassigned|compact_count %}
+                {{ unassigned }} unassigned
+              {% plural %}
+                {{ unassigned }} unassigned
+              {% endblocktrans %}
+            {% else %}
+              {% blocktrans trimmed count counter=tickets.opened with opened=tickets.opened|compact_count days=tickets.days %}
+                {{ opened }} opened in {{ days }} days
+              {% plural %}
+                {{ opened }} opened in {{ days }} days
+              {% endblocktrans %}
+            {% endif %}
+          </span>
+          {% if tickets.response_time %}
+            <span class="dash-card-note">
+              {% blocktrans trimmed with duration=tickets.response_time %}
+                First reply in {{ duration }} on average
+              {% endblocktrans %}
+            </span>
+          {% endif %}
+          <span class="dash-card-more">{% trans "View tickets" %}</span>
+        </a>
+      {% endif %}
+      {% if campaigns %}
+        <a class="dash-card" href="{% url 'campaigns.campaign_list' %}">
+          <span class="dash-card-label">{% trans "Campaigns" %}</span>
+          <span class="dash-card-value">
+            <temba-counter compact data-count="{{ campaigns.count }}"></temba-counter>
+            <small>{% trans "active" %}</small>
+          </span>
+          <span class="dash-card-note">
+            {% blocktrans trimmed count counter=campaigns.events with contacts=campaigns.contacts|compact_count %}
+              {{ counter }} event for {{ contacts }} contacts
+            {% plural %}
+              {{ counter }} events for {{ contacts }} contacts
+            {% endblocktrans %}
+          </span>
+          <span class="dash-card-note">
+            {% if campaigns.scheduling %}
+              {% blocktrans trimmed count counter=campaigns.scheduling %}
+                {{ counter }} event scheduling
+              {% plural %}
+                {{ counter }} events scheduling
+              {% endblocktrans %}
+            {% else %}
+              {% blocktrans trimmed with fires=campaigns.fires|compact_count %}
+                {{ fires }} sent so far
+              {% endblocktrans %}
+            {% endif %}
+          </span>
+          <span class="dash-card-more">{% trans "View campaigns" %}</span>
+        </a>
+      {% endif %}
+      <a class="dash-card" href="{% url 'contacts.contact_list' %}">
+        <span class="dash-card-label">{% trans "Contacts" %}</span>
+        <span class="dash-card-value">
+          <temba-counter compact data-count="{{ contacts.total }}"></temba-counter>
+        </span>
+        {{ contacts.series|sparkline }}
+        <span class="dash-card-note">
+          {% blocktrans trimmed with added=contacts.added|compact_count days=contacts.days %}
+            {{ added }} new in {{ days }} days
+          {% endblocktrans %}
+          {% if contacts.change %}<span class="dash-change {{ contacts.change.tone }}">{{ contacts.change.text }}</span>{% endif %}
+        </span>
+        <span class="dash-card-more">{% trans "View contacts" %}</span>
+      </a>
+    </div>
+    <div class="dash-columns{% if not flows.top %} dash-columns-single{% endif %}">
+      {% if flows.top %}
+        <div class="dash-section">
+          <div class="dash-section-head">
+            <div class="dash-section-title">{% trans "Most active flows" %}</div>
+            <a class="dash-link" href="{% url 'flows.flow_list' %}">{% trans "View all" %}</a>
+          </div>
+          <div class="dash-rows">
+            {% for row in flows.top %}
+              <a class="dash-row dash-row-spark{% if row.flow.has_issues %} warn{% endif %}" href="{{ row.url }}">
+                <span class="dash-rank">{{ forloop.counter }}</span>
+                <span class="dash-row-main">
+                  <span class="dash-row-title">{{ row.flow.name }}</span>
+                  <span class="dash-row-detail">
+                    {% blocktrans trimmed count counter=row.responses with responses=row.responses|compact_count active=row.active|compact_count %}
+                      {{ responses }} response · {{ active }} in flow now
+                    {% plural %}
+                      {{ responses }} responses · {{ active }} in flow now
+                    {% endblocktrans %}
+                  </span>
+                </span>
+                <span class="dash-row-meta">{{ row.series|sparkline }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      <temba-activity-chart chart-title="{% trans "Activity" %}" data="{{ messages.chart }}" data-sheet="activity"> </temba-activity-chart>
+    </div>
+    <div class="dash-columns{% if not tickets %} dash-columns-single{% endif %}">
+      <div class="dash-section">
+        <div class="dash-section-head">
+          <div class="dash-section-title">{% trans "Channels" %}</div>
+          <a class="dash-link" href="{% url 'channels.channel_list' %}">{% trans "View all" %}</a>
+        </div>
+        <div class="dash-rows">
+          {% for row in channels.rows|slice:":6" %}
+            <a class="dash-row dash-row-spark {{ row.health.tone|default:'off' }}" href="{{ row.url }}">
+              <span class="dash-dot" aria-label="{{ row.health.value }}"></span>
+              <span class="dash-row-main">
+                <span class="dash-row-title">{{ row.channel.name }}</span>
+                <span class="dash-row-detail">
+                  {% if row.health.tone == "good" %}
+                    {% blocktrans trimmed count counter=row.total with total=row.total|compact_count %}
+                      {{ total }} message in 14 days
+                    {% plural %}
+                      {{ total }} messages in 14 days
+                    {% endblocktrans %}
+                  {% else %}
+                    {{ row.health.value }} · {{ row.health.note }}
+                  {% endif %}
+                </span>
+              </span>
+              <span class="dash-row-meta">{{ row.series|sparkline }}</span>
+            </a>
+          {% empty %}
+            <div class="dash-empty">{% trans "No channels yet." %}</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% if tickets %}
+        <div class="dash-section">
+          <div class="dash-section-head">
+            <div class="dash-section-title">{% trans "Waiting longest" %}</div>
+            <a class="dash-link" href="{{ tickets.url }}">{% trans "View all" %}</a>
+          </div>
+          <div class="dash-rows">
+            {% for row in tickets.waiting %}
+              <a class="dash-row{% if not row.ticket.assignee %} warn{% endif %}" href="{{ row.url }}">
+                <span class="dash-dot" aria-label="{% if row.ticket.assignee %}{% trans "Assigned" %}{% else %}{% trans "Unassigned" %}{% endif %}"></span>
+                <span class="dash-row-main">
+                  <span class="dash-row-title">{{ row.ticket.contact|name_or_urn:user_org }}</span>
+                  <span class="dash-row-detail">
+                    {% if row.ticket.assignee %}
+                      {% blocktrans trimmed with topic=row.ticket.topic.name assignee=row.ticket.assignee.name %}
+                        {{ topic }} · {{ assignee }}
+                      {% endblocktrans %}
+                    {% else %}
+                      {% blocktrans trimmed with topic=row.ticket.topic.name %}
+                        {{ topic }} · Unassigned
+                      {% endblocktrans %}
+                    {% endif %}
+                  </span>
+                </span>
+                <span class="dash-row-meta">
+                  <temba-date value="{{ row.ticket.last_activity_on.isoformat }}" display="relative"></temba-date>
+                </span>
+              </a>
+            {% empty %}
+              <div class="dash-empty">{% trans "No open tickets. Nobody is waiting." %}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  <template data-sheet-icon>
+    <temba-icon name="dashboard" size="1.5"></temba-icon>
+  </template>
+  {% include "includes/dashboard_sheet.html" %}
+{% endblock content %}
+{% block extra-script %}
+  {{ block.super }}
+  <script>
+    onSpload(function() {
+      var page = document.querySelector(".dash");
+      var live = page.querySelector(".dash-live");
+
+      // counts roll up into place, each from the round number with as many digits, so every digit turns
+      var counters = page.querySelectorAll("temba-counter[data-count]");
+      counters.forEach(function(counter, i) {
+        var target = parseInt(counter.dataset.count, 10) || 0;
+        counter.value = target >= 10 ? Math.pow(10, String(target).length - 1) : 0;
+        setTimeout(function() {
+          counter.value = target;
+        }, 250 + i * 70);
+      });
+
+      // today's counts are read again every so often while the page is open and visible
+      var refresh = function() {
+        if (!document.body.contains(live)) {
+          clearInterval(timer);
+          return;
+        }
+        if (document.hidden) {
+          return;
+        }
+        fetch(live.dataset.liveUrl, {
+            credentials: "same-origin"
+          })
+          .then(function(response) {
+            return response.ok ? response.json() : null;
+          })
+          .then(function(today) {
+            if (!today) {
+              return;
+            }
+            live.querySelectorAll("temba-counter[data-live]").forEach(function(counter) {
+              var value = today[counter.dataset.live];
+              if (typeof value === "number" && value !== counter.value) {
+                counter.value = value;
+                var stat = counter.closest(".dash-live-stat");
+                stat.classList.remove("dash-bump");
+                void stat.offsetWidth;
+                stat.classList.add("dash-bump");
+              }
+            });
+            live.classList.remove("stale");
+          })
+          .catch(function() {
+            live.classList.add("stale");
+          });
+      };
+      var timer = setInterval(refresh, 15000);
+    });
+  </script>
+{% endblock extra-script %}

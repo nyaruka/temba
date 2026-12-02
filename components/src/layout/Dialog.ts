@@ -1010,11 +1010,9 @@ export class Dialog extends ResizeElement {
             <div class="header-text">
               <div class="titles">
                 <div class="title">${this.header}</div>
-                ${
-                  this.subtitle
-                    ? html`<div class="subtitle">${this.subtitle}</div>`
-                    : null
-                }
+                ${this.subtitle
+                  ? html`<div class="subtitle">${this.subtitle}</div>`
+                  : null}
               </div>
             </div>
           </div>
@@ -1079,16 +1077,13 @@ export class Dialog extends ResizeElement {
                         (button: DialogButton, index) => html`
                           <temba-button
                             name=${button.name}
-                            ?destructive=${
-                              button.type == 'primary' && this.destructive
-                            }
-                            ?primary=${
-                              button.type == 'primary' && !this.destructive
-                            }
+                            ?destructive=${button.type == 'primary' &&
+                            this.destructive}
+                            ?primary=${button.type == 'primary' &&
+                            !this.destructive}
                             ?secondary=${button.type == 'secondary'}
-                            ?submitting=${
-                              this.submitting && button.type == 'primary'
-                            }
+                            ?submitting=${this.submitting &&
+                            button.type == 'primary'}
                             ?disabled=${this.disabled && !button.closes}
                             index=${index}
                             @click=${this.handleClick}

@@ -556,63 +556,19 @@ class OrgCRUDL(SmartCRUDL):
 
             menu = []
             if org:
-                org_options = []
-                has_other_orgs = self.request.user.get_orgs(self.request).exclude(id=org.id).exists()
-                if has_other_orgs:
-                    org_options = [
-                        self.create_list(
-                            "workspaces",
-                            "/api/internal/orgs.json",
-                            "temba-workspace-select",
-                            json.dumps({"id": org.id, "name": org.name}),
-                        )
-                    ]
-                else:
-                    org_options = [
-                        self.create_space(),
-                        self.create_menu_item(
-                            menu_id=org.id,
-                            name=org.name,
-                            avatar=org.name,
-                            event="temba-workspace-settings",
-                        ),
-                    ]
-
-                if self.has_org_perm("orgs.org_create"):
-                    if Org.FEATURE_NEW_ORGS in org.features and Org.FEATURE_CHILD_ORGS not in org.features:
-                        org_options.append(self.create_divider())
-                        org_options.append(self.create_modax_button(name=_("New Workspace"), href="orgs.org_create"))
-
+                # the workspace's avatar takes you to its dashboard
+                can_see_dashboard = self.has_org_perm("orgs.org_read")
                 menu += [
                     self.create_menu_item(
-                        menu_id="workspace",
-                        name=_("Workspace"),
+                        menu_id="dashboard",
+                        name=org.name,
                         avatar=org.name,
-                        popup=True,
-                        items=[
-                            *org_options,
-                            self.create_divider(),
-                            self.create_menu_item(
-                                menu_id="account",
-                                name=_("Account"),
-                                icon="account",
-                                href=reverse("orgs.user_edit"),
-                                posterize=True,
-                            ),
-                            self.create_menu_item(
-                                menu_id="logout",
-                                name=_("Sign Out"),
-                                icon="logout",
-                                href="/accounts/logout/",
-                                posterize=True,
-                            ),
-                            self.create_space(),
-                        ],
+                        avatar_shape="square",
+                        href=reverse("dashboard.dashboard_workspace") if can_see_dashboard else None,
                     ),
                 ]
 
             menu += [
-                self.create_space(),
                 self.create_menu_item(
                     menu_id="msg",
                     name=_("Messages"),
@@ -723,10 +679,65 @@ class OrgCRUDL(SmartCRUDL):
                     )
                 )
 
+            if org:
+                menu.append(self.create_user_menu(org))
+
             return menu
 
             # Other Plugins:
             # Wit.ai, Luis, Bothub, ZenDesk, DT One, Chatbase, Prometheus, Zapier/Resthooks
+
+        def create_user_menu(self, org):
+            """
+            The signed in user's own menu: the workspaces they can switch to, their account and signing out
+            """
+            user = self.request.user
+            items = []
+
+            if user.get_orgs(self.request).exclude(id=org.id).exists():
+                items += [
+                    self.create_list(
+                        "workspaces",
+                        "/api/internal/orgs.json",
+                        "temba-workspace-select",
+                        json.dumps({"id": org.id, "name": org.name}),
+                    ),
+                ]
+
+            if self.has_org_perm("orgs.org_create"):
+                if Org.FEATURE_NEW_ORGS in org.features and Org.FEATURE_CHILD_ORGS not in org.features:
+                    items += [self.create_modax_button(name=_("New Workspace"), href="orgs.org_create")]
+
+            # a gap above the account links when there's nothing above them
+            items += [self.create_divider()] if items else [self.create_space()]
+
+            items += [
+                self.create_menu_item(
+                    menu_id="account",
+                    name=_("Account"),
+                    icon="account",
+                    href=reverse("orgs.user_edit"),
+                    posterize=True,
+                ),
+                self.create_menu_item(
+                    menu_id="logout",
+                    name=_("Sign Out"),
+                    icon="logout",
+                    href="/accounts/logout/",
+                    posterize=True,
+                ),
+                self.create_space(),
+            ]
+
+            return self.create_menu_item(
+                menu_id="user",
+                name=user.name or user.email,
+                avatar=user.name or user.email,
+                avatar_image=user.avatar.url if user.avatar else None,
+                bottom=True,
+                popup=True,
+                items=items,
+            )
 
     class Export(SpaMixin, InferOrgMixin, OrgPermsMixin, SmartTemplateView):
         title = _("Create Export")
