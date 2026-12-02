@@ -89,6 +89,11 @@ class WebhookCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertContains(response, "Test")
         self.assertEqual("/flow/history/webhooks", response.headers.get(TEMBA_MENU_SELECTION))
 
+        # malformed UUID
+        self.assertEqual(
+            404, self.requestView("/flow/webhooks/------------------------------------/", self.editor).status_code
+        )
+
         # unknown log
         response = self.requestView(reverse("flows.flow_webhook", args=[uuid7()]), self.editor)
         self.assertEqual(404, response.status_code)

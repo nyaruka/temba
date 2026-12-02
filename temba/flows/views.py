@@ -1138,7 +1138,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/webhooks/(?P<uuid>[0-9a-f-]{36})/$" % path
+            return rf"^{path}/webhooks/(?P<uuid>{UUID_REGEX.pattern})/$"
 
         @cached_property
         def log(self) -> WebhookLog:
