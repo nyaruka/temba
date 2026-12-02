@@ -2505,6 +2505,9 @@ msgstr "Interrompu"
 msgid "Progress"
 msgstr "Progression"
 
+msgid "Webhook Call"
+msgstr "Appel de webhook"
+
 msgid "Editor"
 msgstr "Editeur"
 
@@ -3418,9 +3421,6 @@ msgstr "Code de confirmation non valide"
 
 msgid "Getting Started"
 msgstr "Mise en route"
-
-msgid "Webhook Call"
-msgstr "Appel de webhook"
 
 msgid "Yearly"
 msgstr "Annuel"
@@ -5124,6 +5124,12 @@ msgstr "Moment de la journée"
 msgid "Runs"
 msgstr "Exécutions"
 
+msgid "Elapsed"
+msgstr "Écoulé"
+
+msgid "No webhook calls yet"
+msgstr "Aucun appel de webhook pour l'instant"
+
 #, python-format
 msgid "<b>%(name)s</b> cannot be deleted since it is a parent to other labels."
 msgstr "<b>%(name)s</b> ne peut pas être supprimé car étant parent d'autres étiquettes."
@@ -6051,12 +6057,6 @@ msgstr "Apprendre - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Plus de vidéos"
-
-msgid "Elapsed"
-msgstr "Écoulé"
-
-msgid "No webhook calls yet"
-msgstr "Aucun appel de webhook pour l'instant"
 
 msgid "Select when you would like the message to be sent"
 msgstr "Sélectionnez le moment où vous souhaitez que le message soit envoyé"

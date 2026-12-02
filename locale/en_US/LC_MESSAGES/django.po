@@ -2482,6 +2482,9 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
+msgid "Webhook Call"
+msgstr ""
+
 msgid "Editor"
 msgstr ""
 
@@ -3394,9 +3397,6 @@ msgid "Invalid confirmation code"
 msgstr ""
 
 msgid "Getting Started"
-msgstr ""
-
-msgid "Webhook Call"
 msgstr ""
 
 msgid "Yearly"
@@ -5095,6 +5095,12 @@ msgstr ""
 msgid "Runs"
 msgstr ""
 
+msgid "Elapsed"
+msgstr ""
+
+msgid "No webhook calls yet"
+msgstr ""
+
 #, python-format
 msgid "<b>%(name)s</b> cannot be deleted since it is a parent to other labels."
 msgstr ""
@@ -6012,12 +6018,6 @@ msgid "Learn - %(video_name)s"
 msgstr ""
 
 msgid "More Videos"
-msgstr ""
-
-msgid "Elapsed"
-msgstr ""
-
-msgid "No webhook calls yet"
 msgstr ""
 
 msgid "Select when you would like the message to be sent"

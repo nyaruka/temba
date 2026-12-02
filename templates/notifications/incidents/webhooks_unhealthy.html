@@ -1,6 +1,6 @@
 {% load i18n %}
 
-{% url 'request_logs.httplog_webhooks' as logs_url %}
+{% url 'flows.flow_webhooks' as logs_url %}
 {# djangofmt: ignore[format] #}
 {% blocktrans trimmed with logs_url=logs_url %}
   Some webhook calls from your flows are taking too long to respond or failing too frequently. If the problem persists
