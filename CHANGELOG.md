@@ -1,3 +1,10 @@
+## v26.3.253 (2026-12-02)
+ * Open contacts in a sheet from the contacts and messages lists
+ * Redirect channel log pages to the logs sheet on the channel's page
+ * Drop the unused default for a log view's sheet item
+ * Delete the request_logs app and drop its table
+ * Drop contacts_contact.is_active
+
 ## v26.3.252 (2026-12-02)
  * Read webhook call logs from DynamoDB and move them into the flows app
  * Only route well-formed UUIDs to the webhook call view
