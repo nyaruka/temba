@@ -1,3 +1,7 @@
+## v26.3.254 (2026-12-02)
+ * Add unique and not-null constraints for Contact.uuid2
+ * Update comment on msg external identifier constraint
+
 ## v26.3.253 (2026-12-02)
  * Open contacts in a sheet from the contacts and messages lists
  * Redirect channel log pages to the logs sheet on the channel's page
