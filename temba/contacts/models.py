@@ -37,9 +37,9 @@ from temba.utils.models import (
     JSONField,
     LegacyIDMixin,
     LegacyIsActiveMixin,
-    LegacyUUIDMixin,
     ModifiedByMixin,
     OrgAsset,
+    UUIDMixin,
     delete_in_batches,
 )
 from temba.utils.models.counts import BaseSquashableCount
@@ -569,7 +569,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
-class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
+class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     A contact represents an individual with which we can communicate and collect data
     """

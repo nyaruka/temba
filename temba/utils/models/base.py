@@ -6,7 +6,6 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
 
 from temba.utils.fields import NameValidator
 from temba.utils.uuid import is_uuid, uuid4
@@ -97,22 +96,8 @@ class LegacyIDMixin(models.Model):
         abstract = True
 
 
-class LegacyUUIDMixin(models.Model):
-    """
-    Model mixin for things with an old-style VARCHAR(36) UUID
-    """
-
-    uuid = models.CharField(
-        max_length=36,
-        unique=True,
-        db_index=True,
-        default=generate_uuid,
-        verbose_name=_("Unique Identifier"),
-        help_text=_("The unique identifier for this object"),
-    )
-
-    class Meta:
-        abstract = True
+class Meta:
+    abstract = True
 
 
 class CreatedByMixin(models.Model):

@@ -3836,12 +3836,6 @@ msgstr "Não foi possível resolver o host."
 msgid "Cannot be a local or private host."
 msgstr "Não pode ser um host privado ou local."
 
-msgid "Unique Identifier"
-msgstr "Identificador único"
-
-msgid "The unique identifier for this object"
-msgstr "O identificador exclusivo para este objeto"
-
 msgid "and"
 msgstr "e"
 

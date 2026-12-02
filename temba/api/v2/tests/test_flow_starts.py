@@ -281,7 +281,7 @@ class FlowStartsEndpointTest(APITest):
             {
                 "uuid": str(start3.uuid),
                 "flow": {"uuid": str(flow.uuid), "name": "Test"},
-                "contacts": [{"uuid": joe.uuid, "name": "Joe Blow"}],
+                "contacts": [{"uuid": str(joe.uuid), "name": "Joe Blow"}],
                 "groups": [{"uuid": str(hans_group.uuid), "name": "hans"}],
                 "status": "pending",
                 "progress": {"total": -1, "started": 0},
