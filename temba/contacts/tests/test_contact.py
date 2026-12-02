@@ -328,7 +328,6 @@ class ContactTest(TembaTest):
             contact.soft_delete(self.admin)
 
         contact.refresh_from_db()
-        self.assertFalse(contact.is_active)
         self.assertIsNotNone(contact.deleted_on)
         self.assertEqual(contact.modified_on, contact.deleted_on)
         self.assertIsNone(contact.name)
@@ -452,7 +451,7 @@ class ContactTest(TembaTest):
         # check that joe is now stopped
         self.joe = Contact.objects.get(pk=self.joe.pk)
         self.assertEqual(Contact.STATUS_STOPPED, self.joe.status)
-        self.assertTrue(self.joe.is_active)
+        self.assertIsNone(self.joe.deleted_on)
 
         # and added to stopped group
         self.assertEqual(
@@ -471,7 +470,7 @@ class ContactTest(TembaTest):
         # check that joe is now blocked instead of stopped
         self.joe.refresh_from_db()
         self.assertEqual(Contact.STATUS_BLOCKED, self.joe.status)
-        self.assertTrue(self.joe.is_active)
+        self.assertIsNone(self.joe.deleted_on)
 
         # and that he's been removed from the all and failed groups, and added to the blocked group
         self.assertEqual(
@@ -499,7 +498,7 @@ class ContactTest(TembaTest):
         # check that joe is now archived
         self.joe.refresh_from_db()
         self.assertEqual(Contact.STATUS_ARCHIVED, self.joe.status)
-        self.assertTrue(self.joe.is_active)
+        self.assertIsNone(self.joe.deleted_on)
 
         self.assertEqual(
             Contact.get_status_counts(self.org),
@@ -516,7 +515,7 @@ class ContactTest(TembaTest):
         # check that joe is now neither blocked or stopped
         self.joe = Contact.objects.get(pk=self.joe.pk)
         self.assertEqual(Contact.STATUS_ACTIVE, self.joe.status)
-        self.assertTrue(self.joe.is_active)
+        self.assertIsNone(self.joe.deleted_on)
 
         # and that he's been removed from the blocked group, and put back in the all and failed groups
         self.assertEqual(
@@ -534,7 +533,7 @@ class ContactTest(TembaTest):
         # check that joe has been deleted (doesn't change his status)
         self.joe = Contact.objects.get(pk=self.joe.pk)
         self.assertEqual(Contact.STATUS_ACTIVE, self.joe.status)
-        self.assertFalse(self.joe.is_active)
+        self.assertIsNotNone(self.joe.deleted_on)
 
         self.assertEqual(
             Contact.get_status_counts(self.org),
@@ -577,8 +576,8 @@ class ContactTest(TembaTest):
         )
 
         # we don't let users undo deleting a contact... but if we have to do it for some reason
-        self.joe.is_active = True
-        self.joe.save(update_fields=("is_active",))
+        self.joe.deleted_on = None
+        self.joe.save(update_fields=("deleted_on",))
 
         # check joe goes into the appropriate groups
         self.assertEqual(

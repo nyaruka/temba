@@ -725,16 +725,16 @@ class ContactReadSerializer(ReadSerializer):
         return obj.ref
 
     def get_name(self, obj):
-        return obj.name if obj.is_active else None
+        return obj.name if not obj.deleted_on else None
 
     def get_status(self, obj):
-        return self.STATUSES[obj.status] if obj.is_active else None
+        return self.STATUSES[obj.status] if not obj.deleted_on else None
 
     def get_language(self, obj):
-        return obj.language if obj.is_active else None
+        return obj.language if not obj.deleted_on else None
 
     def get_urns(self, obj):
-        if not obj.is_active:
+        if obj.deleted_on:
             return []
 
         urns = obj.expanded_urns if hasattr(obj, "expanded_urns") else obj.get_urns()
@@ -742,26 +742,26 @@ class ContactReadSerializer(ReadSerializer):
         return [fields.serialize_urn(self.context["org"], urn) for urn in urns]
 
     def get_email(self, obj):
-        if not obj.is_active or not obj.email:
+        if obj.deleted_on or not obj.email:
             return None
 
         return ContactURN.ANON_MASK if self.context["org"].is_anon else obj.email
 
     def get_email_verified_on(self, obj):
-        if not obj.is_active or self.context["org"].is_anon:
+        if obj.deleted_on or self.context["org"].is_anon:
             return None
 
         return format_datetime(obj.email_verified_on)
 
     def get_groups(self, obj):
-        if not obj.is_active:
+        if obj.deleted_on:
             return []
 
         groups = obj.prefetched_groups if hasattr(obj, "prefetched_groups") else obj.get_groups()
         return [{"uuid": g.uuid, "name": g.name} for g in groups]
 
     def get_notes(self, obj):
-        if not obj.is_active:
+        if obj.deleted_on:
             return []
         return [
             {
@@ -773,7 +773,7 @@ class ContactReadSerializer(ReadSerializer):
         ]
 
     def get_contact_fields(self, obj):
-        if not obj.is_active:
+        if obj.deleted_on:
             return {}
 
         fields = {}
@@ -782,10 +782,10 @@ class ContactReadSerializer(ReadSerializer):
         return fields
 
     def get_blocked(self, obj):
-        return obj.status == Contact.STATUS_BLOCKED if obj.is_active else None
+        return obj.status == Contact.STATUS_BLOCKED if not obj.deleted_on else None
 
     def get_stopped(self, obj):
-        return obj.status == Contact.STATUS_STOPPED if obj.is_active else None
+        return obj.status == Contact.STATUS_STOPPED if not obj.deleted_on else None
 
     class Meta:
         model = Contact
@@ -869,7 +869,7 @@ class ContactWriteSerializer(WriteSerializer):
         return value
 
     def validate(self, data):
-        if self.instance and not self.instance.is_active:
+        if self.instance and self.instance.deleted_on:
             raise serializers.ValidationError("Deleted contacts can't be modified.")
 
         # we allow creation of contacts by URN used for lookup

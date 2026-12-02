@@ -232,12 +232,12 @@ class EndpointsTest(APITestMixin, TembaTest):
         assertForbidden("history")  # too few segments
         assertForbidden(f"presence:{contact.uuid}")  # unknown namespace
 
-        # an inactive contact is denied
-        contact.is_active = False
-        contact.save(update_fields=("is_active",))
+        # a deleted contact is denied
+        contact.deleted_on = timezone.now()
+        contact.save(update_fields=("deleted_on",))
         assertForbidden(f"history:{contact.uuid}")
-        contact.is_active = True
-        contact.save(update_fields=("is_active",))
+        contact.deleted_on = None
+        contact.save(update_fields=("deleted_on",))
 
         # a user with no current workspace is forbidden
         session = self.client.session
@@ -482,14 +482,14 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.assertEqual(200, response.status_code)
         self.assertEqual({"result": {"expired": True}}, response.json())
 
-        # access revoked since subscribe (contact deactivated) -> expired
-        contact.is_active = False
-        contact.save(update_fields=("is_active",))
+        # access revoked since subscribe (contact deleted) -> expired
+        contact.deleted_on = timezone.now()
+        contact.save(update_fields=("deleted_on",))
         response = sub_refresh()
         self.assertEqual(200, response.status_code)
         self.assertEqual({"result": {"expired": True}}, response.json())
-        contact.is_active = True
-        contact.save(update_fields=("is_active",))
+        contact.deleted_on = None
+        contact.save(update_fields=("deleted_on",))
 
         # losing the current workspace -> expired
         session = self.client.session

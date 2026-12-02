@@ -106,6 +106,6 @@ def msg_status_badge(msg) -> str:
 @register.filter
 def inactive_count(objs) -> int:
     """
-    Returns the number of items in a queryset or list where is_active=False
+    Returns the number of items in a queryset or list which have been soft deleted
     """
-    return len([o for o in list(objs) if not o.is_active])
+    return len([o for o in list(objs) if getattr(o, "deleted_on", None) or not getattr(o, "is_active", True)])

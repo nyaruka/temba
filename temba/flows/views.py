@@ -1499,7 +1499,7 @@ class FlowCRUDL(SmartCRUDL):
         def derive_initial(self):
             org = self.request.org
             contacts = self.request.GET.get("c", "")
-            contacts = org.contacts.filter(uuid__in=contacts.split(","), is_active=True)
+            contacts = org.contacts.filter(uuid__in=contacts.split(","), deleted_on=None)
             recipients = []
             for contact in contacts:
                 urn = contact.get_urn()
@@ -1535,7 +1535,7 @@ class FlowCRUDL(SmartCRUDL):
             """
             uuids = [u for u in self.request.GET.get("c", "").split(",") if u]
             if len(uuids) == 1:
-                return self.request.org.contacts.filter(uuid=uuids[0], is_active=True).first()
+                return self.request.org.contacts.filter(uuid=uuids[0], deleted_on=None).first()
             return None
 
         def get_form_kwargs(self):

@@ -482,7 +482,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION update_contact_system_groups() RETURNS TRIGGER AS $$
 BEGIN
   -- new contact added
-  IF TG_OP = 'INSERT' AND NEW.is_active THEN
+  IF TG_OP = 'INSERT' AND NEW.deleted_on IS NULL THEN
     IF NEW.status = 'A' THEN
       PERFORM contact_toggle_system_group(NEW, 'A', true);
     ELSIF NEW.status = 'B' THEN
@@ -496,8 +496,8 @@ BEGIN
 
   -- existing contact updated
   IF TG_OP = 'UPDATE' THEN
-    -- do nothing for inactive contacts
-    IF NOT OLD.is_active AND NOT NEW.is_active THEN
+    -- do nothing for deleted contacts
+    IF OLD.deleted_on IS NOT NULL AND NEW.deleted_on IS NOT NULL THEN
       RETURN NULL;
     END IF;
 
@@ -506,16 +506,16 @@ BEGIN
       PERFORM contact_toggle_system_group(NEW, NEW.status, true);
     END IF;
 
-    -- is being released
-    IF OLD.is_active AND NOT NEW.is_active THEN
+    -- is being deleted
+    IF OLD.deleted_on IS NULL AND NEW.deleted_on IS NOT NULL THEN
       PERFORM contact_toggle_system_group(NEW, 'A', false);
       PERFORM contact_toggle_system_group(NEW, 'B', false);
       PERFORM contact_toggle_system_group(NEW, 'S', false);
       PERFORM contact_toggle_system_group(NEW, 'V', false);
     END IF;
 
-    -- is being unreleased
-    IF NOT OLD.is_active AND NEW.is_active THEN
+    -- is being undeleted
+    IF OLD.deleted_on IS NOT NULL AND NEW.deleted_on IS NULL THEN
       PERFORM contact_toggle_system_group(NEW, NEW.status, true);
     END IF;
   END IF;

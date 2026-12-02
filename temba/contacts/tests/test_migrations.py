@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from django.db import connection
 
-from temba.contacts.models import Contact
 from temba.tests import MigrationTest
 
 
@@ -21,8 +20,10 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
         self.modified_on = datetime(2026, 1, 2, 3, 4, 5, tzinfo=tzone.utc)
         self.deleted_on = datetime(2026, 2, 3, 4, 5, 6, tzinfo=tzone.utc)
 
-        Contact.objects.filter(id=self.deleted.id).update(is_active=False, modified_on=self.modified_on)
-        Contact.objects.filter(id=self.already_deleted.id).update(
+        # is_active only exists in the historical model
+        OldContact = apps.get_model("contacts", "Contact")
+        OldContact.objects.filter(id=self.deleted.id).update(is_active=False, modified_on=self.modified_on)
+        OldContact.objects.filter(id=self.already_deleted.id).update(
             is_active=False, modified_on=self.modified_on, deleted_on=self.deleted_on
         )
 

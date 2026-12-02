@@ -275,7 +275,7 @@ class ContactsEndpointTest(APITest):
         # create an empty contact
         response = self.assertPost(endpoint_url, self.editor, {}, status=201)
 
-        empty = Contact.objects.get(name=None, is_active=True)
+        empty = Contact.objects.get(name=None, deleted_on=None)
         self.assertEqual(
             {
                 "uuid": empty.uuid,
@@ -555,7 +555,7 @@ class ContactsEndpointTest(APITest):
         self.assertDelete(endpoint_url + f"?uuid={jean.uuid}", self.editor, status=204)
 
         jean.refresh_from_db()
-        self.assertFalse(jean.is_active)
+        self.assertIsNotNone(jean.deleted_on)
 
         self.assertPost(
             endpoint_url + f"?uuid={jean.uuid}",
@@ -585,7 +585,7 @@ class ContactsEndpointTest(APITest):
         self.assertDelete(endpoint_url + f"?urn={quote_plus('twitter:XAVIER')}", self.editor, status=204)
 
         xavier.refresh_from_db()
-        self.assertFalse(xavier.is_active)
+        self.assertIsNotNone(xavier.deleted_on)
 
         # try deleting a contact by a non-existent URN
         self.assertDelete(endpoint_url + "?urn=twitter:billy", self.editor, status=404)
@@ -784,7 +784,7 @@ class ContactsEndpointTest(APITest):
         self.org.restrict(Org.RESTRICTED_BILLING)
 
         self.assertPost(endpoint_url, self.editor, {"name": "Jean", "urns": ["tel:+250783333333"]}, status=201)
-        jean = Contact.objects.get(name="Jean", is_active=True)
+        jean = Contact.objects.get(name="Jean", deleted_on=None)
 
         self.assertPost(endpoint_url + f"?uuid={jean.uuid}", self.editor, {"name": "Jean II"})
         jean.refresh_from_db()

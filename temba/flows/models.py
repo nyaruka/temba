@@ -672,7 +672,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
             raw.append((int(contact_id), operand, datetime.fromtimestamp(score, tzone.utc)))
 
         # lookup all the referenced contacts
-        contacts_by_id = {c.id: c for c in self.org.contacts.filter(id__in=contact_ids, is_active=True)}
+        contacts_by_id = {c.id: c for c in self.org.contacts.filter(id__in=contact_ids, deleted_on=None)}
 
         # if contact still exists, include in results
         recent = []
