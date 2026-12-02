@@ -1,3 +1,8 @@
+## v26.3.252 (2026-12-02)
+ * Read webhook call logs from DynamoDB and move them into the flows app
+ * Only route well-formed UUIDs to the webhook call view
+ * Read deleted_on for contacts and take is_active out of the model
+
 ## v26.3.251 (2026-12-02)
  * Only accept JSON request bodies in the API
  * Accept message UUIDs in the message_actions API endpoint
