@@ -316,7 +316,6 @@ INSTALLED_APPS = (
     "temba.apks",
     "temba.archives",
     "temba.api",
-    "temba.request_logs",
     "temba.classifiers",
     "temba.dashboard",
     "temba.globals",
@@ -871,7 +870,6 @@ CELERY_BEAT_SCHEDULE = {
     "trim-exports": {"task": "trim_exports", "schedule": crontab(hour=2, minute=0)},
     "trim-flow-revisions": {"task": "trim_flow_revisions", "schedule": crontab(hour=0, minute=0)},
     "trim-flow-sessions": {"task": "trim_flow_sessions", "schedule": crontab(hour=0, minute=0)},
-    "trim-http-logs": {"task": "trim_http_logs", "schedule": crontab(hour=2, minute=0)},
     "trim-notifications": {"task": "trim_notifications", "schedule": crontab(hour=2, minute=0)},
     "trim-tallies": {"task": "trim_tallies", "schedule": crontab(hour=3, minute=0)},
     "trim-webhook-events": {"task": "trim_webhook_events", "schedule": crontab(hour=3, minute=0)},
@@ -1049,7 +1047,6 @@ RETENTION_PERIODS = {
     "channellog": timedelta(days=7),
     "export": timedelta(days=90),
     "flowsession": timedelta(days=7),
-    "httplog": timedelta(days=3),
     "notification": timedelta(days=30),
     "webhookevent": timedelta(hours=48),
 }

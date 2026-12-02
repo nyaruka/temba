@@ -952,7 +952,6 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
             trigger.delete()
 
         delete_in_batches(self.incidents.all())
-        delete_in_batches(self.http_logs.all())
         delete_in_batches(self.template_translations.all())
         delete_in_batches(self.tallies.all(), pk="pk")
 
