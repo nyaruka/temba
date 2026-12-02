@@ -893,6 +893,7 @@ REST_FRAMEWORK = {
         "v2.messages": "3600/hour",
         "v2.runs": "3600/hour",
     },
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 250,
     "EXCEPTION_HANDLER": "temba.api.support.temba_exception_handler",

@@ -243,6 +243,24 @@ class EndpointsTest(APITest):
         response = request_by_basic_auth(contacts_url, self.editor.email, token2.key)
         self.assertResponseError(response, None, "Invalid token or email", status_code=403)
 
+    def test_content_types(self):
+        labels_url = reverse("api.v2.labels") + ".json"
+
+        self.login(self.admin)
+
+        # request bodies must be JSON
+        response = self.client.post(labels_url, {"name": "Spam"}, secure=True)
+        self.assertEqual(415, response.status_code)
+
+        response = self.client.post(
+            labels_url, "name=Spam", content_type="application/x-www-form-urlencoded", secure=True
+        )
+        self.assertEqual(415, response.status_code)
+        self.assertFalse(self.org.msgs_labels.filter(name="Spam").exists())
+
+        response = self.client.post(labels_url, {"name": "Spam"}, content_type="application/json", secure=True)
+        self.assertEqual(201, response.status_code)
+
     @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_HTTPS", "https"))
     def test_root(self):
         root_url = reverse("api.v2.root")
