@@ -19,7 +19,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models.functions import Lower
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.encoding import force_str
@@ -66,6 +66,7 @@ from .models import (
     FlowUserConflictException,
     FlowVersionConflictException,
     ResultsExport,
+    WebhookLog,
 )
 
 logger = logging.getLogger(__name__)
@@ -155,6 +156,8 @@ class FlowCRUDL(SmartCRUDL):
         "revisions",
         "recent_contacts",
         "assets",
+        "webhooks",
+        "webhook",
     )
 
     class Menu(BaseMenuView):
@@ -198,11 +201,9 @@ class FlowCRUDL(SmartCRUDL):
                 history_items.append(
                     self.create_menu_item(menu_id="starts", name=_("Starts"), href=reverse("flows.flowstart_list"))
                 )
-            if self.has_org_perm("request_logs.httplog_webhooks"):
+            if self.has_org_perm("flows.flow_webhooks"):
                 history_items.append(
-                    self.create_menu_item(
-                        menu_id="webhooks", name=_("Webhooks"), href=reverse("request_logs.httplog_webhooks")
-                    )
+                    self.create_menu_item(menu_id="webhooks", name=_("Webhooks"), href=reverse("flows.flow_webhooks"))
                 )
 
             if history_items:
@@ -1099,6 +1100,58 @@ class FlowCRUDL(SmartCRUDL):
             chart_data = {"labels": labels, "datasets": [{"label": result_data["name"], "data": data}]}
 
             return JsonResponse({"data": chart_data})
+
+    class Webhooks(SpaMixin, OrgPermsMixin, SmartTemplateView):
+        """
+        The workspace's webhook calls, newest first, paged by the UUID of the last call on a page
+        """
+
+        title = _("Webhooks")
+        menu_path = "/flow/history/webhooks"
+        page_size = 50
+
+        def get_context_data(self, **kwargs):
+            try:
+                after = UUID(self.request.GET["after"]) if self.request.GET.get("after") else None
+            except ValueError:
+                raise Http404()
+
+            logs, prev_after, next_after = WebhookLog.get_by_org(
+                self.request.org, limit=self.page_size, after_uuid=after
+            )
+
+            context = super().get_context_data(**kwargs)
+            context["object_list"] = logs
+            context["page_obj"] = {
+                # the first page has no `after`, so a previous page without one is still a page to go back to
+                "has_previous": bool(after),
+                "previous_page_after": prev_after or "",
+                "has_next": bool(next_after),
+                "next_page_after": next_after,
+            }
+            return context
+
+    class Webhook(SpaMixin, OrgPermsMixin, SmartTemplateView):
+        permission = "flows.flow_webhooks"
+        title = _("Webhook Call")
+        menu_path = "/flow/history/webhooks"
+
+        @classmethod
+        def derive_url_pattern(cls, path, action):
+            return r"^%s/webhooks/(?P<uuid>[0-9a-f-]{36})/$" % path
+
+        @cached_property
+        def log(self) -> WebhookLog:
+            log = WebhookLog.get_by_uuid(self.request.org, UUID(self.kwargs["uuid"]))
+            if not log:
+                raise Http404()
+            return log
+
+        def get_context_data(self, **kwargs):
+            context = super().get_context_data(**kwargs)
+            context["object"] = self.log
+            context["display"] = self.log.get_display()
+            return context
 
     class Results(SpaMixin, ContextMenuMixin, BaseResultsView):
         def build_context_menu(self, menu):
