@@ -3419,14 +3419,8 @@ msgstr "Code de confirmation non valide"
 msgid "Getting Started"
 msgstr "Mise en route"
 
-msgid "Failed Webhooks"
-msgstr "Webhooks en échec"
-
-msgid "All logs"
-msgstr "Tous les journaux"
-
-msgid "Errors"
-msgstr "Erreurs"
+msgid "Webhook Call"
+msgstr "Appel de webhook"
 
 msgid "Yearly"
 msgstr "Annuel"
@@ -5068,6 +5062,9 @@ msgstr[0] "Enregistrement %(count)s ignoré en raison d'erreurs"
 msgstr[1] "Enregistrements %(count)s ignorés en raison d'erreurs"
 msgstr[2] "Enregistrements %(count)s ignorés en raison d'erreurs"
 
+msgid "Errors"
+msgstr "Erreurs"
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr "Ligne %(row)s: %(message)s"
@@ -6054,9 +6051,6 @@ msgstr "Apprendre - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Plus de vidéos"
-
-msgid "Channel Event"
-msgstr "Evénement du relayeur"
 
 msgid "Elapsed"
 msgstr "Écoulé"

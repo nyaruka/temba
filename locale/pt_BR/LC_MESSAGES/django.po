@@ -3423,14 +3423,8 @@ msgstr "Código de confirmação inválido"
 msgid "Getting Started"
 msgstr "Introduzindo"
 
-msgid "Failed Webhooks"
-msgstr "Webhooks com falha"
-
-msgid "All logs"
-msgstr "Todos os logs"
-
-msgid "Errors"
-msgstr "Erros"
+msgid "Webhook Call"
+msgstr "Chamada de webhook"
 
 msgid "Yearly"
 msgstr "Anualmente"
@@ -5072,6 +5066,9 @@ msgstr[0] "Ignorado %(count)s registro por causa de erros"
 msgstr[1] "Ignorado %(count)s registros por causa de erros"
 msgstr[2] "Ignorado %(count)s registros por causa de erros"
 
+msgid "Errors"
+msgstr "Erros"
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr "Linha %(row)s:%(message)s"
@@ -6058,9 +6055,6 @@ msgstr "Aprenda - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Mais vídeos"
-
-msgid "Channel Event"
-msgstr "Evento do canal"
 
 msgid "Elapsed"
 msgstr "Decorrido"
