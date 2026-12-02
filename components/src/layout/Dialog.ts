@@ -5,7 +5,7 @@ import { CustomEventType } from '../interfaces';
 import { styleMap } from 'lit-html/directives/style-map.js';
 import { getClasses } from '../utils';
 import { ResizeElement } from '../ResizeElement';
-import { OVER_MODAL_LAYER } from '../layers';
+import { OVER_MODAL_LAYER, showingOverModals } from '../layers';
 
 export enum ButtonType {
   PRIMARY = 'primary',
@@ -560,6 +560,12 @@ export class Dialog extends ResizeElement {
     }
 
     if (changes.has('open')) {
+      if (this.open) {
+        showingOverModals.add(this);
+      } else {
+        showingOverModals.delete(this);
+      }
+
       this.contentEdited = false;
       this.interactedElements = new WeakSet<EventTarget>();
       const body = document.querySelector('body');
@@ -936,13 +942,12 @@ export class Dialog extends ResizeElement {
     return this.checkForChanges ? this.checkForChanges() : this.contentEdited;
   }
 
-  private handleContentInteraction(event: Event) {
-    // an Escape in here is ours, closing us on its keyup - mark it handled
-    // so a modal under us, e.g. the sheet we were opened from, leaves it be
-    if ((event as KeyboardEvent).key === 'Escape') {
-      event.preventDefault();
-    }
+  public disconnectedCallback(): void {
+    super.disconnectedCallback();
+    showingOverModals.delete(this);
+  }
 
+  private handleContentInteraction(event: Event) {
     // still working in the dialog after using the primary button (a submit
     // that came back with errors, say), so a close from here is a cancel;
     // the primary button sets this again on its own click

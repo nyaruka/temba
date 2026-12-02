@@ -8,3 +8,9 @@ import { unsafeCSS } from 'lit';
  */
 export const MODAL_LAYER = unsafeCSS(10001);
 export const OVER_MODAL_LAYER = unsafeCSS(10002);
+
+/**
+ * The dialogs showing over modals. Escape belongs to the topmost layer, so a
+ * modal leaves it alone while any of these show, wherever focus is.
+ */
+export const showingOverModals = new Set<Element>();

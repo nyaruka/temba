@@ -167,15 +167,25 @@ describe('temba-sheet', () => {
       .shadowRoot.querySelector('.root');
     expect(zOf(dialog)).to.be.greaterThan(zOf(sheetRoot));
 
-    dialog.querySelector('#flow').dispatchEvent(
+    // an Escape is the dialog's, whether focus is in it or e.g. left on the
+    // page by a click on its mask
+    const escape = () =>
       new KeyboardEvent('keydown', {
         key: 'Escape',
         bubbles: true,
         composed: true,
         cancelable: true
-      })
-    );
+      });
+    dialog.querySelector('#flow').dispatchEvent(escape());
     expect(sheet.open).to.equal(true);
+    document.body.dispatchEvent(escape());
+    expect(sheet.open).to.equal(true);
+
+    // once the dialog's gone, Escape is the sheet's again
+    (dialog as any).open = false;
+    await (dialog as any).updateComplete;
+    document.body.dispatchEvent(escape());
+    await waitForCondition(() => !sheet.open);
   });
 
   it('keeps the header and icon it was opened with', async () => {

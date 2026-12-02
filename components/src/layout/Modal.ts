@@ -3,7 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { RapidElement } from '../RapidElement';
 import { CustomEventType } from '../interfaces';
 import { getClasses } from '../utils';
-import { MODAL_LAYER } from '../layers';
+import { MODAL_LAYER, showingOverModals } from '../layers';
 
 /** how much lower a sheet opened over another sits, enough for the title of the one under it to show */
 export const SHEET_PEEK = 22;
@@ -157,7 +157,12 @@ export class Modal extends RapidElement {
 
   private handleKeyDown = (event: KeyboardEvent) => {
     const top = Modal.stack[Modal.stack.length - 1];
-    if (event.key === 'Escape' && top === this && !event.defaultPrevented) {
+    if (
+      event.key === 'Escape' &&
+      top === this &&
+      !event.defaultPrevented &&
+      !showingOverModals.size
+    ) {
       event.preventDefault();
       this.fireCustomEvent(CustomEventType.DismissRequested, {
         reason: 'escape'
