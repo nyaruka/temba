@@ -68,9 +68,15 @@ class ContactTest(TembaTest):
         self.assertEqual(UUID("93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0"), contact.uuid2)
 
         # but not by writes that only touch uuid2
-        Contact.objects.filter(id=contact.id).update(uuid2=None)
+        Contact.objects.filter(id=contact.id).update(uuid2="a1b2c3d4-0000-4000-8000-000000000000")
         contact.refresh_from_db()
-        self.assertIsNone(contact.uuid2)
+        self.assertEqual(UUID("a1b2c3d4-0000-4000-8000-000000000000"), contact.uuid2)
+
+        # which must be set and unique
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Contact.objects.filter(id=contact.id).update(uuid2=None)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Contact.objects.filter(id=self.joe.id).update(uuid2=contact.uuid2)
 
     def test_email(self):
         # any number of contacts can claim an address
