@@ -1,3 +1,8 @@
+## v26.3.251 (2026-12-02)
+ * Only accept JSON request bodies in the API
+ * Accept message UUIDs in the message_actions API endpoint
+ * Add deleted_on versions of the contact partial indexes
+
 ## v26.3.250 (2026-12-01)
  * Backfill Contact.uuid2 and deleted_on in one pass
 
