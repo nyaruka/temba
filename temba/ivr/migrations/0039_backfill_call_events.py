@@ -14,7 +14,7 @@ def backfill_call_events(apps, schema_editor):  # pragma: no cover
     Contact = apps.get_model("contacts", "Contact")
     ContactURN = apps.get_model("contacts", "ContactURN")
 
-    calls = Call.objects.filter(org__is_active=True, contact__is_active=True).prefetch_related(
+    calls = Call.objects.filter(org__is_active=True).prefetch_related(
         Prefetch("channel", Channel.objects.only("uuid", "name")),
         Prefetch("contact", Contact.objects.only("uuid")),
         Prefetch("contact_urn", ContactURN.objects.only("identity")),

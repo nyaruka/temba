@@ -21,7 +21,7 @@ def backfill_ticket_events(apps, schema_editor):  # pragma: no cover
     User = apps.get_model("users", "User")
     Contact = apps.get_model("contacts", "Contact")
 
-    events = TicketEvent.objects.filter(org__is_active=True, contact__is_active=True).prefetch_related(
+    events = TicketEvent.objects.filter(org__is_active=True).prefetch_related(
         Prefetch("contact", Contact.objects.only("uuid")),
         Prefetch("ticket", Ticket.objects.only("uuid", "topic", "assignee")),
         Prefetch("ticket__topic", Topic.objects.only("uuid", "name")),

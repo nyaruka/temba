@@ -16,7 +16,6 @@ def backfill_channel_events(apps, schema_editor):  # pragma: no cover
 
     events = ChannelEvent.objects.filter(
         org__is_active=True,
-        contact__is_active=True,
         event_type__in=("mo_miss", "new_conversation", "referral", "optin", "optout"),
     ).prefetch_related(
         Prefetch("channel", Channel.objects.only("uuid", "name")),

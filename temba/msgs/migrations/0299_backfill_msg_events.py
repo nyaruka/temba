@@ -52,7 +52,7 @@ def backfill_msg_events(apps, schema_editor):  # pragma: no cover
     Msg = apps.get_model("msgs", "Msg")
     Contact = apps.get_model("contacts", "Contact")
 
-    msgs = Msg.objects.filter(org__is_active=True, contact__is_active=True).prefetch_related(
+    msgs = Msg.objects.filter(org__is_active=True).prefetch_related(
         Prefetch("contact", Contact.objects.only("uuid")),
     )
 
