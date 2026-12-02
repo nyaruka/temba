@@ -4,8 +4,9 @@ from django.contrib.auth.models import Group
 from django.core import checks
 from django.db import connection, models
 from django.test import TestCase
+from django.utils import timezone
 
-from temba.contacts.models import Contact
+from temba.contacts.models import Contact, ContactGroup
 from temba.tests import TembaTest
 from temba.tickets.models import Team, Ticket
 
@@ -127,8 +128,13 @@ class ModelsTest(TembaTest):
 
         contact1 = self.create_contact("Ann", phone="+16055741111")
         contact2 = self.create_contact("Bob", phone="+16055742222")
-        Contact.objects.filter(id=contact2.id).update(is_active=False)
+        Contact.objects.filter(id=contact2.id).update(deleted_on=timezone.now())
         self.assertEqual({contact1}, set(exclude_deleted(Contact.objects.filter(id__in=(contact1.id, contact2.id)))))
+
+        group1 = self.create_group("Testers", contacts=[])
+        group2 = self.create_group("Doctors", contacts=[])
+        ContactGroup.objects.filter(id=group2.id).update(is_active=False)
+        self.assertEqual({group1}, set(exclude_deleted(ContactGroup.objects.filter(id__in=(group1.id, group2.id)))))
 
         tickets = Ticket.objects.all()
         self.assertIs(tickets, exclude_deleted(tickets))  # can't be soft deleted

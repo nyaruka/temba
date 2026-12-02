@@ -84,7 +84,7 @@ class WorkspaceStats(OrgPermsMixin, SmartTemplateView):
 
     def render_to_response(self, context, **response_kwargs):
         org = self.request.org
-        orgs = list(Org.objects.filter(Q(id=org.id) | Q(parent=org)))
+        orgs = list(Org.objects.filter(Q(id=org.id) | Q(parent=org)).order_by("id"))
 
         since, until = self.get_period()
 

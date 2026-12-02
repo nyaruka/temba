@@ -569,7 +569,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
-class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
+class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     A contact represents an individual with which we can communicate and collect data
     """
@@ -613,7 +613,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
     current_session_uuid = models.UUIDField(null=True)  # waiting session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
     last_seen_on = models.DateTimeField(null=True)
-    deleted_on = models.DateTimeField(null=True)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, db_index=False, related_name="+"
@@ -1244,13 +1243,11 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
 
             # now deactivate the contact itself, with an update rather than save() which would give modified_on a
             # different timestamp to deleted_on
-            self.is_active = False
             self.deleted_on = self.modified_on = timezone.now()
             self.name = None
             self.fields = None
             self.modified_by = user
             Contact.objects.filter(id=self.id).update(
-                is_active=False,
                 deleted_on=self.deleted_on,
                 name=None,
                 fields=None,
@@ -1272,7 +1269,7 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
 
         from temba.msgs.models import Msg
 
-        assert not self.is_active, "can't purge a contact which hasn't been soft deleted"
+        assert self.deleted_on, "can't purge a contact which hasn't been soft deleted"
 
         counts = defaultdict(int)
 
@@ -1467,11 +1464,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
     class Meta:
         indexes = [
             # for API endpoint access
-            models.Index(name="contacts_by_org", fields=("org", "-modified_on", "-id"), condition=Q(is_active=True)),
-            models.Index(
-                name="contacts_by_org_deleted", fields=("org", "-modified_on", "-id"), condition=Q(is_active=False)
-            ),
-            # replacements for the two above once reads move to deleted_on
             models.Index(
                 name="contacts_live_by_org", fields=("org", "-modified_on", "-id"), condition=Q(deleted_on=None)
             ),
