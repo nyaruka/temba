@@ -5,6 +5,10 @@
   Contact read page. Chat is the main view with the other panels as
   collapsible, drag-sortable cards in a right column. Card order and
   collapsed state persist per user in User.settings under "contact_cards".
+
+  It's also shown in a sheet over the lists that link to it, e.g. the inbox (see contacts/includes/contact_sheet.html),
+  filling the sheet edge to edge, where the contact heads the sheet rather than their chat, with a button to open
+  their page - which has their menu - in place of it.
 {% endcomment %}
 {% block page-header %}
   {# the page renders its own header (title + content menu); keep the csrf #}
@@ -15,14 +19,23 @@
 {% block extra-style %}
   {{ block.super }}
   <style>
-    /* preview pages render without the frame footer */
-    .spa-footer {
-      display: none;
-    }
+    {% if not is_sheet %}
+      /* preview pages render without the frame footer - in a sheet these would reach the page under it */
+      .spa-footer {
+        display: none;
+      }
 
-    .spa-content {
-      padding: 0 !important;
-    }
+      .spa-content {
+        padding: 0 !important;
+      }
+    {% else %}
+      /* the link around the button to break out of the peek is just the button */
+      .open-page,
+      .open-page:hover {
+        display: flex;
+        text-decoration: none;
+      }
+    {% endif %}
 
     /* the contact's name heads their chat card, as on the tickets page,
        with the chat and cards as surfaces on the pane's own background */
@@ -44,9 +57,16 @@
   </style>
 {% endblock extra-style %}
 {% block content %}
-  <div class="read-page">
+  <div data-fill class="read-page">
+    {% if is_sheet %}
+      <template data-sheet-chrome data-header="{{ title }}">
+        {% include "contacts/includes/contact_page_header.html" with contact_uuid=object.uuid slot="title" peek=True %}
+      </template>
+    {% endif %}
     <temba-card-layout id="card-layout" main-name='{{ _("Chat")|escapejs }}' main-icon="message" settings-endpoint="{% url 'users.user_settings' %}" settings="{{ card_settings }}">
-      {% include "contacts/includes/contact_header.html" with contact_uuid=object.uuid %}
+      {% if not is_sheet %}
+        {% include "contacts/includes/contact_header.html" with contact_uuid=object.uuid %}
+      {% endif %}
       <temba-contact-chat
         slot="main"
         contact="{{ object.uuid }}"
@@ -107,7 +127,7 @@
     function contactUpdated(evt) {
       const details = document.querySelector("temba-contact-details");
       details.refresh();
-      const header = document.querySelector("temba-page-header");
+      const header = document.querySelector("#page-header");
       header.refresh();
     }
 

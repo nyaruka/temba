@@ -284,7 +284,7 @@ class EndpointsTest(APITestMixin, TembaTest):
                 {
                     "uuid": str(msg2.uuid),
                     "type": "text",
-                    "contact": {"uuid": str(contact2.uuid), "name": "Bob"},
+                    "contact": {"uuid": str(contact2.uuid), "name": "Bob", "display": "Bob"},
                     "text": "Look at this",
                     "attachments": [{"content_type": "image/jpeg", "url": "https://example.com/a.jpg"}],
                     "labels": [{"uuid": str(label.uuid), "name": "Spam"}],
@@ -295,7 +295,7 @@ class EndpointsTest(APITestMixin, TembaTest):
                 {
                     "uuid": str(msg1.uuid),
                     "type": "text",
-                    "contact": {"uuid": str(contact1.uuid), "name": "Ann"},
+                    "contact": {"uuid": str(contact1.uuid), "name": "Ann", "display": "Ann"},
                     "text": "Hello there",
                     "attachments": [],
                     "labels": [],
@@ -319,14 +319,15 @@ class EndpointsTest(APITestMixin, TembaTest):
         # insert time because a DB trigger forbids changing it after the fact.
         old_msg = self.create_incoming_msg(contact1, "Older", created_on=timezone.now() - timedelta(days=30))
 
-        # anonymous org with an unnamed contact: as_json returns the masked ref (not the urn) for the contact name
+        # anonymous org with an unnamed contact: as_json displays the masked ref (not the urn) for the contact
         anon_contact = self.create_contact("", phone="+1234567099")
         anon_msg = self.create_incoming_msg(anon_contact, "Anonymous")
         with self.anonymous(self.org):
             response = self.assertGet(endpoint_url + f"?search={anon_msg.text}", [self.admin], results=[anon_msg])
-            masked_name = response.json()["results"][0]["contact"]["name"]
-            self.assertNotIn("1234567099", masked_name)
-            self.assertEqual(anon_contact.ref, masked_name)
+            contact = response.json()["results"][0]["contact"]
+            self.assertFalse(contact["name"])
+            self.assertNotIn("1234567099", contact["display"])
+            self.assertEqual(anon_contact.ref, contact["display"])
 
         # can select a different folder
         self.assertGet(endpoint_url + "?folder=archived", [self.admin], results=[archived])

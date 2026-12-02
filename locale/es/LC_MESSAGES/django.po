@@ -5069,6 +5069,9 @@ msgstr "Errores"
 msgid "Row %(row)s: %(message)s"
 msgstr "Fila %(row)s: %(message)s"
 
+msgid "Open Contact"
+msgstr "Abrir Contacto"
+
 msgid "Message History"
 msgstr "Historial de mensajes"
 

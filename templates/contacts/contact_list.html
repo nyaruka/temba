@@ -42,6 +42,7 @@
     empty-message='{% trans "No contacts" %}'
   >
   </temba-contact-list>
+  {% include "contacts/includes/contact_sheet.html" with list="contact-list" %}
   {{ list_bulk_actions|json_script:"list-bulk-actions" }}
   {% if org_perms.contacts.contact_delete %}
     <temba-dialog header='{{ _("Delete All Contacts")|escapejs }}' primaryButtonName='{{ _("Delete")|escapejs }}' destructive="true" class="hide" id="delete-all-confirmation">
@@ -55,14 +56,6 @@
     onSpload(function() {
       var list = document.querySelector("#contact-list");
       list.bulkActions = JSON.parse(document.getElementById("list-bulk-actions").textContent);
-
-      // clicking a row opens the contact
-      list.addEventListener("temba-row-click", function(event) {
-        var contact = event.detail.item;
-        if (contact && contact.uuid) {
-          spaGet("/contact/read/" + contact.uuid + "/");
-        }
-      });
 
       list.addEventListener("temba-selection", function(event) {
         dispatchContentMenuItem(event.detail.item, event.detail.event);

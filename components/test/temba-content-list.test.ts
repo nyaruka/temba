@@ -389,6 +389,33 @@ describe('temba-content-list', () => {
     expect(redirectUrl).to.equal('/contact/read/u-1/');
   });
 
+  it('leaves the row to the page when it cancels the row click', async () => {
+    const list = (await getList({
+      endpoint: '/test/assets/content-list/items.json'
+    })) as ContentList;
+    list.columns = [{ key: 'name' }];
+    (list as any).getRowHref = (item: any) => `/contact/read/${item.uuid}/`;
+    (list as any).requestUpdate();
+    await list.updateComplete;
+
+    let redirected = false;
+    list.addEventListener(CustomEventType.Redirected, () => {
+      redirected = true;
+    });
+
+    // e.g. a page opening the row in a sheet over the list
+    let opened: string | null = null;
+    list.addEventListener(CustomEventType.RowClick, (e: Event) => {
+      opened = (e as CustomEvent).detail.href;
+      e.preventDefault();
+    });
+
+    (list.shadowRoot!.querySelector('tr.row.clickable') as HTMLElement).click();
+
+    expect(opened).to.equal('/contact/read/u-1/');
+    expect(redirected).to.equal(false);
+  });
+
   it('opens a new tab on meta-click without firing temba-redirected or temba-row-click', async () => {
     const list = (await getList({
       endpoint: '/test/assets/content-list/items.json'
@@ -403,8 +430,8 @@ describe('temba-content-list', () => {
       redirected = true;
     });
 
-    // Host pages navigate on RowClick unconditionally, so firing it on
-    // a meta-click would swap out the current page alongside the new tab.
+    // Host pages open the row on RowClick, so firing it on a meta-click
+    // would swap out or cover the current page alongside the new tab.
     let rowClicked = false;
     list.addEventListener(CustomEventType.RowClick, () => {
       rowClicked = true;
@@ -966,14 +993,14 @@ describe('temba-content-list', () => {
       {
         uuid: 'msg-1',
         text: 'hello',
-        contact: { uuid: 'contact-1', name: 'Bob' },
+        contact: { uuid: 'contact-1', name: 'Bob', display: 'Bob' },
         channel: { uuid: 'chan-1', name: 'Twilio' },
         created_on: '2026-05-11T09:12:00.000000Z'
       },
       {
         uuid: 'msg-2',
         text: 'no channel',
-        contact: { uuid: 'contact-1', name: 'Bob' },
+        contact: { uuid: 'contact-1', name: 'Bob', display: 'Bob' },
         channel: null,
         created_on: '2026-05-11T09:12:00.000000Z'
       }
@@ -1448,11 +1475,11 @@ describe('temba-content-list', () => {
     assert.exists(bar, 'bulk bar should render when rows are selected');
 
     // the first action chip's left edge lines up with the row's
-    // leading content (the contact silhouette icon) — same rule as the
-    // message list, where it aligns with the leading text
+    // leading content (the contact's avatar) — same rule as the message
+    // list, where it aligns with the leading content too
     const chip = bar.querySelector('.bulk-action') as HTMLElement;
     const lead = list.shadowRoot!.querySelector(
-      'tr.row td.lead-cell .lead-icon'
+      'tr.row .contact-cell .avatar'
     ) as HTMLElement;
     expect(
       Math.abs(

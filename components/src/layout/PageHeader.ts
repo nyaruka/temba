@@ -66,7 +66,7 @@ export class PageHeader extends RapidElement {
         display: flex;
         align-items: center;
         gap: var(--gap);
-        padding: 12px 0;
+        padding: var(--page-header-padding, 12px 0);
       }
       /* Title + subtitle stacked tight, sharing the left column. It
          flexes and clips so a long subtitle truncates against the

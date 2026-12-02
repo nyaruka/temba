@@ -375,7 +375,7 @@ function fetchAjax(url, options, fullPage = false) {
             return;
           }
 
-          if (body.startsWith('<!DOCTYPE HTML>')) {
+          if (/^\s*<!doctype html/i.test(body)) {
             leavePage(response.url);
             return;
           }

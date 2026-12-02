@@ -5,6 +5,7 @@ import { CustomEventType } from '../interfaces';
 import { styleMap } from 'lit-html/directives/style-map.js';
 import { getClasses } from '../utils';
 import { ResizeElement } from '../ResizeElement';
+import { OVER_MODAL_LAYER, showingOverModals } from '../layers';
 
 export enum ButtonType {
   PRIMARY = 'primary',
@@ -36,7 +37,7 @@ export class Dialog extends ResizeElement {
     return css`
       :host {
         position: absolute;
-        z-index: 10000;
+        z-index: ${OVER_MODAL_LAYER};
         font-family: var(--font-family);
         background: white;
       }
@@ -559,6 +560,12 @@ export class Dialog extends ResizeElement {
     }
 
     if (changes.has('open')) {
+      if (this.open) {
+        showingOverModals.add(this);
+      } else {
+        showingOverModals.delete(this);
+      }
+
       this.contentEdited = false;
       this.interactedElements = new WeakSet<EventTarget>();
       const body = document.querySelector('body');
@@ -933,6 +940,11 @@ export class Dialog extends ResizeElement {
 
   public hasUnsavedChanges(): boolean {
     return this.checkForChanges ? this.checkForChanges() : this.contentEdited;
+  }
+
+  public disconnectedCallback(): void {
+    super.disconnectedCallback();
+    showingOverModals.delete(this);
   }
 
   private handleContentInteraction(event: Event) {

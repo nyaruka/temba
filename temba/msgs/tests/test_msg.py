@@ -55,6 +55,17 @@ class MsgTest(TembaTest, CRUDLTestMixin):
         with self.assertRaises(AssertionError):
             derive_msg_folder(Msg(direction=Msg.DIRECTION_OUT, status=Msg.STATUS_PENDING))
 
+    def test_as_json(self):
+        msg1 = self.create_incoming_msg(self.joe, "Hi")
+        self.assertEqual(
+            {"uuid": str(self.joe.uuid), "name": "Joe Blow", "display": "Joe Blow"}, msg1.as_json()["contact"]
+        )
+
+        # a contact without a name is shown by its URN
+        frank = self.create_contact(urns=["tel:+250788000001"])
+        msg2 = self.create_incoming_msg(frank, "Hi")
+        self.assertEqual({"uuid": str(frank.uuid), "name": None, "display": "0788 000 001"}, msg2.as_json()["contact"])
+
     def test_as_archive_json(self):
         flow = self.create_flow("Color Flow")
         msg1 = self.create_incoming_msg(self.joe, "i'm having a problem", flow=flow)

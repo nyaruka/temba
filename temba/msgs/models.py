@@ -683,7 +683,11 @@ class Msg(models.Model):
         return {
             "uuid": str(self.uuid),
             "type": self.TYPE_SLUGS.get(self.msg_type),
-            "contact": {"uuid": str(self.contact.uuid), "name": self.contact.get_display(self.org)},
+            "contact": {
+                "uuid": str(self.contact.uuid),
+                "name": self.contact.name,
+                "display": self.contact.get_display(self.org),
+            },
             "text": self.text,
             "attachments": [a.as_json() for a in self.get_attachments()],
             "labels": [{"uuid": str(lb.uuid), "name": lb.name} for lb in self.labels.all()],

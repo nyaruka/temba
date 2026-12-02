@@ -1446,6 +1446,16 @@ export const titleCase = (str: string) => {
  * added through innerHTML). Used by components that show a view's content,
  * e.g. a sheet or the detail pane of a split list.
  */
+/**
+ * Whether a response is the fragment of content a modal asked for, rather
+ * than a whole page or data, e.g. the sign-in page (or, asked for by ajax, its
+ * form as JSON) a request is redirected to once the session has ended. A modal
+ * can't show those, so leaves for where they came from.
+ */
+export const isContentFragment = (response: WebResponse): boolean =>
+  !/^\s*<!doctype html/i.test(response.body || '') &&
+  !/json/i.test(response.headers?.get('Content-Type') || '');
+
 export const setLightContent = (host: Element, body: string): void => {
   const content = document.createElement('div');
   content.className = 'light-content';
@@ -1456,11 +1466,14 @@ export const setLightContent = (host: Element, body: string): void => {
     content.classList.add('fill');
   }
 
+  // with all their attributes, so data blocks, e.g. a json_script's
+  // <script type="application/json" id="...">, stay data the content can find
   for (const old of Array.from(content.querySelectorAll('script'))) {
     const script = document.createElement('script');
-    if (old.src) {
-      script.src = old.src;
-    } else {
+    for (const attr of Array.from(old.attributes)) {
+      script.setAttribute(attr.name, attr.value);
+    }
+    if (!old.src) {
       script.textContent = old.textContent;
     }
     old.replaceWith(script);
