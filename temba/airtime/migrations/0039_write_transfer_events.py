@@ -11,7 +11,7 @@ def write_transfer_events(apps, schema_editor):  # pragma: no cover
     AirtimeTransfer = apps.get_model("airtime", "AirtimeTransfer")
     Contact = apps.get_model("contacts", "Contact")
 
-    transfers = AirtimeTransfer.objects.filter(org__is_active=True).prefetch_related(
+    transfers = AirtimeTransfer.objects.filter(org__is_active=True, contact__is_active=True).prefetch_related(
         Prefetch("contact", Contact.objects.only("uuid"))
     )
 

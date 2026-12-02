@@ -53,7 +53,16 @@ $$ LANGUAGE plpgsql;
 
 
 class Migration(migrations.Migration):
-    dependencies = [("contacts", "0239_contact_deleted_on_indexes")]
+    # older data migrations filter on contact is_active, so must run before it leaves the model state
+    dependencies = [
+        ("airtime", "0039_write_transfer_events"),
+        ("channels", "0208_backfill_channel_events"),
+        ("contacts", "0239_contact_deleted_on_indexes"),
+        ("flows", "0395_backfill_run_started_ended_events"),
+        ("ivr", "0039_backfill_call_events"),
+        ("msgs", "0299_backfill_msg_events"),
+        ("tickets", "0086_backfill_ticket_events"),
+    ]
 
     # is_active is only removed from the model state, with a database default so this release can still insert rows.
     # Its indexes stay until the column is dropped, as the previous release reads them while this one deploys. The
