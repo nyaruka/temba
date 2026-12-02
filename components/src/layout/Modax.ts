@@ -9,7 +9,8 @@ import {
   serializeFiles,
   postUrl,
   WebResponse,
-  getClasses
+  getClasses,
+  isContentFragment
 } from '../utils';
 import { CustomEventType } from '../interfaces';
 import { ButtonType, Dialog, DialogButton } from './Dialog';
@@ -361,8 +362,8 @@ export class Modax extends RapidElement {
     // this.cancelToken = CancelToken.source();
     getUrl(this.endpoint, null, this.getHeaders())
       .then((response: WebResponse) => {
-        // if it's a full page, breakout of the modal
-        if (response.body.indexOf('<!DOCTYPE HTML>') == 0) {
+        // if it isn't content, e.g. the sign-in page once the session has ended, breakout of the modal
+        if (!isContentFragment(response)) {
           this.open = false;
           document.location = response.url;
         } else {
@@ -450,7 +451,7 @@ export class Modax extends RapidElement {
               this.open = false;
             }
           } else {
-            if (response.body.indexOf('<!DOCTYPE HTML>') == 0) {
+            if (!isContentFragment(response)) {
               this.open = false;
               document.location = response.url;
               return;

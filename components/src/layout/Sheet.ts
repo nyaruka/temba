@@ -11,6 +11,7 @@ import {
   getClasses,
   getHTTPCookie,
   getUrl,
+  isContentFragment,
   postUrl,
   serialize,
   serializeFiles,
@@ -475,9 +476,9 @@ export class Sheet extends RapidElement {
       });
   }
 
-  /** Leaves the page for wherever a response came from if it's a full page, which can't be shown here */
+  /** Leaves the page for wherever a response came from if it isn't content, e.g. the sign-in page once the session has ended */
   private leaveFor(response: WebResponse): boolean {
-    if (response.body.indexOf('<!DOCTYPE HTML>') === 0) {
+    if (!isContentFragment(response)) {
       document.location = response.url;
       return true;
     }
