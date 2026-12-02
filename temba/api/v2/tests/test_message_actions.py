@@ -171,6 +171,26 @@ class MessageActionsEndpointTest(APITest):
             errors={"messages": f"Not an incoming message: {msg4.id}"},
         )
 
+        # form-encoded bodies are checked and reported the same way
+        self.login(self.admin)
+        response = self.client.post(
+            endpoint_url,
+            {"messages": [str(msg1.uuid), str(msg4.uuid)], "action": "archive"},
+            HTTP_X_FORWARDED_HTTPS="https",
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({"messages": [f"Not an incoming message: {msg4.uuid}"]}, response.json())
+        self.assertEqual(Msg.objects.get(id=msg1.id).folder, Msg.FOLDER_INBOX)
+
+        response = self.client.post(
+            endpoint_url,
+            {"messages": [str(msg1.uuid), str(msg2.uuid)], "action": "archive"},
+            HTTP_X_FORWARDED_HTTPS="https",
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({"failures": [str(msg2.uuid)]}, response.json())
+        self.assertEqual(Msg.objects.get(id=msg1.id).folder, Msg.FOLDER_ARCHIVED)
+
         # messages must be strings or integers
         self.assertPost(
             endpoint_url,

@@ -1676,13 +1676,17 @@ class MsgBulkActionSerializer(WriteSerializer):
     action = serializers.ChoiceField(required=True, choices=ACTIONS)
     label = fields.LabelField(required=False)
 
+    def _requested_messages(self) -> list:
+        # unlike indexing initial_data, this gets every value from a form-encoded body
+        return self.fields["messages"].get_value(self.initial_data)
+
     def validate_messages(self, value):
-        requested = self.initial_data["messages"]
+        requested = self._requested_messages()
 
         if any(isinstance(r, int) for r in requested):
             record_deprecated(self.context["org"], "message_actions#messages:id")
 
-        for msg, req in zip(value, requested):
+        for msg, req in zip(value, requested, strict=True):
             if msg and msg.direction != Msg.DIRECTION_IN:
                 raise serializers.ValidationError(f"Not an incoming message: {req}")
 
@@ -1703,12 +1707,10 @@ class MsgBulkActionSerializer(WriteSerializer):
         action = self.validated_data["action"]
         label = self.validated_data.get("label")
 
-        requested = self.initial_data["messages"]
-
         # validated messages has nones where a message no longer exists, which are reported back as they were requested
         messages = []
         missing = []
-        for msg, req in zip(self.validated_data["messages"], requested):
+        for msg, req in zip(self.validated_data["messages"], self._requested_messages(), strict=True):
             if msg is not None:
                 messages.append(msg)
             else:
