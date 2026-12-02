@@ -209,6 +209,9 @@ class RootView(BaseEndpoint):
     All endpoints follow standard REST conventions. You can list a set of resources by making a `GET` request to the
     endpoint, create or update resources by making a `POST` request, or delete a resource with a `DELETE` request.
 
+    `POST` request bodies must be JSON, sent with a `Content-Type: application/json` header. The only exception is
+    uploading to [/api/v2/media](/api/v2/media), which takes a multipart form.
+
     ## Status Codes
 
     The success or failure of requests is represented by status codes as well as a message in the response body:
@@ -221,6 +224,7 @@ class RootView(BaseEndpoint):
                 response will contain details.
      * **403**: You do not have permission to access this resource, or your workspace is suspended.
      * **404**: The resource was not found (returned by `POST` and `DELETE` methods).
+     * **415**: The request body was not in a supported format, e.g. form data sent to an endpoint that takes JSON.
      * **429**: You have exceeded the rate limit for this endpoint (see below).
 
     ## Rate Limiting
@@ -1071,7 +1075,7 @@ class ChannelEventsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = Contact.objects.filter(org=org, is_active=True, uuid=contact_uuid).first()
+            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -1231,7 +1235,7 @@ class ContactsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint
         org = self.request.org
 
         deleted_only = str_to_bool(params.get("deleted"))
-        queryset = queryset.filter(is_active=(not deleted_only))
+        queryset = queryset.filter(deleted_on__isnull=not deleted_only)
 
         # filter by UUID (optional)
         if uuid := self.get_uuid_param("uuid"):
@@ -2427,7 +2431,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
 
         # filter by contact (optional)
         if contact_uuid := params.get("contact"):
-            contact = Contact.objects.filter(org=org, is_active=True, uuid=contact_uuid).first()
+            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -2499,7 +2503,7 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
 
     A **POST** can be used to perform an action on a set of messages in bulk.
 
-    * **messages** - the message ids (array of up to 100 integers).
+    * **messages** - the UUIDs of the messages (array of up to 100 strings).
     * **action** - the action to perform, a string one of:
 
         * `label` - apply the given label to the messages.
@@ -2517,17 +2521,18 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
 
         POST /api/v2/message_actions.json
         {
-            "messages": [1234, 2345, 3456],
+            "messages": ["0199bd3a-5e5d-7b5c-9e2a-1c2f4a6b8d01", "0199bd3a-6f1e-7a2b-8c3d-4e5f6a7b8c02"],
             "action": "label",
             "label": "Testing"
         }
 
     You will receive an empty response with status code 204 if successful. In the case that some messages couldn't be
-    updated because they no longer exist, the status code will be 200 and the body will include the failed message ids:
+    updated because they no longer exist, the status code will be 200 and the body will include the failed message
+    UUIDs:
 
     Example response:
 
-        {"failures": [2345, 3456]}
+        {"failures": ["0199bd3a-6f1e-7a2b-8c3d-4e5f6a7b8c02"]}
 
     """
 
@@ -2544,7 +2549,7 @@ class MessageActionsEndpoint(BulkWriteAPIMixin, BaseEndpoint):
             "url": reverse("api.v2.message_actions"),
             "slug": "message-actions",
             "fields": [
-                {"name": "messages", "required": True, "help": "The ids of the messages to update"},
+                {"name": "messages", "required": True, "help": "The UUIDs of the messages to update"},
                 {"name": "action", "required": True, "help": "One of the following strings: " + ", ".join(actions)},
                 {"name": "label", "required": False, "help": "The UUID or name of an existing message label"},
             ],
@@ -2931,7 +2936,7 @@ class RunsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional, deprecated)
         if contact_uuid := params.get("contact"):
             record_deprecated(org, "runs#filter:contact")
-            if contact := org.contacts.filter(is_active=True, uuid=contact_uuid).first():
+            if contact := org.contacts.filter(deleted_on=None, uuid=contact_uuid).first():
                 queryset = queryset.filter(contact=contact)
             else:
                 queryset = queryset.none()
@@ -3212,7 +3217,7 @@ class TicketsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = org.contacts.filter(is_active=True, uuid=contact_uuid).first()
+            contact = org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:

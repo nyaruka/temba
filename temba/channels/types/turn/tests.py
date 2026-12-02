@@ -12,7 +12,6 @@ from temba.channels.types.turn.type import (
     CONFIG_FB_TEMPLATE_LIST_DOMAIN,
     CONFIG_WEBHOOK_URL,
 )
-from temba.request_logs.models import HTTPLog
 from temba.templates.models import TemplateTranslation
 from temba.tests import CRUDLTestMixin, MockResponse, TembaTest
 
@@ -411,6 +410,3 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             channel2.refresh_from_db()
             self.assertEqual("abc345", channel.config[Channel.CONFIG_AUTH_TOKEN])
             self.assertEqual("abc098", channel2.config[Channel.CONFIG_AUTH_TOKEN])
-
-        # token refreshes aren't logged, successful or not
-        self.assertEqual(0, HTTPLog.objects.count())

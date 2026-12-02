@@ -18,24 +18,26 @@
         {% for obj in object_list %}
           <tr class="{% if obj.is_error %}warning{% endif %}">
             <td class="clickable">
-              <a href='{% url "request_logs.httplog_read" obj.id %}' class="linked">{{ obj.url|truncatechars:128 }}</a>
+              <a href='{% url "flows.flow_webhook" obj.uuid %}' class="linked">{{ obj.url|truncatechars:128 }}</a>
             </td>
             <td class="clickable">
-              <a href='{% url "request_logs.httplog_read" obj.id %}' class="linked">{{ obj.status_code|default:"--" }}</a>
+              <a href='{% url "flows.flow_webhook" obj.uuid %}' class="linked">{{ obj.status_code|default:"--" }}</a>
             </td>
             <td class="whitespace-nowrap">
-              {% if obj.request_time %}
-                {{ obj.request_time|intcomma }}ms
+              {% if obj.elapsed_ms %}
+                {{ obj.elapsed_ms|intcomma }}ms
               {% else %}
                 {{ "--" }}
               {% endif %}
             </td>
             <td class="clickable">
-              <a href='{% url "flows.flow_editor" obj.flow.uuid %}'>
-                <temba-label type="flow" primary clickable>
-                  {{ obj.flow.name }}
-                </temba-label>
-              </a>
+              {% if obj.flow %}
+                <a href='{% url "flows.flow_editor" obj.flow.uuid %}'>
+                  <temba-label type="flow" primary clickable>
+                    {{ obj.flow.name }}
+                  </temba-label>
+                </a>
+              {% endif %}
             </td>
             <td class="text-right whitespace-nowrap">{{ obj.created_on|datetime }}</td>
           </tr>

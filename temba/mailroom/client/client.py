@@ -351,7 +351,7 @@ class MailroomClient:
 
         contact_uuids = {r["contact"]["uuid"] for r in resp["results"]}
         contacts_by_uuid = {
-            str(c.uuid): c for c in Contact.objects.filter(org=org, uuid__in=contact_uuids, is_active=True)
+            str(c.uuid): c for c in Contact.objects.filter(org=org, uuid__in=contact_uuids, deleted_on=None)
         }
 
         results = []

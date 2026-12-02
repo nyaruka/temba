@@ -1,0 +1,56 @@
+{% comment %}
+  Opens a list's rows on their contact in a sheet over the list, rather than leaving it, the way the tickets page opens
+  a ticket. The list's rows must link to the contact's read page, which renders itself for the sheet.
+
+  The open contact is kept in the page's URL (?contact=<uuid>), so the list can be shared or reloaded with it open.
+
+  list: the id of the list element
+{% endcomment %}
+{# the contact's page heads the sheet with the contact and their menu #}
+<temba-sheet id="contact-sheet"></temba-sheet>
+<script>
+  onSpload(function() {
+    var list = document.querySelector("#{{ list }}");
+    var sheet = document.querySelector("#contact-sheet");
+    var readPath = /^\/contact\/read\/([0-9a-f-]{36})\/$/;
+
+    // the list keeps the params it doesn't own, so ours rides along with its search and sort
+    function setContact(uuid) {
+      var url = new URL(window.location.href);
+      if (uuid) {
+        url.searchParams.set("contact", uuid);
+      } else {
+        url.searchParams.delete("contact");
+      }
+      history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    }
+
+    function openContact(uuid) {
+      sheet.showTitled("/contact/read/" + uuid + "/", "", 1920);
+      setContact(uuid);
+    }
+
+    list.addEventListener("temba-row-click", function(event) {
+      var match = readPath.exec(event.detail.href || "");
+      if (match) {
+        event.preventDefault();
+        openContact(match[1]);
+      }
+    });
+
+    // what was done in the sheet, e.g. renaming or blocking the contact, can change the list and its counts
+    sheet.addEventListener("temba-dialog-hidden", function(event) {
+      if (event.target === sheet) {
+        setContact(null);
+        list.refresh();
+        refreshMenu();
+      }
+    });
+
+    // a link with a contact open opens it again, as long as it's one - it comes from the URL
+    var linked = new URLSearchParams(window.location.search).get("contact");
+    if (linked && readPath.test("/contact/read/" + linked + "/")) {
+      openContact(linked);
+    }
+  });
+</script>

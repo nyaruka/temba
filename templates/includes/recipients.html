@@ -1,7 +1,7 @@
 {% load contacts i18n %}
 
 {% for contact in contacts %}
-  {% if contact.is_active %}
+  {% if not contact.deleted_on %}
     {% include "includes/recipients_contact.html" with contact=contact %}
   {% endif %}
 {% endfor %}

@@ -1,17 +1,10 @@
 {% extends "smartmin/read.html" %}
 {% load i18n temba %}
 
-{% block title-text %}
-  {% if object.flow %}
-    {% trans "Flow Event" %}
-  {% elif object.channel %}
-    {% trans "Channel Event" %}
-  {% endif %}
-{% endblock title-text %}
 {% block content %}
   <div class="log-view">
     <div class="log-summary">
-      <span class="log-summary-title">{{ object.get_log_type_display }}</span>
+      <span class="log-summary-title">{% trans "Webhook Call" %}</span>
       <span class="dash-pill {% if object.is_error %}bad{% else %}good{% endif %}">
         {% if object.is_error %}
           {% trans "Error" %}
@@ -26,6 +19,6 @@
         <span>{{ object.created_on|datetime }}</span>
       </span>
     </div>
-    {% include "includes/http_log.html" with log=object.get_display %}
+    {% include "includes/http_log.html" with log=display %}
   </div>
 {% endblock content %}

@@ -826,7 +826,7 @@ class ContactGroupCRUDL(SmartCRUDL):
 
                 if preselected_contacts:
                     preselected_ids = [int(c_id) for c_id in preselected_contacts.split(",") if c_id.isdigit()]
-                    contacts = org.contacts.filter(id__in=preselected_ids, is_active=True)
+                    contacts = org.contacts.filter(id__in=preselected_ids, deleted_on=None)
 
                     on_transaction_commit(lambda: Contact.bulk_change_group(user, contacts, self.object, add=True))
 

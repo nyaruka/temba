@@ -309,8 +309,8 @@ export interface Msg {
   quick_replies: (string | QuickReply)[];
   urn: string;
   /** The message's contact — populated by the messages CRUDL
-   * endpoint. Carries whichever of name/urn the endpoint exposes. */
-  contact?: { uuid?: string; name?: string; urn?: string };
+   * endpoint: its own name, if it has one, and what it's shown as. */
+  contact?: { uuid?: string; name?: string; display?: string };
   direction: string;
   type: string;
   /** Message type as exposed by the messages CRUDL endpoint

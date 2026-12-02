@@ -97,7 +97,7 @@ export class MsgList extends ContentList<Msg> {
     switch (column.key) {
       case 'contact': {
         const contact = item.contact || {};
-        return contact.name || contact.urn || '';
+        return this.renderContactCell(contact.name, contact.display || '');
       }
       case 'text':
         return this.renderMessageCell(

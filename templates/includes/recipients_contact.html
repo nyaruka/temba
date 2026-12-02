@@ -1,6 +1,6 @@
 {% load contacts i18n %}
 
-{% if contact.is_active %}
+{% if not contact.deleted_on %}
   <a href="{% url 'contacts.contact_read' contact.uuid %}"><temba-label type="contact" clickable class="mr-1 mb-1">{{ contact|name_or_urn:user_org }}</temba-label></a>
 {% else %}
   <temba-label type="contact" clickable class="mr-1 mb-1">

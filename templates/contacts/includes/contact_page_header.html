@@ -1,0 +1,32 @@
+{% load i18n %}
+{% comment %}
+  A contact's avatar and name, with the page's content menu - heads their chat card (see contact_header.html), or the
+  sheet the contact is peeked in.
+
+  contact_uuid: the contact's uuid, or leave it off for a page that points the name at its contact itself
+  name_link: makes the name clickable, calling the page's handleNameClicked()
+  peek: for a peek in a sheet, which leaves the menu to the contact's page and has a button to break out to it
+  slot: the slot it goes in, if any
+{% endcomment %}
+<temba-page-header
+  id="page-header"
+  {% if slot %}slot="{{ slot }}"{% endif %}
+  {% if not peek %}content-menu-endpoint="{{ request.path }}" -temba-selection="handleContentMenuSelected(event)"{% endif %}
+>
+  <div slot="title" class="flex" style="align-items: center">
+    <temba-contact-name
+      {% if contact_uuid %}contact="{{ contact_uuid }}"{% endif %}
+      -temba-refreshed="handleContactRefreshed"
+      avatar
+      icon-size="16"
+      {% if name_link and org_perms.contacts.contact_read %}onclick="handleNameClicked()" class="clickable"{% endif %}
+    >
+    </temba-contact-name>
+  </div>
+  {% if peek %}
+    {# a link around the button, so it opens the page as other links do, in a new tab too - the button takes focus #}
+    <a slot="actions" class="open-page" href="{% url 'contacts.contact_read' contact_uuid %}" tabindex="-1" onclick="goto(event, this)">
+      <temba-button secondary icon="open_page" name="{% trans "Open Contact" %}"></temba-button>
+    </a>
+  {% endif %}
+</temba-page-header>

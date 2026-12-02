@@ -588,7 +588,7 @@ class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
             raw.append((int(contact_id), datetime.fromtimestamp(score, tzone.utc), "skipped" in flags))
 
         # lookup all the referenced contacts
-        contacts_by_id = {c.id: c for c in self.campaign.org.contacts.filter(id__in=contact_ids, is_active=True)}
+        contacts_by_id = {c.id: c for c in self.campaign.org.contacts.filter(id__in=contact_ids, deleted_on=None)}
 
         # if contact still exists, include in results
         recent = []

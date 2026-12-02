@@ -1942,9 +1942,6 @@ msgstr "Deletar canal"
 msgid "Delete Channel"
 msgstr "Deletar Canal"
 
-msgid "Channel Log"
-msgstr "Log de canais"
-
 msgid "In use by another contact."
 msgstr "Em uso por outro contato."
 
@@ -2508,6 +2505,9 @@ msgstr "Interrompido"
 
 msgid "Progress"
 msgstr "Progresso"
+
+msgid "Webhook Call"
+msgstr "Chamada de webhook"
 
 msgid "Editor"
 msgstr "Editor"
@@ -3422,15 +3422,6 @@ msgstr "Código de confirmação inválido"
 
 msgid "Getting Started"
 msgstr "Introduzindo"
-
-msgid "Failed Webhooks"
-msgstr "Webhooks com falha"
-
-msgid "All logs"
-msgstr "Todos os logs"
-
-msgid "Errors"
-msgstr "Erros"
 
 msgid "Yearly"
 msgstr "Anualmente"
@@ -5072,9 +5063,15 @@ msgstr[0] "Ignorado %(count)s registro por causa de erros"
 msgstr[1] "Ignorado %(count)s registros por causa de erros"
 msgstr[2] "Ignorado %(count)s registros por causa de erros"
 
+msgid "Errors"
+msgstr "Erros"
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr "Linha %(row)s:%(message)s"
+
+msgid "Open Contact"
+msgstr "Abrir contato"
 
 msgid "Message History"
 msgstr "Histórico de mensagens"
@@ -5130,6 +5127,12 @@ msgstr "Tempo do Dia"
 
 msgid "Runs"
 msgstr "Execuções"
+
+msgid "Elapsed"
+msgstr "Decorrido"
+
+msgid "No webhook calls yet"
+msgstr "Ainda não há chamadas de webhook"
 
 #, python-format
 msgid "<b>%(name)s</b> cannot be deleted since it is a parent to other labels."
@@ -6058,15 +6061,6 @@ msgstr "Aprenda - %(video_name)s"
 
 msgid "More Videos"
 msgstr "Mais vídeos"
-
-msgid "Channel Event"
-msgstr "Evento do canal"
-
-msgid "Elapsed"
-msgstr "Decorrido"
-
-msgid "No webhook calls yet"
-msgstr "Ainda não há chamadas de webhook"
 
 msgid "Select when you would like the message to be sent"
 msgstr "Selecione quando você gostaria que a mensagem seja enviada"

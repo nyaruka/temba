@@ -3,7 +3,7 @@ import itertools
 import logging
 from array import array
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone as tzone
 from uuid import UUID
 
@@ -30,6 +30,7 @@ from temba.orgs.realtime import PublishedAssetMixin
 from temba.templates.models import Template
 from temba.tickets.models import Topic
 from temba.users.models import User
+from temba.utils import dynamo
 from temba.utils.export.models import MultiSheetExporter
 from temba.utils.models import (
     CreatedByMixin,
@@ -671,7 +672,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
             raw.append((int(contact_id), operand, datetime.fromtimestamp(score, tzone.utc)))
 
         # lookup all the referenced contacts
-        contacts_by_id = {c.id: c for c in self.org.contacts.filter(id__in=contact_ids, is_active=True)}
+        contacts_by_id = {c.id: c for c in self.org.contacts.filter(id__in=contact_ids, deleted_on=None)}
 
         # if contact still exists, include in results
         recent = []
@@ -1914,3 +1915,98 @@ class FlowLabel(DeletedOnMixin, OrgAsset):
 
     class Meta:
         constraints = [models.UniqueConstraint("org", Lower("name"), name="unique_flowlabel_names")]
+
+
+@dataclass
+class WebhookLog:
+    """
+    A log of a webhook call made by a flow, written by mailroom to DynamoDB
+    """
+
+    uuid: UUID
+    org: Org
+    flow_uuid: UUID
+    url: str
+    status_code: int
+    is_error: bool
+    elapsed_ms: int
+    created_on: datetime
+    data_gz: bytes = field(repr=False)
+    flow: Flow | None = None
+
+    @classmethod
+    def get_by_uuid(cls, org, uuid: UUID):
+        """
+        Gets the given log of the given workspace, with its flow loaded, or None if there's no such log
+        """
+        items = dynamo.batch_get(dynamo.MAIN, [cls._get_key(org, uuid)])
+        logs = [cls._from_item(org, i) for i in items if i["OrgID"] == org.id]
+
+        cls._prefetch_flows(org, logs)
+        return logs[0] if logs else None
+
+    @classmethod
+    def get_by_org(cls, org, *, limit=50, after_uuid=None) -> tuple[list, UUID | None, UUID | None]:
+        """
+        Gets a page of the given workspace's logs, newest first, with their flows loaded. Returns the page and the
+        after UUIDs for the previous and next pages.
+        """
+        pks = [f"org#{org.uuid}#whk#{b}" for b in "0123456789abcdef"]
+        after_sk = f"log#{after_uuid}" if after_uuid else None
+        items, prev_after_sk, next_after_sk = dynamo.merged_page_query(
+            dynamo.MAIN, pks, desc=True, limit=limit, after_sk=after_sk
+        )
+
+        logs = [cls._from_item(org, i) for i in items if i["OrgID"] == org.id]
+
+        cls._prefetch_flows(org, logs)
+
+        def sk_to_uuid(sk):
+            return UUID(sk.split("#")[1]) if sk else None
+
+        return logs, sk_to_uuid(prev_after_sk), sk_to_uuid(next_after_sk)
+
+    @staticmethod
+    def _get_key(org, uuid) -> tuple[str, str]:
+        return f"org#{org.uuid}#whk#{str(uuid)[-1]}", f"log#{uuid}"
+
+    @classmethod
+    def _from_item(cls, org, item: dict):
+        assert item["OrgID"] == org.id, "org ID mismatch for webhook log"
+
+        data = item["Data"]
+
+        return cls(
+            uuid=UUID(item["SK"].split("#")[1]),
+            org=org,
+            flow_uuid=UUID(data["flow_uuid"]),
+            url=data["url"],
+            status_code=int(data["status_code"]),
+            is_error=data["is_error"],
+            elapsed_ms=int(data["elapsed_ms"]),
+            created_on=iso8601.parse_date(data["created_on"]),
+            data_gz=item["DataGZ"],
+        )
+
+    @staticmethod
+    def _prefetch_flows(org, logs: list):
+        flows = Flow.objects.filter(org=org, uuid__in={l.flow_uuid for l in logs}).only("uuid", "name")
+        by_uuid = {f.uuid: f for f in flows}
+        for log in logs:
+            log.flow = by_uuid.get(log.flow_uuid)
+
+    def get_display(self) -> dict:
+        """
+        Gets the call's request and response for display, which are only decompressed for a single log
+        """
+        http_log = dynamo.load_jsongz(self.data_gz)["http_logs"][0]
+
+        return {
+            "url": http_log["url"],
+            "status_code": http_log.get("status_code", 0),
+            "request": http_log["request"],
+            "response": http_log.get("response", ""),
+            "elapsed_ms": http_log["elapsed_ms"],
+            "retries": http_log.get("retries", 0),
+            "created_on": http_log["created_on"],
+        }

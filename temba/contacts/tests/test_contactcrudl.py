@@ -363,30 +363,28 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.client.post(archived_url, {"action": "delete", "objects": str(frank.uuid)})
 
         frank.refresh_from_db()
-        self.assertFalse(frank.is_active)
         self.assertIsNotNone(frank.deleted_on)
 
         # the archived view also supports deleting all
         self.client.post(archived_url, {"action": "delete", "all": "true"})
 
-        self.assertEqual(0, archived_group.contacts.filter(is_active=True).count())
+        self.assertEqual(0, archived_group.contacts.filter(deleted_on=None).count())
 
         # only archived contacts affected
-        self.assertEqual(2, Contact.objects.filter(is_active=False, status=Contact.STATUS_ARCHIVED).count())
-        self.assertEqual(2, Contact.objects.filter(is_active=False).count())
+        self.assertEqual(2, Contact.objects.exclude(deleted_on=None).filter(status=Contact.STATUS_ARCHIVED).count())
+        self.assertEqual(2, Contact.objects.exclude(deleted_on=None).count())
 
         # for larger numbers of contacts, a background task is used
         for c in range(6):
             contact = self.create_contact(f"Bob{c}", urns=[f"twitter:bob{c}"])
             contact.archive(self.admin)
 
-        self.assertEqual(6, archived_group.contacts.filter(is_active=True).count())
+        self.assertEqual(6, archived_group.contacts.filter(deleted_on=None).count())
 
         self.client.post(archived_url, {"action": "delete", "all": "true"})
 
-        self.assertEqual(0, archived_group.contacts.filter(is_active=True).count())
-        self.assertEqual(8, Contact.objects.filter(is_active=False).exclude(deleted_on=None).count())
-        self.assertFalse(Contact.objects.filter(is_active=False, deleted_on=None).exists())
+        self.assertEqual(0, archived_group.contacts.filter(deleted_on=None).count())
+        self.assertEqual(8, Contact.objects.exclude(deleted_on=None).count())
 
     @mock_mailroom
     def test_group(self, mr_mocks):
@@ -481,6 +479,19 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertContains(response, '-temba-button-clicked="handleFieldSearch"')
         self.assertContains(response, "evt.detail.key === undefined")
         self.assertEqual("/contact/active", response.headers[TEMBA_MENU_SELECTION])
+
+        # a full page heads the chat with the contact and their menu
+        self.assertContains(response, 'class="contact-header"')
+        self.assertContains(response, f'content-menu-endpoint="{read_url}"')
+        self.assertNotContains(response, "data-sheet-chrome")
+
+        # where a peek in a sheet is headed by them, with a button to open their page in place of the menu
+        response = self.client.get(read_url, HTTP_X_TEMBA_SHEET="1")
+        self.assertContains(response, '<template data-sheet-chrome data-header="Joe">')
+        self.assertContains(response, f'class="open-page" href="{read_url}"')
+        self.assertNotContains(response, "content-menu-endpoint")
+        self.assertNotContains(response, 'class="contact-header"')
+        self.assertNotContains(response, ".spa-footer")
 
         # block the contact
         joe.block(self.admin)
@@ -1904,7 +1915,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(302, response.status_code)
 
         contact.refresh_from_db()
-        self.assertFalse(contact.is_active)
         self.assertIsNotNone(contact.deleted_on)
 
         self.assertEqual([call(self.org, [contact])], mr_mocks.calls["contact_deindex"])
@@ -1916,7 +1926,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         # contact should be unchanged
         other_org_contact.refresh_from_db()
-        self.assertTrue(other_org_contact.is_active)
         self.assertIsNone(other_org_contact.deleted_on)
 
     @mock_mailroom

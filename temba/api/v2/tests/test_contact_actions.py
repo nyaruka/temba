@@ -202,8 +202,8 @@ class ContactActionsEndpointTest(APITest):
             {"contacts": [contact1.uuid, contact2.uuid], "action": "delete"},
             status=204,
         )
-        self.assertEqual(set(self.org.contacts.filter(is_active=False)), {contact1, contact2, contact5})
-        self.assertEqual(set(self.org.contacts.filter(is_active=True)), {contact3, contact4})
+        self.assertEqual(set(self.org.contacts.exclude(deleted_on=None)), {contact1, contact2, contact5})
+        self.assertEqual(set(self.org.contacts.filter(deleted_on=None)), {contact3, contact4})
         self.assertFalse(Msg.objects.filter(contact__in=[contact1, contact2]).exclude(visibility="D").exists())
         self.assertTrue(Msg.objects.filter(contact=contact3).exclude(visibility="D").exists())
 

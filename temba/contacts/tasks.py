@@ -19,7 +19,7 @@ def soft_delete_contacts(user_id, contact_ids):
     user = User.objects.get(pk=user_id)
 
     for id_batch in itertools.batched(contact_ids, 100):
-        batch = Contact.objects.filter(id__in=id_batch, is_active=True).prefetch_related("urns")
+        batch = Contact.objects.filter(id__in=id_batch, deleted_on=None).prefetch_related("urns")
         for contact in batch:
             contact.soft_delete(user)
 
@@ -52,7 +52,7 @@ def squash_group_counts():
 def purge_contact(contact_id):
     contact = Contact.objects.filter(id=contact_id).first()
 
-    if contact and not contact.is_active:
+    if contact and contact.deleted_on:
         contact._purge()
 
 

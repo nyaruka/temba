@@ -1915,9 +1915,6 @@ msgstr ""
 msgid "Delete Channel"
 msgstr ""
 
-msgid "Channel Log"
-msgstr ""
-
 msgid "In use by another contact."
 msgstr ""
 
@@ -2480,6 +2477,9 @@ msgid "Interrupted"
 msgstr ""
 
 msgid "Progress"
+msgstr ""
+
+msgid "Webhook Call"
 msgstr ""
 
 msgid "Editor"
@@ -3394,15 +3394,6 @@ msgid "Invalid confirmation code"
 msgstr ""
 
 msgid "Getting Started"
-msgstr ""
-
-msgid "Failed Webhooks"
-msgstr ""
-
-msgid "All logs"
-msgstr ""
-
-msgid "Errors"
 msgstr ""
 
 msgid "Yearly"
@@ -5039,8 +5030,14 @@ msgid_plural "Ignored %(count)s records because of errors"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Errors"
+msgstr ""
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
+msgstr ""
+
+msgid "Open Contact"
 msgstr ""
 
 msgid "Message History"
@@ -5096,6 +5093,12 @@ msgid "Time of Day"
 msgstr ""
 
 msgid "Runs"
+msgstr ""
+
+msgid "Elapsed"
+msgstr ""
+
+msgid "No webhook calls yet"
 msgstr ""
 
 #, python-format
@@ -6015,15 +6018,6 @@ msgid "Learn - %(video_name)s"
 msgstr ""
 
 msgid "More Videos"
-msgstr ""
-
-msgid "Channel Event"
-msgstr ""
-
-msgid "Elapsed"
-msgstr ""
-
-msgid "No webhook calls yet"
 msgstr ""
 
 msgid "Select when you would like the message to be sent"

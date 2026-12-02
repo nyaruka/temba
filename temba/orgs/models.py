@@ -1356,7 +1356,6 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         counts["runs"] = delete_in_batches(self.runs.all())
 
         # delete contact-related data
-        delete_in_batches(self.http_logs.all())
         for source in self.sources.all():
             source.delete()  # batched purge of chunks, items, articles, images + their storage objects
         delete_in_batches(self.shortcuts.all())

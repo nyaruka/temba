@@ -28,11 +28,39 @@ import {
   getAssetPage,
   getAssets,
   DEFAULT_MEDIA_ENDPOINT,
-  Color
+  Color,
+  isContentFragment
 } from '../src/utils';
 import { mockGET, mockPOST, clearMockPosts } from './utils.test';
 
 describe('utils/index', () => {
+  describe('isContentFragment', () => {
+    const response = (body: string, type = 'text/html; charset=utf-8') =>
+      ({ body, headers: new Headers({ 'Content-Type': type }) }) as any;
+
+    it('tells content from a whole page or data', () => {
+      expect(isContentFragment(response('<div>content</div>'))).to.equal(true);
+      expect(
+        isContentFragment(response('<p>about <!DOCTYPE HTML></p>'))
+      ).to.equal(true);
+      expect(isContentFragment(response(''))).to.equal(true);
+
+      expect(
+        isContentFragment(response('<!DOCTYPE HTML><html></html>'))
+      ).to.equal(false);
+
+      // e.g. the sign-in page, whose template starts with a blank line
+      expect(
+        isContentFragment(response('\n\n  <!doctype html>\n<html></html>'))
+      ).to.equal(false);
+
+      // or its form as JSON, which is what it gives a request made by ajax
+      expect(
+        isContentFragment(response('{"form": {}}', 'application/json'))
+      ).to.equal(false);
+    });
+  });
+
   describe('constants', () => {
     it('exports expected constants', () => {
       expect(DEFAULT_MEDIA_ENDPOINT).to.equal('/api/v2/media.json');

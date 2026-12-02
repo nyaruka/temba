@@ -287,7 +287,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         """
         ``history:<contact-uuid>`` - a contact's history. The contact must belong to the workspace and be active.
         """
-        return request.org.contacts.filter(uuid=contact_uuid, is_active=True).exists()
+        return request.org.contacts.filter(uuid=contact_uuid, deleted_on=None).exists()
 
     def _ticket_history_allowed(self, request, contact_uuid: str, ticket_uuid: str) -> bool:
         """
@@ -298,7 +298,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         we authorize through ``Ticket.get_accessible`` rather than just checking the ticket exists.
         """
         org = request.org
-        contact = org.contacts.filter(uuid=contact_uuid, is_active=True).first()
+        contact = org.contacts.filter(uuid=contact_uuid, deleted_on=None).first()
         if not contact:
             return False
 

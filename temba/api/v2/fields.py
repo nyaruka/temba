@@ -325,7 +325,7 @@ class ContactField(TembaModelField):
         return rep
 
     def get_queryset(self):
-        return self.model.objects.filter(org=self.context["org"], is_active=True)
+        return self.model.objects.filter(org=self.context["org"], deleted_on=None)
 
     def get_object(self, value):
         # try to normalize as URN but don't blow up if it's a UUID
@@ -405,7 +405,7 @@ class MediaField(TembaModelField):
 
 class MessageField(TembaModelField):
     model = Msg
-    lookup_fields = ("id",)
+    lookup_fields = ("uuid", "id")
 
     # messages get archived automatically so don't error if a message doesn't exist
     require_exists = False

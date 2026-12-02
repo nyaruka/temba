@@ -1282,6 +1282,26 @@ export class ContentList<T = any> extends RapidElement {
         white-space: nowrap;
       }
 
+      /* A contact, as its avatar then its name - see renderContactCell. */
+      .contact-cell {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+      }
+      /* the user circle's 26px scaled to 20px, which keeps its own
+         spacing to the name */
+      .contact-cell .avatar {
+        flex-shrink: 0;
+        --temba-scale: 0.77;
+      }
+      .contact-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       ${detailDialogStyles}
     `;
   }
@@ -2463,17 +2483,25 @@ export class ContentList<T = any> extends RapidElement {
     const rowHref = this.getRowHref(item);
     const href = rowHref && this.isSafeHref(rowHref) ? rowHref : null;
     // Meta/ctrl-click opens a new tab, matching ordinary links. Skip
-    // RowClick entirely — host pages navigate on it unconditionally,
-    // which would also swap out the current page.
+    // RowClick entirely — host pages open the row on it, which would
+    // also swap out or cover the current page.
     if (href && (event.metaKey || event.ctrlKey)) {
       window.open(href, '_blank');
       return;
     }
-    this.fireCustomEvent(CustomEventType.RowClick, { item });
+    // the page can open the row itself, e.g. in a sheet over the list,
+    // by cancelling the click - the list then doesn't navigate to it
+    const rowClick = new CustomEvent(CustomEventType.RowClick, {
+      detail: { item, href },
+      bubbles: true,
+      composed: true,
+      cancelable: true
+    });
+    this.dispatchEvent(rowClick);
     if (this.hasDetail) {
       this.detailItem = item;
     }
-    if (href) {
+    if (href && !rowClick.defaultPrevented) {
       // Fire Redirected rather than assigning window.location so the
       // host SPA frame swaps content in place instead of doing a full
       // page reload — the frame listens for this event on document and
@@ -3057,6 +3085,20 @@ export class ContentList<T = any> extends RapidElement {
    * warning / neutral / error). */
   protected renderStatusPill(kind: string, label: string): TemplateResult {
     return html`<span class="status-pill status-${kind}">${label}</span>`;
+  }
+
+  /** Render a contact cell — a small avatar, sized to the row, then
+   * what the contact is shown as. Only a contact's own name gives the
+   * avatar its initials, so one shown by its URN gets the plain contact
+   * icon rather than initials made from a phone number. */
+  protected renderContactCell(
+    name: string | null | undefined,
+    display: string
+  ): TemplateResult {
+    return html`<div class="contact-cell">
+      <temba-user class="avatar" name=${name || ''}></temba-user>
+      <span class="contact-name" title=${display || ''}>${display}</span>
+    </div>`;
   }
 
   /** Optional leading icon name for each row (e.g. the campaign

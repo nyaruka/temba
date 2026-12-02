@@ -26,7 +26,7 @@ def omnibox_query(org, **kwargs) -> tuple:
 
     if contact_uuids:
         contacts = org.contacts.filter(
-            uuid__in=contact_uuids.split(","), status=Contact.STATUS_ACTIVE, is_active=True
+            uuid__in=contact_uuids.split(","), status=Contact.STATUS_ACTIVE, deleted_on=None
         ).order_by(Lower("name"))
     elif group_uuids:
         groups = ContactGroup.get_groups(org).filter(uuid__in=group_uuids.split(",")).order_by(Lower("name"))
@@ -122,5 +122,5 @@ def omnibox_deserialize(org, results: list) -> tuple:
 
     return (
         org.groups.filter(uuid__in=group_uuids, is_active=True),
-        org.contacts.filter(uuid__in=contact_uuids, is_active=True),
+        org.contacts.filter(uuid__in=contact_uuids, deleted_on=None),
     )
