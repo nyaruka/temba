@@ -48,17 +48,6 @@ class HTTPLog(models.Model):
     flow = models.ForeignKey(Flow, related_name="http_logs", on_delete=models.PROTECT, null=True)
     channel = models.ForeignKey(Channel, related_name="http_logs", on_delete=models.PROTECT, null=True)
 
-    def get_display(self) -> dict:
-        return {
-            "url": self.url,
-            "status_code": self.status_code,
-            "request": self.request,
-            "response": self.response or "",
-            "elapsed_ms": self.request_time,
-            "retries": self.num_retries,
-            "created_on": self.created_on.isoformat(),
-        }
-
     class Meta:
         indexes = (
             # for webhook log view
