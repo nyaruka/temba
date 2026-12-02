@@ -1,5 +1,6 @@
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.campaigns.models import Campaign
 from temba.contacts.models import ContactGroup
@@ -202,7 +203,7 @@ class GroupsEndpointTest(APITest):
         )
 
         # a deleted trigger doesn't block deletion, but a campaign dependency does
-        trigger.release(self.admin)
+        trigger.soft_delete(self.admin)
         campaign = Campaign.create(self.org, self.admin, "Reminders", customers)
 
         self.assertDelete(
@@ -224,8 +225,8 @@ class GroupsEndpointTest(APITest):
         )
 
         # but a deleted campaign doesn't
-        campaign.is_active = False
-        campaign.save(update_fields=("is_active",))
+        campaign.deleted_on = timezone.now()
+        campaign.save(update_fields=("deleted_on",))
 
         self.assertDelete(endpoint_url + f"?uuid={customers.uuid}", self.admin, status=204)
 
@@ -237,7 +238,7 @@ class GroupsEndpointTest(APITest):
 
         campaign.delete()
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org2, self.admin2, "group%d" % i)

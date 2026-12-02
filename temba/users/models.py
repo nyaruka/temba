@@ -149,14 +149,14 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         is_member = Exists(OrgMembership.objects.filter(org=OuterRef("id"), user=self))
         is_group_admin = Exists(self.groups.filter(admin_orgs=OuterRef("id")))
 
-        return Org.objects.filter(is_active=True).filter(is_member | is_group_admin).order_by("name")
+        return Org.objects.filter(deleted_on=None).filter(is_member | is_group_admin).order_by("name")
 
     def get_owned_orgs(self):
         """
         Gets the orgs where this user is the only user.
         """
         owned_orgs = []
-        for org in self.orgs.filter(is_active=True):
+        for org in self.orgs.filter(deleted_on=None):
             if not org.users.exclude(id=self.id).exists():
                 owned_orgs.append(org)
         return owned_orgs
@@ -246,9 +246,9 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
 
     def release(self, user):
         """
-        Releases this user, and any orgs of which they are the sole owner.
+        Deactivates this user, and soft deletes any orgs of which they are the sole owner.
         """
-        audit.record("user.released", user=self, actor=user)
+        audit.record("user.deleted", user=self, actor=user)
 
         self.first_name = ""
         self.last_name = ""
@@ -261,19 +261,19 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         self.socialaccount_set.all().delete()
         self.emailaddress_set.all().delete()
 
-        # release any API tokens, one by one so each is recorded
+        # revoke any API tokens, one by one so each is recorded
         for token in self.api_tokens.filter(deleted_on=None):
-            token.release(user)
+            token.revoke(user)
 
         # remove from any permission groups
         self.groups.clear()
 
-        # release any orgs we own
+        # soft delete any orgs we own
         for org in self.get_owned_orgs():
-            org.release(user, release_users=False)
+            org.soft_delete(user, deactivate_users=False)
 
         # remove user from all roles on other orgs
-        for org in self.orgs.filter(is_active=True):
+        for org in self.orgs.filter(deleted_on=None):
             org.remove_user(self)
 
     def __str__(self):

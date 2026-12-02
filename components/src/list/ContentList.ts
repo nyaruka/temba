@@ -1556,6 +1556,12 @@ export class ContentList<T = any> extends RapidElement {
   @state()
   protected prevCursor = '';
 
+  /** The pages a forward-only cursor list (one whose responses give a
+   * `next` but no `previous`) came through to reach the one showing,
+   * so that it can still step back. Reset when the list starts again
+   * from its first page. */
+  private visitedCursors: string[] = [];
+
   /** URL of the most recent fetch — re-requested by {@link refresh}
    * (and after a bulk action) so a cursor list stays on its current
    * page rather than snapping back to the first. */
@@ -2195,6 +2201,9 @@ export class ContentList<T = any> extends RapidElement {
     // captured up front since `searching` is cleared in `finally`. Only
     // a search adopts a server-adjusted query and refocuses the input.
     const wasSearch = this.searching;
+    if (!url) {
+      this.visitedCursors = [];
+    }
     const requestUrl = url || this.buildRequestUrl();
     this.currentUrl = requestUrl;
     try {
@@ -2206,7 +2215,13 @@ export class ContentList<T = any> extends RapidElement {
       this.searchError = typeof data.error === 'string' ? data.error : '';
       this.items = this.prepareItems(data.results || []);
       this.nextCursor = data.next ? this.toRequestUrl(data.next) : '';
-      this.prevCursor = data.previous ? this.toRequestUrl(data.previous) : '';
+      // a server which gives previous pages steps back through them itself
+      if (data.previous) {
+        this.visitedCursors = [];
+      }
+      this.prevCursor = data.previous
+        ? this.toRequestUrl(data.previous)
+        : this.visitedCursors[this.visitedCursors.length - 1] || '';
       // Cursor mode is detected from the shape of next/previous,
       // not the absence of `count` — a cursor endpoint may include
       // `count` (e.g. during search) without switching to page-mode
@@ -2402,15 +2417,18 @@ export class ContentList<T = any> extends RapidElement {
     this.writeUrlState();
   }
 
+  /** The sort a click on a sortable column's header moves to: ascending,
+   * then descending, then back to unsorted. */
+  protected nextSort(column: ContentListColumn): string {
+    if (this.sort === column.key) {
+      return '-' + column.key;
+    }
+    return this.sort === '-' + column.key ? '' : column.key;
+  }
+
   private handleSortClick(column: ContentListColumn): void {
     if (!column.sortable) return;
-    if (this.sort === column.key) {
-      this.sort = '-' + column.key;
-    } else if (this.sort === '-' + column.key) {
-      this.sort = '';
-    } else {
-      this.sort = column.key;
-    }
+    this.sort = this.nextSort(column);
     this.page = 1;
     // fetchPage first so currentUrl reflects the new sort before the
     // state bubbles — see commitSearch for the full reasoning.
@@ -2657,6 +2675,14 @@ export class ContentList<T = any> extends RapidElement {
     if (this.cursorMode) {
       const target = delta > 0 ? this.nextCursor : this.prevCursor;
       if (target) {
+        // a list whose server gives no previous page steps back through
+        // the pages it came through
+        const visited = this.visitedCursors;
+        if (delta > 0) {
+          visited.push(this.currentUrl);
+        } else if (visited[visited.length - 1] === target) {
+          visited.pop();
+        }
         this.fetchPage(target);
         this.writeUrlState();
       }
@@ -4156,8 +4182,14 @@ export class ContentList<T = any> extends RapidElement {
     const atStart = this.cursorMode ? !this.prevCursor : this.page <= 1;
     const atEnd = this.cursorMode ? !this.nextCursor : this.page >= lastPage;
     // Nothing to show: an empty counted list (the .list-state covers it),
-    // or an uncounted cursor list with no other page to step to.
-    if (this.hasCount ? this.total === 0 : atStart && atEnd) {
+    // or a cursor list with no other page to step to and nothing counted.
+    // A cursor list's count needn't cover every row it pages through, so
+    // it can have pages to step to with nothing counted.
+    const nothing =
+      this.hasCount && !this.cursorMode
+        ? this.total === 0
+        : atStart && atEnd && !(this.hasCount && this.total > 0);
+    if (nothing) {
       return html``;
     }
     return html`

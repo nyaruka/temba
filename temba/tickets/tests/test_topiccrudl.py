@@ -112,7 +112,7 @@ class TopicCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # other topic unafected
         topic2.refresh_from_db()
-        self.assertTrue(topic2.is_active)
+        self.assertIsNone(topic2.deleted_on)
 
         # we should have been redirected to the default topic
         self.assertEqual(f"/ticket/{self.org.default_topic.uuid}/", response.url)

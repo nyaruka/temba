@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.contacts.models import ContactExport
 from temba.notifications.incidents.builtin import ChannelOutdatedAppIncidentType
@@ -82,14 +83,14 @@ class NotificationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertContains(response, "This unsubscribe link is no longer valid.")
 
         # as is one for a workspace which has been deleted
-        self.org.is_active = False
-        self.org.save(update_fields=("is_active",))
+        self.org.deleted_on = timezone.now()
+        self.org.save(update_fields=("deleted_on",))
 
         response = self.client.get(unsubscribe_url)
         self.assertContains(response, "This unsubscribe link is no longer valid.")
 
-        self.org.is_active = True
-        self.org.save(update_fields=("is_active",))
+        self.org.deleted_on = None
+        self.org.save(update_fields=("deleted_on",))
 
         # as is one for a membership which no longer exists
         self.org.remove_user(self.editor)

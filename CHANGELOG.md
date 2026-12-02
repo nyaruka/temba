@@ -1,3 +1,70 @@
+## v26.3.251 (2026-12-02)
+ * Only accept JSON request bodies in the API
+ * Accept message UUIDs in the message_actions API endpoint
+ * Add deleted_on versions of the contact partial indexes
+
+## v26.3.250 (2026-12-01)
+ * Backfill Contact.uuid2 and deleted_on in one pass
+
+## v26.3.249 (2026-12-01)
+ * Add deleted_on to contacts and write it on soft delete
+ * Drop is_active from knowledge sources, articles and shortcuts
+
+## v26.3.248 (2026-12-01)
+ * Read deleted_on for knowledge sources, articles and shortcuts
+
+## v26.3.247 (2026-12-01)
+ * Add deleted_on to knowledge sources, articles and shortcuts
+ * Keep slugs of articles the previous release deletes unique until they're caught up
+ * Derive a wired message's status from its segments when reading it
+
+## v26.3.246 (2026-12-01)
+ * Add mNotify IVR channel type
+ * Rename soft-delete release() methods to soft_delete()
+ * Rename released audit events
+ * Fix a clock-dependent notification test
+
+## v26.3.245 (2026-12-01)
+ * Convert API tokens page to a list component and only show a token's key once, when it's created
+ * Use shared content menu dispatch and a group permission for creating API tokens
+ * Use color tokens for the new token key and a neutral delete icon hover
+ * Drop is_active from globals, labels, topics, LLMs, fields, campaigns and resthooks
+ * Rename SoftDeleteMixin to LegacyIsActiveMixin and take it off OrgAsset
+ * Raise the Node heap limit for the components coverage run
+
+## v26.3.244 (2026-12-01)
+ * Switch readers to deleted_on and remove is_active from the model for globals, labels, topics, LLMs, fields, campaigns and resthooks
+
+## v26.3.243 (2026-12-01)
+ * Show ticket folders as list pages, opening tickets in a sheet
+ * Fix infinite loop calculating monthly schedule fires in timezones ahead of UTC
+
+## v26.3.242 (2026-11-30)
+ * Log each workspace when it's released
+
+## v26.3.241 (2026-11-30)
+ * Add Org.deletes_on for scheduling deletion of suspended workspaces
+ * Add deleted_on to globals, labels, topics, LLMs, fields, campaigns and resthooks, written alongside is_active and backfilled
+ * Don't delete a suspended org whose children aren't all suspended
+ * Don't let one org's failure hold up deleting other suspended orgs
+ * Remove released channels migration test and exclude its backfill from coverage
+
+## v26.3.240 (2026-11-30)
+ * Add log_uuids to MsgSegment and include them in a message's logs
+
+## v26.3.239 (2026-11-30)
+ * Remove the WhatsApp HTTP log types and the channel sync logs page
+ * Stop logging Turn.io token refreshes
+ * Drop the Org.is_active and released_on columns
+
+## v26.3.238 (2026-11-30)
+ * Add MsgSegment model for per-part external identifiers of outgoing messages
+ * Remove Org.is_active and released_on from the model, keeping their columns
+
+## v26.3.237 (2026-11-30)
+ * Claim Turn.io channels with an API token instead of login credentials
+ * Use Org.deleted_on to tell whether a workspace is active
+
 ## v26.3.236 (2026-11-27)
  * Add Org.deleted_on, written alongside is_active and backfilled from released_on
 

@@ -33,12 +33,13 @@ from temba.utils import dynamo, format_number, on_transaction_commit
 from temba.utils.export import MultiSheetExporter
 from temba.utils.models import (
     CreatedByMixin,
+    DeletedOnMixin,
     JSONField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     LegacyUUIDMixin,
     ModifiedByMixin,
     OrgAsset,
-    SoftDeleteMixin,
     delete_in_batches,
 )
 from temba.utils.models.counts import BaseSquashableCount
@@ -333,7 +334,7 @@ class UserContactFieldsManager(models.Manager):
         return UserContactFieldsQuerySet(self.model, using=self._db).filter(is_system=False)
 
 
-class ContactField(OrgAsset, DependencyMixin):
+class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     A custom user field for contacts.
     """
@@ -431,8 +432,8 @@ class ContactField(OrgAsset, DependencyMixin):
         key = cls.make_key(name)
 
         assert cls.is_valid_key(key), f"{key} is not a valid field key"
-        assert not org.fields.filter(is_active=True, key=key).exists()  # TODO replace with db constraint
-        assert not org.fields.filter(is_active=True, name__iexact=name.lower()).exists()
+        assert not org.fields.filter(deleted_on=None, key=key).exists()  # TODO replace with db constraint
+        assert not org.fields.filter(deleted_on=None, name__iexact=name.lower()).exists()
 
         return cls.objects.create(
             org=org,
@@ -473,7 +474,7 @@ class ContactField(OrgAsset, DependencyMixin):
         used for imports and may ignore or modify the given name to ensure validity and uniqueness.
         """
 
-        if existing := org.fields.filter(is_system=False, is_active=True, key=key).first():
+        if existing := org.fields.filter(is_system=False, deleted_on=None, key=key).first():
             changed = False
 
             if name and existing.name != name and cls.is_valid_name(name):
@@ -518,7 +519,7 @@ class ContactField(OrgAsset, DependencyMixin):
         Gets the fields for the given org
         """
 
-        fields = org.fields.filter(is_active=True, is_proxy=False)
+        fields = org.fields.filter(deleted_on=None, is_proxy=False)
 
         if viewable_by and org.get_user_role(viewable_by) == OrgRole.AGENT:
             fields = fields.exclude(agent_access=cls.ACCESS_NONE)
@@ -554,21 +555,21 @@ class ContactField(OrgAsset, DependencyMixin):
     def get_attrs(self):
         return {"icon": "info" if self.is_proxy else "fields", "type": "field"}
 
-    def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system fields"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system fields"
 
-        super().release(user)
+        super().soft_delete(user)
 
         for event in self.campaign_events.all():
-            event.release(user)
+            event.soft_delete(user)
 
         self.name = self._deleted_name()
-        self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_on", "modified_by"))
+        self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
-class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     A contact represents an individual with which we can communicate and collect data
     """
@@ -612,6 +613,7 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
     current_session_uuid = models.UUIDField(null=True)  # waiting session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
     last_seen_on = models.DateTimeField(null=True)
+    deleted_on = models.DateTimeField(null=True)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, db_index=False, related_name="+"
@@ -620,8 +622,8 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, db_index=False, related_name="+"
     )
 
-    # maximum number of contacts to release without using a background task
-    BULK_RELEASE_IMMEDIATELY_LIMIT = 50
+    # maximum number of contacts to soft delete without using a background task
+    BULK_DELETE_IMMEDIATELY_LIMIT = 50
 
     @classmethod
     def create(
@@ -1132,13 +1134,13 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
 
     @classmethod
     def apply_action_delete(cls, user, contacts):
-        if len(contacts) <= cls.BULK_RELEASE_IMMEDIATELY_LIMIT:
+        if len(contacts) <= cls.BULK_DELETE_IMMEDIATELY_LIMIT:
             for contact in contacts:
-                contact.release(user)
+                contact.soft_delete(user)
         else:
-            from .tasks import release_contacts
+            from .tasks import soft_delete_contacts
 
-            on_transaction_commit(lambda: release_contacts.delay(user.id, [c.id for c in contacts]))
+            on_transaction_commit(lambda: soft_delete_contacts.delay(user.id, [c.id for c in contacts]))
 
     def set_note(self, user, text):
         """
@@ -1203,12 +1205,12 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
         Contact.bulk_change_status(user, [self], modifiers.Status.ACTIVE)
         self.refresh_from_db()
 
-    def release(self, user, *, immediately=False, deindex=True, interrupt=True) -> dict:
+    def soft_delete(self, user, *, immediately=False, deindex=True, interrupt=True) -> dict:
         """
-        Releases this contact. Note that we clear all identifying data but don't hard delete the contact because we need
-        to expose deleted contacts over the API to allow external systems to know that contacts have been deleted.
+        Soft deletes this contact. Note that we clear all identifying data but don't hard delete the contact because we
+        need to expose deleted contacts over the API to allow external systems to know that contacts have been deleted.
         """
-        from .tasks import full_release_contact
+        from .tasks import purge_contact
 
         # end any waiting session so that its runs are exited rather than being deleted whilst still active, and has to
         # happen before we deactivate this contact because mailroom only loads active contacts
@@ -1240,32 +1242,41 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
             for bc in self.addressed_broadcasts.exclude(schedule=None):
                 bc.contacts.remove(self)
 
-            # now deactivate the contact itself
+            # now deactivate the contact itself, with an update rather than save() which would give modified_on a
+            # different timestamp to deleted_on
             self.is_active = False
+            self.deleted_on = self.modified_on = timezone.now()
             self.name = None
             self.fields = None
             self.modified_by = user
-            self.save(update_fields=("name", "is_active", "fields", "modified_by", "modified_on"))
+            Contact.objects.filter(id=self.id).update(
+                is_active=False,
+                deleted_on=self.deleted_on,
+                name=None,
+                fields=None,
+                modified_by=user,
+                modified_on=self.modified_on,
+            )
 
         # the hard work of removing everything this contact owns can be given to a celery task
         if immediately:
-            return self._full_release()
+            return self._purge()
         else:
-            on_transaction_commit(lambda: full_release_contact.delay(self.id))
+            on_transaction_commit(lambda: purge_contact.delay(self.id))
             return {}
 
-    def _full_release(self) -> dict:
+    def _purge(self) -> dict:
         """
         Deletes everything owned by this contact
         """
 
         from temba.msgs.models import Msg
 
-        assert not self.is_active, "can't fully release a contact which hasn't been released"
+        assert not self.is_active, "can't purge a contact which hasn't been soft deleted"
 
         counts = defaultdict(int)
 
-        # release our tickets
+        # delete our tickets
         for ticket in self.tickets.all():
             ticket.delete()
 
@@ -1460,6 +1471,15 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, S
             models.Index(
                 name="contacts_by_org_deleted", fields=("org", "-modified_on", "-id"), condition=Q(is_active=False)
             ),
+            # replacements for the two above once reads move to deleted_on
+            models.Index(
+                name="contacts_live_by_org", fields=("org", "-modified_on", "-id"), condition=Q(deleted_on=None)
+            ),
+            models.Index(
+                name="contacts_deleted_by_org",
+                fields=("org", "-modified_on", "-id"),
+                condition=Q(deleted_on__isnull=False),
+            ),
             # for finding every contact claiming an address
             models.Index(name="contacts_by_email", fields=("org", "email"), condition=Q(email__isnull=False)),
         ]
@@ -1544,7 +1564,7 @@ class ContactURN(LegacyIDMixin, models.Model):
         ]
 
 
-class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
+class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     """
     A group of contacts whose membership can be manual or query based
     """
@@ -1761,7 +1781,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
             # build our list of the fields we are dependent on
             field_keys = [f["key"] for f in parsed.metadata.fields]
             field_ids = []
-            for c in self.org.fields.filter(is_active=True, key__in=field_keys).only("id"):
+            for c in self.org.fields.filter(deleted_on=None, key__in=field_keys).only("id"):
                 field_ids.append(c.id)
 
             # and add them as dependencies
@@ -1791,25 +1811,25 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
 
     def get_dependents(self):
         dependents = super().get_dependents()
-        dependents["campaign"] = self.campaigns.filter(is_active=True)
+        dependents["campaign"] = self.campaigns.filter(deleted_on=None)
         dependents["trigger"] = self.triggers.filter(is_active=True)
         return dependents
 
-    def release(self, user, immediate: bool = False):
+    def soft_delete(self, user, immediate: bool = False):
         """
-        Releases this group, removing all contacts and marking as inactive
+        Soft deletes this group, removing all contacts
         """
 
-        assert not (self.is_system and self.org.is_active), "can't release system groups"
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system groups"
 
-        from .tasks import release_group_task
+        from .tasks import purge_group_task
 
         self.query_fields.clear()
 
         for trigger in self.triggers.filter(is_active=True):
-            trigger.release(user)
+            trigger.soft_delete(user)
 
-        super().release(user)
+        super().soft_delete(user)
 
         self.name = self._deleted_name()
         self.is_active = False
@@ -1817,12 +1837,12 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin
         self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
 
         if immediate:
-            self._full_release()
+            self._purge()
         else:
             # do the hard work of actually clearing out contacts etc in a background task
-            on_transaction_commit(lambda: release_group_task.delay(self.id))
+            on_transaction_commit(lambda: purge_group_task.delay(self.id))
 
-    def _full_release(self):
+    def _purge(self):
         # detach from contact imports associated with this group
         ContactImport.objects.filter(group=self).update(group=None)
 
@@ -2341,7 +2361,7 @@ class ContactImport(CreatedByMixin):
 
         fields_by_key = {}
         fields_by_name = {}
-        for f in org.fields.filter(is_system=False, is_active=True):
+        for f in org.fields.filter(is_system=False, deleted_on=None):
             fields_by_key[f.key] = f
             fields_by_name[f.name.lower()] = f
 

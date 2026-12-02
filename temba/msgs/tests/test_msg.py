@@ -196,7 +196,7 @@ class MsgTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(2, mock_storage_delete.call_count)  # invalid attachment not deleted from storage
 
     @mock_mailroom
-    def test_archive_and_release(self, mr_mocks):
+    def test_archive_and_delete(self, mr_mocks):
         msg1 = self.create_incoming_msg(self.joe, "Incoming")
         label = self.create_label("Spam")
         label.toggle_label([msg1], add=True)
@@ -235,10 +235,10 @@ class MsgTest(TembaTest, CRUDLTestMixin):
         with self.assertRaises(AssertionError):
             Msg.bulk_restore(self.org, [msg2])
 
-    def test_release_counts(self):
+    def test_delete_counts(self):
         flow = self.create_flow("Test")
 
-        def assertReleaseCount(direction, status, visibility, flow, folder):
+        def assertDeleteCount(direction, status, visibility, flow, folder):
             if direction == Msg.DIRECTION_OUT:
                 msg = self.create_outgoing_msg(self.joe, "Whattup Joe", flow=flow, status=status)
             else:
@@ -256,14 +256,14 @@ class MsgTest(TembaTest, CRUDLTestMixin):
             self.assertEqual(folder.get_count(self.org), 0)
 
         # outgoing labels
-        assertReleaseCount("O", Msg.STATUS_SENT, Msg.VISIBILITY_VISIBLE, None, MsgFolder.SENT)
-        assertReleaseCount("O", Msg.STATUS_QUEUED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.OUTBOX)
-        assertReleaseCount("O", Msg.STATUS_FAILED, Msg.VISIBILITY_VISIBLE, flow, MsgFolder.FAILED)
+        assertDeleteCount("O", Msg.STATUS_SENT, Msg.VISIBILITY_VISIBLE, None, MsgFolder.SENT)
+        assertDeleteCount("O", Msg.STATUS_QUEUED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.OUTBOX)
+        assertDeleteCount("O", Msg.STATUS_FAILED, Msg.VISIBILITY_VISIBLE, flow, MsgFolder.FAILED)
 
         # incoming labels
-        assertReleaseCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.INBOX)
-        assertReleaseCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.ARCHIVED)
-        assertReleaseCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, flow, MsgFolder.HANDLED)
+        assertDeleteCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.INBOX)
+        assertDeleteCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, None, MsgFolder.ARCHIVED)
+        assertDeleteCount("I", Msg.STATUS_HANDLED, Msg.VISIBILITY_VISIBLE, flow, MsgFolder.HANDLED)
 
     def test_big_ids(self):
         # create an incoming message with big id
@@ -295,7 +295,7 @@ class MsgTest(TembaTest, CRUDLTestMixin):
         msg = self.create_outgoing_msg(contact, "Hi", flow=flow)
 
         # Msg.flow is unconstrained so we should be able to delete these
-        flow.release(self.admin, interrupt_sessions=False)
+        flow.soft_delete(self.admin, interrupt_sessions=False)
         flow.delete()
 
         msg.refresh_from_db()

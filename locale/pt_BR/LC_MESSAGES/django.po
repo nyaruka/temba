@@ -1141,6 +1141,25 @@ msgid "Access Key"
 msgstr "Chave de acesso"
 
 #, python-format
+msgid "%(link)s provides voice numbers in Ghana. If you have an IVR number with them, connect it to make and receive calls. Calls can only play recorded audio, so every message in your voice flows needs a recording."
+msgstr "%(link)s fornece números de voz em Gana. Se você tem um número de URA com eles, conecte-o para fazer e receber chamadas. As chamadas só podem reproduzir áudio gravado, portanto cada mensagem dos seus fluxos de voz precisa de uma gravação."
+
+msgid "To finish configuring this channel, you'll need to have mNotify set the following callback URL for your number. Voice flows on this channel need a recording for every message as text can't be read out."
+msgstr "Para concluir a configuração deste canal, você precisará pedir à mNotify que defina a seguinte URL de retorno de chamada para o seu número. Os fluxos de voz neste canal precisam de uma gravação para cada mensagem, pois o texto não pode ser lido em voz alta."
+
+msgid "All call events for your number are sent to this URL. Keep it private as it includes a secret."
+msgstr "Todos os eventos de chamada do seu número são enviados para esta URL. Mantenha-a privada, pois ela inclui um segredo."
+
+msgid "e.g. 0501234567"
+msgstr "ex. 0501234567"
+
+msgid "Not a valid phone number."
+msgstr "Não é um número de telefone válido."
+
+msgid "Not a Ghanaian phone number."
+msgstr "Não é um número de telefone de Gana."
+
+#, python-format
 msgid "%(link)s is a French messaging platform with direct connections to mobile operators, used by more than 3,000 clients. Connect a service you have with MTarget to send and receive SMS in France and internationally."
 msgstr "%(link)s é uma plataforma francesa de mensagens com conexões diretas a operadoras móveis, usada por mais de 3.000 clientes. Conecte um serviço que você tem com a MTarget para enviar e receber SMS na França e no exterior."
 
@@ -1449,6 +1468,9 @@ msgstr "Não foi possível registrar os webhooks: %(resp)s"
 msgid "Unable to remove webhooks: %(resp)s"
 msgstr "Não foi possível remover os webhooks: %(resp)s"
 
+msgid "Created in the Turn.io settings under API & Webhooks, with an expiry date after which the channel stops working."
+msgstr "Criado nas configurações da Turn.io em API & Webhooks, com uma data de expiração após a qual o canal deixa de funcionar."
+
 msgid "Access Token"
 msgstr "Token de acesso"
 
@@ -1461,11 +1483,14 @@ msgstr "Namespace"
 msgid "The namespace of your WhatsApp templates."
 msgstr "O namespace dos seus modelos do WhatsApp."
 
-msgid "Unable to check WhatsApp enterprise account, please check username and password"
-msgstr "Não foi possível checar a conta empresarial do Whatsapp, por favor verifique nome do usuário e senha"
+msgid "Unable to access Turn.io with this token."
+msgstr "Não foi possível acessar a Turn.io com este token."
 
 msgid "Unable to access Messages templates from turn.io"
 msgstr "Não foi possível acessar os templates de mensagens da turn.io"
+
+msgid "Replaces the token the channel is using, which is kept if this is blank."
+msgstr "Substitui o token que o canal está usando, que é mantido se isto ficar em branco."
 
 #, python-format
 msgid "%(link)s offers phone numbers in many countries, and a number from your Twilio account can handle both SMS and voice calls, so contacts can text it or call it and be answered by your flows. Where the number supports it, messages can include photos and other media."
@@ -2157,9 +2182,6 @@ msgstr "Deletar todos"
 msgid "Usages"
 msgstr "Usos"
 
-msgid "Not a valid phone number."
-msgstr "Não é um número de telefone válido."
-
 msgid "An error occurred updating your contact. Please try again later."
 msgstr "Um erro ocorrei ao atualizar o contato. Por favor tente novamente mais tarde."
 
@@ -2486,6 +2508,9 @@ msgstr "Interrompido"
 
 msgid "Progress"
 msgstr "Progresso"
+
+msgid "Webhook Call"
+msgstr "Chamada de webhook"
 
 msgid "Editor"
 msgstr "Editor"
@@ -3417,30 +3442,6 @@ msgstr "Código de confirmação inválido"
 msgid "Getting Started"
 msgstr "Introduzindo"
 
-msgid "WhatsApp Templates Synced"
-msgstr "Templates do WhatsApp sincronizados"
-
-msgid "WhatsApp Tokens Synced"
-msgstr "Tokens do WhatsApp sincronizados"
-
-msgid "WhatsApp Contacts Refreshed"
-msgstr "Contatos do WhatsApp atualizados"
-
-msgid "WhatsApp Health Check"
-msgstr "Verificação de saúde do WhatsApp"
-
-msgid "Failed Webhooks"
-msgstr "Webhooks com falha"
-
-msgid "All logs"
-msgstr "Todos os logs"
-
-msgid "Errors"
-msgstr "Erros"
-
-msgid "Sync Logs"
-msgstr "Logs de sincronização"
-
 msgid "Yearly"
 msgstr "Anualmente"
 
@@ -3654,6 +3655,9 @@ msgstr "Novo tópico"
 
 msgid "Export Raw"
 msgstr "Exportar bruto"
+
+msgid "Edit Topic"
+msgstr "Editar tópico"
 
 msgid "Add Note"
 msgstr "Adicionar nota"
@@ -4116,6 +4120,19 @@ msgstr "Autenticação de dois fatores"
 msgid "Sessions"
 msgstr "Sessões"
 
+msgid "Copy your new token now."
+msgstr "Copie seu novo token agora."
+
+msgid "For your security it won't be shown again. If you lose it, delete it and create a new one."
+msgstr "Por sua segurança, ele não será exibido novamente. Se você perdê-lo, exclua-o e crie um novo."
+
+#, python-format
+msgid "You already have the maximum of %(limit)s tokens. Delete one to create a new one."
+msgstr "Você já tem o máximo de %(limit)s tokens. Exclua um para criar um novo."
+
+msgid "Create a new token for accessing the API? Its key will only be shown once, so be ready to copy it."
+msgstr "Criar um novo token para acessar a API? A chave dele só será exibida uma vez, então esteja pronto para copiá-la."
+
 #, python-format
 msgid "You are about to delete the API token <b>%(prefix)s</b>. There is no way to undo this. Are you sure?"
 msgstr "Você está prestes a deletar o token de API <b>%(prefix)s</b>. Não é possível desfazer isso. Você tem certeza?"
@@ -4123,15 +4140,12 @@ msgstr "Você está prestes a deletar o token de API <b>%(prefix)s</b>. Não é 
 msgid "Delete Token"
 msgstr "Deletar token"
 
+msgid "No tokens"
+msgstr "Nenhum token"
+
 #, python-format
 msgid "These are your personal tokens for accessing the <a href=\"%(api_url)s\">API</a>. You can have a maximum of %(limit)s."
 msgstr "Estes são os seus tokens pessoais para acessar a <a href=\"%(api_url)s\">API</a>. Você pode ter no máximo %(limit)s."
-
-msgid "Last Used"
-msgstr "Último uso"
-
-msgid "No tokens"
-msgstr "Nenhum token"
 
 msgid "Endpoints"
 msgstr "Endpoints"
@@ -4795,8 +4809,21 @@ msgstr "Você pode facilmente conectar números de WhatsApp TextIt inserindo as 
 msgid "To get started, you'll need your number and Commio account ID, along with your Commio username and an API token, which you can create under API, Tokens in the Commio customer portal."
 msgstr "Para começar, você vai precisar do seu número e do ID da sua conta Commio, junto com seu nome de usuário da Commio e um token de API, que você pode criar em API, Tokens no portal do cliente da Commio."
 
-msgid "To get started, you'll need your WhatsApp number along with its username, password, access token and namespace, all of which are under Settings &gt; API &amp; Webhooks in Turn."
-msgstr "Para começar, você vai precisar do seu número do WhatsApp, junto com o nome de usuário, a senha, o token de acesso e o namespace dele, todos em Settings &gt; API &amp; Webhooks no Turn."
+msgid "To get started, you'll need your WhatsApp number along with its access token and namespace, and an API token created in Turn.io:"
+msgstr "Para começar, você precisará do seu número do WhatsApp junto com o token de acesso e o namespace, e de um token API criado na Turn.io:"
+
+msgid "In Turn.io, open Settings &gt; API &amp; Webhooks."
+msgstr "Na Turn.io, abra Settings &gt; API &amp; Webhooks."
+
+msgid "Click Create a Token."
+msgstr "Clique em Create a Token."
+
+msgid "Give the token a name and an expiration date, then copy it into the form below."
+msgstr "Dê ao token um nome e uma data de expiração e depois copie-o para o formulário abaixo."
+
+#, python-format
+msgid "See Turn.io's %(link)sauthentication documentation%(endlink)s for more about API tokens."
+msgstr "Consulte a %(link)sdocumentação de autenticação%(endlink)s da Turn.io para saber mais sobre tokens API."
 
 msgid "To get started, pick a number that's already on your Twilio account, or search for a new one to buy. Buying a number charges your Twilio account."
 msgstr "Para começar, escolha um número que já esteja na sua conta Twilio ou pesquise um novo para comprar. A compra de um número é cobrada na sua conta Twilio."
@@ -5062,6 +5089,9 @@ msgstr[0] "Ignorado %(count)s registro por causa de erros"
 msgstr[1] "Ignorado %(count)s registros por causa de erros"
 msgstr[2] "Ignorado %(count)s registros por causa de erros"
 
+msgid "Errors"
+msgstr "Erros"
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr "Linha %(row)s:%(message)s"
@@ -5120,6 +5150,12 @@ msgstr "Tempo do Dia"
 
 msgid "Runs"
 msgstr "Execuções"
+
+msgid "Elapsed"
+msgstr "Decorrido"
+
+msgid "No webhook calls yet"
+msgstr "Ainda não há chamadas de webhook"
 
 #, python-format
 msgid "<b>%(name)s</b> cannot be deleted since it is a parent to other labels."
@@ -6049,21 +6085,6 @@ msgstr "Aprenda - %(video_name)s"
 msgid "More Videos"
 msgstr "Mais vídeos"
 
-msgid "No sync logs yet."
-msgstr "Ainda não há logs de sincronização."
-
-msgid "No sync events yet"
-msgstr "Ainda não há eventos de sincronização"
-
-msgid "Channel Event"
-msgstr "Evento do canal"
-
-msgid "Elapsed"
-msgstr "Decorrido"
-
-msgid "No webhook calls yet"
-msgstr "Ainda não há chamadas de webhook"
-
 msgid "Select when you would like the message to be sent"
 msgstr "Selecione quando você gostaria que a mensagem seja enviada"
 
@@ -6241,8 +6262,11 @@ msgstr "Falha ao carregar"
 msgid "Any tickets opened within the selected date range will be included. You may optionally include additional columns for fields for each contact."
 msgstr "Serão incluídos todos os tickets abertos dentro do intervalo de datas selecionado. Você pode, opcionalmente, incluir colunas adicionais para os campos de cada contato."
 
-msgid "Edit Topic"
-msgstr "Editar tópico"
+msgid "You're all caught up"
+msgstr "Você está em dia"
+
+msgid "No tickets"
+msgstr "Nenhum ticket"
 
 msgid "All agents"
 msgstr "Todos os agentes"
@@ -6255,9 +6279,6 @@ msgstr "Mais recentes"
 
 msgid "See more tickets"
 msgstr "Ver mais tickets"
-
-msgid "You're all caught up"
-msgstr "Você está em dia"
 
 msgid "There are no tickets here waiting on you. New ones will show up here as they come in."
 msgstr "Não há tickets aqui esperando por você. Os novos aparecerão aqui assim que chegarem."

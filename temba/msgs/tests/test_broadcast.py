@@ -115,15 +115,15 @@ class BroadcastTest(TembaTest):
         self.assertEqual(2, Msg.objects.count())
         self.assertEqual(1, Schedule.objects.count())
 
-        bcast2.delete(self.admin, soft=True)
+        bcast2.soft_delete(self.admin)
 
         self.assertEqual(2, Broadcast.objects.count())
         self.assertEqual(2, Msg.objects.count())
         self.assertEqual(0, Schedule.objects.count())  # schedule actually deleted
 
         # schedule should also be inactive
-        bcast2.delete(self.admin, soft=False)
-        bcast3.delete(self.admin, soft=False)
+        bcast2.delete()
+        bcast3.delete()
 
         self.assertEqual(0, Broadcast.objects.count())
         self.assertEqual(0, Msg.objects.count())

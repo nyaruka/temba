@@ -4,6 +4,7 @@ from django.conf import settings
 from django.test.utils import override_settings
 from django.urls import reverse
 
+from temba.msgs.models import MsgSegment
 from temba.tests import CRUDLTestMixin, MockResponse, TembaTest
 from temba.utils.views.mixins import TEMBA_MENU_SELECTION
 
@@ -507,6 +508,12 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         )
         msg1 = self.create_outgoing_msg(contact, "Message 1", channel=self.channel, status="D", logs=[log1, log2])
 
+        # with a status log on one of its segments
+        log4 = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_STATUS)
+        MsgSegment.objects.create(
+            channel=self.channel, external_identifier="ext1", msg=msg1, status="D", log_uuids=[log4.uuid]
+        )
+
         # create another msg and log that shouldn't be included
         log3 = self.create_channel_log(
             self.channel,
@@ -529,9 +536,10 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertRequestDisallowed(logs_url, [None, self.editor, self.agent, self.admin2])
         response = self.assertReadFetch(logs_url, [self.admin], context_object=self.channel)
-        self.assertEqual(2, len(response.context["logs"]))
+        self.assertEqual(3, len(response.context["logs"]))
         self.assertEqual("https://foo.bar/send1", response.context["logs"][0]["http_logs"][0]["url"])
         self.assertEqual("https://foo.bar/send2", response.context["logs"][1]["http_logs"][0]["url"])
+        self.assertEqual("msg_status", response.context["logs"][2]["type"])
 
         response = self.client.get(logs_url)
         self.assertEqual("/settings/channels", response.headers[TEMBA_MENU_SELECTION])

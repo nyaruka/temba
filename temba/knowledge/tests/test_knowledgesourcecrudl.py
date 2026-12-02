@@ -5,6 +5,7 @@ from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.knowledge.models import KnowledgeChunk, KnowledgeItem, KnowledgeSource
 from temba.orgs.models import Org
@@ -119,7 +120,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertContentMenu(shortcuts_url, self.admin, ["New"])
 
         # 404 if the system source is somehow absent
-        self.org.sources.filter(source_type=KnowledgeSource.TYPE_SHORTCUTS).update(is_active=False)
+        self.org.sources.filter(source_type=KnowledgeSource.TYPE_SHORTCUTS).update(deleted_on=timezone.now())
         response = self.requestView(shortcuts_url, self.admin)
         self.assertEqual(404, response.status_code)
 

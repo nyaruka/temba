@@ -812,7 +812,7 @@ def apply_modifiers(org, user, contacts, modifiers: list):
                 update_groups_locally(contact, [g.uuid for g in mod.groups], add=add)
 
         elif mod.type == "ticket":
-            topic = org.topics.get(uuid=mod.topic.uuid, is_active=True)
+            topic = org.topics.get(uuid=mod.topic.uuid, deleted_on=None)
             assignee = org.users.get(uuid=mod.assignee.uuid, is_active=True) if mod.assignee else None
             for contact in contacts:
                 # a contact can only have one pending or open ticket

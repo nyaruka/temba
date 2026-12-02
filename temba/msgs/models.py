@@ -28,7 +28,14 @@ from temba.orgs.models import DependencyMixin, Export, ExportType, Org
 from temba.schedules.models import Schedule
 from temba.utils import languages, on_transaction_commit
 from temba.utils.export.models import MultiSheetExporter
-from temba.utils.models import CreatedByMixin, LegacyIDMixin, ModifiedByMixin, OrgAsset, SoftDeleteMixin
+from temba.utils.models import (
+    CreatedByMixin,
+    DeletedOnMixin,
+    LegacyIDMixin,
+    LegacyIsActiveMixin,
+    ModifiedByMixin,
+    OrgAsset,
+)
 from temba.utils.models.counts import BaseSquashableCount
 from temba.utils.s3 import public_file_storage
 from temba.utils.uuid import uuid4, uuid7_range
@@ -177,7 +184,7 @@ class Media(CreatedByMixin):
         ]
 
 
-class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     A broadcast is a message that is sent out to more than one recipient, such
     as a ContactGroup or a list of Contacts. It's nothing more than a way to tie
@@ -318,31 +325,31 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin)
         self.modified_by = user
         self.save(update_fields=("status", "modified_by", "modified_on"))
 
-    def delete(self, user, *, soft: bool):
-        if soft:
-            assert self.schedule, "can only soft delete scheduled broadcasts"
-            schedule = self.schedule
+    def soft_delete(self, user):
+        assert self.schedule, "can only soft delete scheduled broadcasts"
+        schedule = self.schedule
 
-            self.schedule = None
-            self.modified_by = user
-            self.modified_on = timezone.now()
-            self.is_active = False
-            self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active"))
+        self.schedule = None
+        self.modified_by = user
+        self.modified_on = timezone.now()
+        self.is_active = False
+        self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active"))
 
-            schedule.delete()
-        else:
-            for child in self.children.all():
-                child.delete(user, soft=False)
+        schedule.delete()
 
-            for msg in self.msgs.all():
-                msg.delete()
+    def delete(self):
+        for child in self.children.all():
+            child.delete()
 
-            BroadcastMsgCount.objects.filter(broadcast=self).delete()
+        for msg in self.msgs.all():
+            msg.delete()
 
-            super().delete()
+        BroadcastMsgCount.objects.filter(broadcast=self).delete()
 
-            if self.schedule:
-                self.schedule.delete()
+        super().delete()
+
+        if self.schedule:
+            self.schedule.delete()
 
     def update_recipients(self, *, groups=None, contacts=None):
         """
@@ -532,6 +539,10 @@ class Msg(models.Model):
     STATUS_READ = "R"  # outgoing msg having received read confirmation from channel
     STATUS_ERRORED = "E"  # outgoing msg which has errored and will be retried
     STATUS_FAILED = "F"  # outgoing msg which has failed permanently
+
+    # the order in which the parts of a wired message advance, other than failing
+    SEGMENT_PROGRESSION = (STATUS_WIRED, STATUS_SENT, STATUS_DELIVERED, STATUS_READ)
+
     STATUS_CHOICES = (
         (STATUS_PENDING, _("Pending")),
         (STATUS_HANDLED, _("Handled")),
@@ -713,8 +724,29 @@ class Msg(models.Model):
         """
         return Attachment.parse_all(self.attachments)
 
+    def get_status(self) -> str:
+        """
+        Gets the status of this message. Once an outgoing message is wired, its provider's reports on its parts are
+        recorded on its segments rather than the message, and it takes their status: failed if any part failed,
+        otherwise that of its least advanced part. Prefetch segments when calling this for many messages.
+        """
+        if self.status != self.STATUS_WIRED:
+            return self.status
+
+        statuses = {s.status for s in self.segments.all()}
+        if not statuses:
+            return self.status
+        if self.STATUS_FAILED in statuses:
+            return self.STATUS_FAILED
+
+        return min(statuses, key=self.SEGMENT_PROGRESSION.index)
+
     def get_logs(self) -> list:
-        return ChannelLog.get_by_uuid(self.channel, self.log_uuids or [])
+        uuids = list(self.log_uuids or [])
+        for segment_uuids in self.segments.values_list("log_uuids", flat=True):
+            uuids.extend(segment_uuids or [])
+
+        return ChannelLog.get_by_uuid(self.channel, list(dict.fromkeys(uuids)))  # DynamoDB rejects duplicate keys
 
     def handle(self):  # pragma: no cover
         """
@@ -866,6 +898,31 @@ class Msg(models.Model):
         ]
 
 
+class MsgSegment(models.Model):
+    """
+    One of the external identifiers a provider returned for an outgoing message, e.g. one per part of a message it
+    split. Rows are written and updated by courier, which looks status reports up by channel and identifier and derives
+    the message's status from those of its segments.
+    """
+
+    pk = models.CompositePrimaryKey("channel", "external_identifier")
+    channel = models.ForeignKey(  # only to key lookups, so unconstrained and indexed by the primary key
+        "channels.Channel", on_delete=models.DO_NOTHING, db_constraint=False, db_index=False
+    )
+    external_identifier = models.CharField(max_length=255)
+    msg = models.ForeignKey(Msg, on_delete=models.DB_CASCADE, related_name="segments")
+    status = models.CharField(max_length=1, choices=Msg.STATUS_CHOICES)  # unindexed so status updates can be HOT
+    log_uuids = ArrayField(models.UUIDField(), null=True)  # status report logs, kept off the message row
+
+    @classmethod
+    def check(cls, **kwargs):
+        # Django won't mix a database level cascade with the Python level PROTECTs on Msg's own foreign keys, but those
+        # never delete a message so can't skip the database cascade. Cascading in the database means messages deleted
+        # outside of Django, e.g. by the archiver, don't leave segments behind.
+        msg_field = cls._meta.get_field("msg")
+        return [e for e in super().check(**kwargs) if not (e.id == "fields.E323" and e.obj is msg_field)]
+
+
 class BroadcastMsgCount(BaseSquashableCount):
     """
     Maintains count of how many msgs are tied to a broadcast
@@ -1003,7 +1060,7 @@ def msg_uuid_bounds(after, before) -> tuple:
     return lower, upper
 
 
-class Label(OrgAsset, DependencyMixin):
+class Label(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     Labels represent both user defined labels and folders of labels. User defined labels that can be applied to messages
     much the same way labels or tags apply to messages in web-based email services.
@@ -1075,8 +1132,8 @@ class Label(OrgAsset, DependencyMixin):
         if msgs:
             mailroom.get_client().msg_label(self.org, self, msgs, add=add)
 
-    def release(self, user):
-        super().release(user)  # releases flow dependencies
+    def soft_delete(self, user):
+        super().soft_delete(user)  # clears flow dependencies
 
         # delete labellings of messages with this label (not the actual messages)
         MsgLabel.objects.filter(label=self).delete()
@@ -1084,9 +1141,9 @@ class Label(OrgAsset, DependencyMixin):
         self.counts.all().delete()
 
         self.name = self._deleted_name()
-        self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
     def __str__(self):  # pragma: needs cover
         return self.name
@@ -1098,7 +1155,7 @@ class Label(OrgAsset, DependencyMixin):
 class MsgLabel(models.Model):
     """
     The labelling of a message with a label. Rows are written by mailroom - labelling goes through it - and only
-    removed here when a label is released. Counts per label are maintained by database triggers (see LabelCount).
+    removed here when a label is deleted. Counts per label are maintained by database triggers (see LabelCount).
 
     The message's uuid is duplicated here so that a label's messages can be paged and date-bounded by uuid (time
     ordered, as message uuids are v7) from the index on (label, -msg_uuid) alone, the same way the folder views page
@@ -1298,6 +1355,7 @@ class MessageExport(ExportType):
                 Prefetch("contact", queryset=Contact.objects.only("uuid", "name")),
                 Prefetch("flow", queryset=Flow.objects.only("uuid", "name")),
                 Prefetch("labels", queryset=Label.objects.only("uuid", "name").order_by("name")),
+                Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "status")),
             ),
             using="readonly",
         ):

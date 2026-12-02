@@ -37,11 +37,11 @@ class GlobalTest(TembaTest):
             self.assertEqual(1, g2.usage_count)
             self.assertEqual(0, g3.usage_count)
 
-        global1.release(self.admin)
-        global2.release(self.admin)
-        global3.release(self.admin)
+        global1.soft_delete(self.admin)
+        global2.soft_delete(self.admin)
+        global3.soft_delete(self.admin)
 
-        self.assertEqual(0, Global.objects.filter(is_active=True).count())
+        self.assertEqual(0, Global.objects.filter(deleted_on=None).count())
 
     def test_make_key(self):
         self.assertEqual("org_name", Global.make_key("Org Name"))

@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.urls import reverse
 
-from temba.request_logs.models import HTTPLog
 from temba.tests import CRUDLTestMixin, TembaTest
 
 from ..models import ChannelLog
@@ -346,4 +345,4 @@ Content-Type: application/json
 
             # when we can't identify the contact, the URL (shown twice, as the request's and its tooltip), request and
             # response body are masked
-            self.assertContains(response, HTTPLog.REDACT_MASK, count=5)
+            self.assertContains(response, ChannelLog.REDACT_MASK, count=5)

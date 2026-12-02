@@ -116,7 +116,7 @@ class TopicsEndpointTest(APITest):
         )
 
         # try creating a new topic after reaching the limit
-        current_count = self.org.topics.filter(is_system=False, is_active=True).count()
+        current_count = self.org.topics.filter(is_system=False, deleted_on=None).count()
         with override_settings(ORG_LIMIT_DEFAULTS={"topics": current_count}):
             response = self.assertPost(
                 endpoint_url,

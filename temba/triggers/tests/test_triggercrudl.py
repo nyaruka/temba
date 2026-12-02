@@ -80,7 +80,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # create a facebook channel and delete our Android channel
         self.create_channel("FB", "Facebook Channel", "1234567")
-        self.channel.release(self.admin)
+        self.channel.soft_delete(self.admin)
 
         response = self.client.get(create_url)
         self.assertContains(response, create_new_convo_url)
@@ -933,7 +933,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(datetime(2021, 6, 24, 12, 0, 0, 0).replace(tzinfo=tz), next_fire)  # Thu 24th
 
         # deleted triggers can't be updated
-        trigger.release(self.admin)
+        trigger.soft_delete(self.admin)
 
         self.assertRequestDisallowed(update_url, [self.admin])
 

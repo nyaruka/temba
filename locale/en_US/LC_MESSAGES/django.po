@@ -1123,6 +1123,25 @@ msgid "Access Key"
 msgstr ""
 
 #, python-format
+msgid "%(link)s provides voice numbers in Ghana. If you have an IVR number with them, connect it to make and receive calls. Calls can only play recorded audio, so every message in your voice flows needs a recording."
+msgstr ""
+
+msgid "To finish configuring this channel, you'll need to have mNotify set the following callback URL for your number. Voice flows on this channel need a recording for every message as text can't be read out."
+msgstr ""
+
+msgid "All call events for your number are sent to this URL. Keep it private as it includes a secret."
+msgstr ""
+
+msgid "e.g. 0501234567"
+msgstr ""
+
+msgid "Not a valid phone number."
+msgstr ""
+
+msgid "Not a Ghanaian phone number."
+msgstr ""
+
+#, python-format
 msgid "%(link)s is a French messaging platform with direct connections to mobile operators, used by more than 3,000 clients. Connect a service you have with MTarget to send and receive SMS in France and internationally."
 msgstr ""
 
@@ -1431,6 +1450,9 @@ msgstr ""
 msgid "Unable to remove webhooks: %(resp)s"
 msgstr ""
 
+msgid "Created in the Turn.io settings under API & Webhooks, with an expiry date after which the channel stops working."
+msgstr ""
+
 msgid "Access Token"
 msgstr ""
 
@@ -1443,10 +1465,13 @@ msgstr ""
 msgid "The namespace of your WhatsApp templates."
 msgstr ""
 
-msgid "Unable to check WhatsApp enterprise account, please check username and password"
+msgid "Unable to access Turn.io with this token."
 msgstr ""
 
 msgid "Unable to access Messages templates from turn.io"
+msgstr ""
+
+msgid "Replaces the token the channel is using, which is kept if this is blank."
 msgstr ""
 
 #, python-format
@@ -2130,9 +2155,6 @@ msgstr ""
 msgid "Usages"
 msgstr ""
 
-msgid "Not a valid phone number."
-msgstr ""
-
 msgid "An error occurred updating your contact. Please try again later."
 msgstr ""
 
@@ -2458,6 +2480,9 @@ msgid "Interrupted"
 msgstr ""
 
 msgid "Progress"
+msgstr ""
+
+msgid "Webhook Call"
 msgstr ""
 
 msgid "Editor"
@@ -3389,30 +3414,6 @@ msgstr ""
 msgid "Getting Started"
 msgstr ""
 
-msgid "WhatsApp Templates Synced"
-msgstr ""
-
-msgid "WhatsApp Tokens Synced"
-msgstr ""
-
-msgid "WhatsApp Contacts Refreshed"
-msgstr ""
-
-msgid "WhatsApp Health Check"
-msgstr ""
-
-msgid "Failed Webhooks"
-msgstr ""
-
-msgid "All logs"
-msgstr ""
-
-msgid "Errors"
-msgstr ""
-
-msgid "Sync Logs"
-msgstr ""
-
 msgid "Yearly"
 msgstr ""
 
@@ -3625,6 +3626,9 @@ msgid "New Topic"
 msgstr ""
 
 msgid "Export Raw"
+msgstr ""
+
+msgid "Edit Topic"
 msgstr ""
 
 msgid "Add Note"
@@ -4087,6 +4091,19 @@ msgstr ""
 msgid "Sessions"
 msgstr ""
 
+msgid "Copy your new token now."
+msgstr ""
+
+msgid "For your security it won't be shown again. If you lose it, delete it and create a new one."
+msgstr ""
+
+#, python-format
+msgid "You already have the maximum of %(limit)s tokens. Delete one to create a new one."
+msgstr ""
+
+msgid "Create a new token for accessing the API? Its key will only be shown once, so be ready to copy it."
+msgstr ""
+
 #, python-format
 msgid "You are about to delete the API token <b>%(prefix)s</b>. There is no way to undo this. Are you sure?"
 msgstr ""
@@ -4094,14 +4111,11 @@ msgstr ""
 msgid "Delete Token"
 msgstr ""
 
+msgid "No tokens"
+msgstr ""
+
 #, python-format
 msgid "These are your personal tokens for accessing the <a href=\"%(api_url)s\">API</a>. You can have a maximum of %(limit)s."
-msgstr ""
-
-msgid "Last Used"
-msgstr ""
-
-msgid "No tokens"
 msgstr ""
 
 msgid "Endpoints"
@@ -4765,7 +4779,20 @@ msgstr ""
 msgid "To get started, you'll need your number and Commio account ID, along with your Commio username and an API token, which you can create under API, Tokens in the Commio customer portal."
 msgstr ""
 
-msgid "To get started, you'll need your WhatsApp number along with its username, password, access token and namespace, all of which are under Settings &gt; API &amp; Webhooks in Turn."
+msgid "To get started, you'll need your WhatsApp number along with its access token and namespace, and an API token created in Turn.io:"
+msgstr ""
+
+msgid "In Turn.io, open Settings &gt; API &amp; Webhooks."
+msgstr ""
+
+msgid "Click Create a Token."
+msgstr ""
+
+msgid "Give the token a name and an expiration date, then copy it into the form below."
+msgstr ""
+
+#, python-format
+msgid "See Turn.io's %(link)sauthentication documentation%(endlink)s for more about API tokens."
 msgstr ""
 
 msgid "To get started, pick a number that's already on your Twilio account, or search for a new one to buy. Buying a number charges your Twilio account."
@@ -5028,6 +5055,9 @@ msgid_plural "Ignored %(count)s records because of errors"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Errors"
+msgstr ""
+
 #, python-format
 msgid "Row %(row)s: %(message)s"
 msgstr ""
@@ -5085,6 +5115,12 @@ msgid "Time of Day"
 msgstr ""
 
 msgid "Runs"
+msgstr ""
+
+msgid "Elapsed"
+msgstr ""
+
+msgid "No webhook calls yet"
 msgstr ""
 
 #, python-format
@@ -6006,21 +6042,6 @@ msgstr ""
 msgid "More Videos"
 msgstr ""
 
-msgid "No sync logs yet."
-msgstr ""
-
-msgid "No sync events yet"
-msgstr ""
-
-msgid "Channel Event"
-msgstr ""
-
-msgid "Elapsed"
-msgstr ""
-
-msgid "No webhook calls yet"
-msgstr ""
-
 msgid "Select when you would like the message to be sent"
 msgstr ""
 
@@ -6196,7 +6217,10 @@ msgstr ""
 msgid "Any tickets opened within the selected date range will be included. You may optionally include additional columns for fields for each contact."
 msgstr ""
 
-msgid "Edit Topic"
+msgid "You're all caught up"
+msgstr ""
+
+msgid "No tickets"
 msgstr ""
 
 msgid "All agents"
@@ -6209,9 +6233,6 @@ msgid "Most recent"
 msgstr ""
 
 msgid "See more tickets"
-msgstr ""
-
-msgid "You're all caught up"
 msgstr ""
 
 msgid "There are no tickets here waiting on you. New ones will show up here as they come in."

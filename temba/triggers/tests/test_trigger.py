@@ -375,11 +375,11 @@ class TriggerTest(TembaTest):
         trigger1.archive(self.admin)
         self.assertFalse(Trigger.is_limit_reached(self.org))
 
-        # and neither do released ones
+        # and neither do deleted ones
         trigger1.restore(self.admin)
         self.assertTrue(Trigger.is_limit_reached(self.org))
 
-        trigger1.release(self.admin)
+        trigger1.soft_delete(self.admin)
         self.assertFalse(Trigger.is_limit_reached(self.org))
 
     @override_settings(ORG_LIMIT_DEFAULTS={"triggers": 1})
@@ -582,7 +582,7 @@ class TriggerTest(TembaTest):
         self.assertTrue(KeywordTriggerType.is_valid_keyword("👋"))
 
     @patch("temba.channels.types.facebook_legacy.FacebookLegacyType.deactivate_trigger")
-    def test_release(self, mock_deactivate_trigger):
+    def test_soft_delete(self, mock_deactivate_trigger):
         channel = self.create_channel("FB", "Facebook", "234567")
         flow = self.create_flow("Test")
         group = self.create_group("Trigger Group", [])
@@ -596,7 +596,7 @@ class TriggerTest(TembaTest):
             schedule=Schedule.create(self.org, timezone.now(), Schedule.REPEAT_MONTHLY),
         )
 
-        trigger.release(self.admin)
+        trigger.soft_delete(self.admin)
 
         trigger.refresh_from_db()
         self.assertFalse(trigger.is_active)

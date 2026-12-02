@@ -27,7 +27,7 @@ from temba.utils.uuid import is_uuid
 logger = logging.getLogger(__name__)
 
 
-class Shortcut(OrgAsset):
+class Shortcut(OrgAsset, DeletedOnMixin):
     """
     A canned response available from the ticketing interface.
     """
@@ -56,13 +56,13 @@ class Shortcut(OrgAsset):
         if source:
             source.mark_pending()
 
-    def release(self, user):
-        self.is_active = False
+    def soft_delete(self, user):
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
 
         with transaction.atomic():
-            self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+            self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
             self.mark_knowledge_pending()
 
     class Meta:
@@ -73,7 +73,7 @@ class Shortcut(OrgAsset):
         ]
 
 
-class Topic(OrgAsset, DependencyMixin):
+class Topic(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     The topic of a ticket which controls who can access that ticket.
     """
@@ -133,13 +133,13 @@ class Topic(OrgAsset, DependencyMixin):
         Gets the topics accessible to the given user in the given org.
         """
         restricted = cls.get_restriction(org, user)
-        return org.topics.filter(is_active=True) if restricted is None else restricted
+        return org.topics.filter(deleted_on=None) if restricted is None else restricted
 
-    def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system topics"
-        assert not self.tickets.exists(), "can't release topic with tickets"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system topics"
+        assert not self.tickets.exists(), "can't delete topic with tickets"
 
-        super().release(user)
+        super().soft_delete(user)
 
         for team in self.teams.all():
             team.topics.remove(self)
@@ -149,10 +149,10 @@ class Topic(OrgAsset, DependencyMixin):
             [f"tickets:{Ticket.STATUS_OPEN}:{self.id}:", f"tickets:{Ticket.STATUS_CLOSED}:{self.id}:"]
         ).delete()
 
-        self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
     def as_engine_ref(self) -> dict:
         return {"uuid": str(self.uuid), "name": self.name}
@@ -170,7 +170,6 @@ class Team(DeletedOnMixin, OrgAsset):
     topics = models.ManyToManyField(Topic, related_name="teams")
     all_topics = models.BooleanField(default=False)
     is_default = models.BooleanField(default=False)
-    is_active = None
 
     org_limit_key = Org.LIMIT_TEAMS
     max_topics = 10
@@ -201,8 +200,8 @@ class Team(DeletedOnMixin, OrgAsset):
     def get_users(self):
         return self.org.users.filter(orgmembership__team=self)
 
-    def release(self, user):
-        assert not (self.is_system and self.org.is_active), "can't release system teams"
+    def soft_delete(self, user):
+        assert not (self.is_system and not self.org.deleted_on), "can't delete system teams"
 
         # re-assign agents in this team to the default team
         OrgMembership.objects.filter(org=self.org, team=self).update(team=self.org.default_team)

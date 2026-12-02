@@ -11,6 +11,7 @@ from django.utils import timezone
 from temba.channels.models import ChannelTally
 from temba.flows.models import FlowTally
 from temba.knowledge.models import ArticleTally
+from temba.users.models import User
 from temba.utils.crons import cron_task
 from temba.utils.models import delete_in_batches
 
@@ -73,7 +74,7 @@ def expire_invitations():
     expire_before = timezone.now() - settings.INVITATION_VALIDITY
     num_expired = 0
     for invitation in Invitation.objects.filter(created_on__lt=expire_before, is_active=True):
-        invitation.release()
+        invitation.revoke()
         num_expired += 1
 
     return {"expired": num_expired}
@@ -85,7 +86,7 @@ def suspend_restricted_orgs():
     Suspends restricted orgs whose time to resolve the restriction is up
     """
     now = timezone.now()
-    restricted = Org.objects.filter(is_active=True, parent=None, status=Org.STATUS_RESTRICTED, suspends_on__lte=now)
+    restricted = Org.objects.filter(deleted_on=None, parent=None, status=Org.STATUS_RESTRICTED, suspends_on__lte=now)
 
     num_suspended = 0
     for org_id in restricted.values_list("id", flat=True):
@@ -100,14 +101,49 @@ def suspend_restricted_orgs():
     return {"suspended": num_suspended}
 
 
+@cron_task()
+def delete_suspended_orgs():
+    """
+    Deletes suspended orgs whose time to be reactivated is up, except those with children which aren't suspended,
+    since deleting an org deletes its children too
+    """
+    now = timezone.now()
+    due = Org.objects.filter(deleted_on=None, status=Org.STATUS_SUSPENDED, deletes_on__lte=now).order_by("deletes_on")
+
+    num_deleted, num_skipped, num_failed = 0, 0, 0
+    for org_id in due.values_list("id", flat=True):
+        try:
+            # locked like when suspending, so that a reactivation can't happen between checking and deleting
+            with transaction.atomic():
+                org = Org.objects.select_for_update().get(id=org_id)
+                if (
+                    not org.deleted_on
+                    and org.status == Org.STATUS_SUSPENDED
+                    and org.deletes_on
+                    and org.deletes_on <= now
+                ):
+                    if org.children.filter(deleted_on=None).exclude(status=Org.STATUS_SUSPENDED).exists():
+                        num_skipped += 1
+                        continue
+
+                    org.soft_delete(User.get_system_user())
+                    num_deleted += 1
+        except Exception:
+            # one org failing mustn't hold up the others
+            logging.exception(f"exception while deleting suspended org #{org_id}")
+            num_failed += 1
+
+    return {"deleted": num_deleted, "skipped": num_skipped, "failed": num_failed}
+
+
 @cron_task(lock_timeout=7 * 24 * 60 * 60)
 def purge_deleted_orgs():
-    # for each org that was released over 7 days ago, delete it for real
+    # for each org that was soft deleted over 7 days ago, delete it for real
     week_ago = timezone.now() - timedelta(days=Org.DELETE_DELAY_DAYS)
 
     num_deleted, num_failed = 0, 0
 
-    for org in Org.objects.filter(is_active=False, released_on__lt=week_ago, purged_on=None).order_by("released_on"):
+    for org in Org.objects.filter(deleted_on__lt=week_ago, purged_on=None).order_by("deleted_on"):
         start = timezone.now()
 
         try:

@@ -221,8 +221,8 @@ class CampaignTest(TembaTest):
         with self.assertRaises(ValueError):
             ContactField.get_or_create(self.org, self.admin, "planting_date", value_type=ContactField.TYPE_TEXT)
 
-        # release our campaign event
-        event.release(self.admin)
+        # soft delete our campaign event
+        event.soft_delete(self.admin)
 
         # should be able to change our field type now
         ContactField.get_or_create(self.org, self.admin, "planting_date", value_type=ContactField.TYPE_TEXT)

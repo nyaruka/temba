@@ -13,6 +13,7 @@ from temba import mailroom
 from temba.ai.models import LLM
 from temba.ai.types.openai.type import OpenAIType
 from temba.ai.types.openai_azure.type import OpenAIAzureType
+from temba.api.models import APIToken
 from temba.api.tests.mixins import APITestMixin
 from temba.campaigns.models import Campaign, CampaignEvent
 from temba.channels.models import Channel, ChannelLog
@@ -25,10 +26,9 @@ from temba.msgs.models import Broadcast, Msg
 from temba.notifications.incidents.builtin import ChannelDisconnectedIncidentType
 from temba.notifications.types import ExportFinishedNotificationType
 from temba.orgs.models import Org, OrgRole
-from temba.request_logs.models import HTTPLog
 from temba.schedules.models import Schedule
 from temba.templates.models import Template, TemplateTranslation
-from temba.tests import TembaTest, cleanup, matchers, mock_mailroom
+from temba.tests import TembaTest, matchers, mock_mailroom
 from temba.tickets.models import Shortcut, TicketExport, Topic
 from temba.triggers.models import Trigger
 from temba.utils.uuid import uuid4, uuid7
@@ -37,6 +37,61 @@ NUM_BASE_QUERIES = 3  # number of queries required for any request (internal API
 
 
 class EndpointsTest(APITestMixin, TembaTest):
+    def test_api_tokens(self):
+        endpoint_url = reverse("api.internal.api_tokens") + ".json"
+
+        self.assertGetNotPermitted(endpoint_url, [None, self.agent])
+        self.assertPostNotAllowed(endpoint_url)
+        self.assertDeleteNotAllowed(endpoint_url)
+
+        token1 = APIToken.create(self.org, self.admin)
+        token2 = APIToken.create(self.org, self.admin)
+        token2.last_used_on = timezone.now()
+        token2.save(update_fields=("last_used_on",))
+        revoked = APIToken.create(self.org, self.admin)
+        revoked.revoke()
+        APIToken.create(self.org, self.editor)  # other user
+        APIToken.create(self.org2, self.admin2)  # other org
+
+        # only the user's own active tokens, oldest first
+        response = self.assertGet(
+            endpoint_url,
+            [self.admin],
+            results=[
+                {
+                    "id": token1.digest,
+                    "prefix": token1.key[:6],
+                    "created_on": matchers.ISODatetime(),
+                    "last_used_on": None,
+                },
+                {
+                    "id": token2.digest,
+                    "prefix": token2.key[:6],
+                    "created_on": matchers.ISODatetime(),
+                    "last_used_on": matchers.ISODatetime(),
+                },
+            ],
+            num_queries=NUM_BASE_QUERIES + 1,
+        )
+        self.assertEqual("cursor", response.json()["paged_by"])
+
+        # full keys are never served
+        self.assertNotContains(response, token1.key)
+        self.assertNotContains(response, token2.key)
+
+        self.assertGet(
+            endpoint_url,
+            [self.editor],
+            results=[
+                {
+                    "id": matchers.String(),
+                    "prefix": matchers.String(),
+                    "created_on": matchers.ISODatetime(),
+                    "last_used_on": None,
+                }
+            ],
+        )
+
     def test_locations(self):
         endpoint_url = reverse("api.internal.locations") + ".json"
 
@@ -94,7 +149,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         openai = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "GPT-4", {})
         azure = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "azure GPT", {})
         deleted = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "Deleted", {})
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
         system.is_system = True
         system.save(update_fields=("is_system",))
@@ -598,7 +653,7 @@ class EndpointsTest(APITestMixin, TembaTest):
 
         # deleted contacts can't be modified
         deleted = self.create_contact("Del", phone="+250788000000")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         self.assertPost(
             endpoint_url + f"?uuid={deleted.uuid}",
             self.editor,
@@ -866,58 +921,6 @@ class EndpointsTest(APITestMixin, TembaTest):
             self.assertEqual(404, response.status_code)
         self.assertEqual(404, self.client.get(endpoint_url + "&after=nope").status_code)
 
-    def test_channel_http_logs(self):
-        channel = self.create_channel("WAC", "WhatsApp", "1234")
-
-        def create_log(log_type, channel=channel, is_error=False):
-            return HTTPLog.objects.create(
-                org=channel.org,
-                channel=channel,
-                log_type=log_type,
-                url="https://graph.facebook.com/",
-                request="GET / HTTP/1.1",
-                response="HTTP/1.1 200 OK",
-                is_error=is_error,
-                request_time=10,
-            )
-
-        logs = [create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED) for i in range(50)]
-        logs.append(create_log(HTTPLog.WHATSAPP_TOKENS_SYNCED, is_error=True))
-        create_log(HTTPLog.WHATSAPP_TEMPLATES_SYNCED, channel=self.create_channel("WAC", "Other", "5678"))
-
-        endpoint_url = reverse("api.internal.channel_http_logs") + f".json?channel={channel.uuid}"
-
-        self.assertGetNotPermitted(endpoint_url, [None, self.agent, self.editor])
-
-        # all of its syncs, newest first, a page at a time
-        self.login(self.admin)
-        page1 = self.client.get(endpoint_url).json()
-        self.assertEqual(50, len(page1["results"]))
-        self.assertEqual(
-            {
-                "uuid": str(logs[50].id),
-                "type_display": "WhatsApp Tokens Synced",
-                "is_error": True,
-                "elapsed_ms": 10,
-                "created_on": matchers.ISODatetime(),
-                "url": reverse("request_logs.httplog_read", args=[logs[50].id]),
-            },
-            page1["results"][0],
-        )
-
-        page2 = self.client.get(page1["next"]).json()
-        self.assertEqual([str(logs[0].id)], [r["uuid"] for r in page2["results"]])
-        self.assertIsNone(page2["next"])
-
-        # only for channels of types with templates
-        response = self.client.get(reverse("api.internal.channel_http_logs") + f".json?channel={self.channel.uuid}")
-        self.assertEqual(404, response.status_code)
-        self.assertEqual(404, self.client.get(endpoint_url + "&before=nope").status_code)
-        self.assertEqual(
-            404, self.client.get(reverse("api.internal.channel_http_logs") + ".json?channel=x").status_code
-        )
-
-    @cleanup(valkey=True)
     def test_flows(self):
         endpoint_url = reverse("api.internal.flows") + ".json"
 
@@ -1272,8 +1275,8 @@ class EndpointsTest(APITestMixin, TembaTest):
         flows = Article.create(helpdesk, self.admin, "Flows", description="All about flows.")
         nodes = Article.create(helpdesk, self.admin, "Nodes", parent=flows, body="Text\n\n/* check this */")
         contacts = Article.create(helpdesk, self.admin, "Contacts")
-        released = Article.create(helpdesk, self.admin, "Old", parent=flows)
-        released.release(self.admin)
+        deleted = Article.create(helpdesk, self.admin, "Old", parent=flows)
+        deleted.soft_delete(self.admin)
         flows.publish(self.admin)
 
         Article.create(self.org2.sources.get(source_type=KnowledgeSource.TYPE_HELPDESK), self.admin2, "Other")
@@ -1284,7 +1287,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.org.features = [Org.FEATURE_AGENTS]
         self.org.save(update_fields=("features",))
 
-        # depth first, with the parent each article is shown under, and released ones omitted
+        # depth first, with the parent each article is shown under, and deleted ones omitted
         self.assertGet(
             endpoint_url,
             [self.editor, self.admin],
@@ -1324,7 +1327,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         )
 
         # an org whose helpdesk has somehow gone is served an empty tree rather than an error
-        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(is_active=False)
+        self.org.sources.filter(source_type=KnowledgeSource.TYPE_HELPDESK).update(deleted_on=timezone.now())
 
         self.assertGet(endpoint_url, [self.admin], results=[])
 
@@ -1338,7 +1341,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         shortcut1 = Shortcut.create(self.org, self.admin, "Planes", "Planes are...")
         shortcut2 = Shortcut.create(self.org, self.admin, "Trains", "Trains are...")
         deleted = Shortcut.create(self.org, self.admin, "Deleted", "Deleted shortcut")
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         Shortcut.create(self.org2, self.admin, "Cars", "Other org")
 
         self.assertGet(
@@ -1805,7 +1808,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         LLM.objects.filter(id=openai.id).update(roles=LLM.ROLE_TRANSLATE)
         LLM.objects.filter(id=classifier.id).update(roles=LLM.ROLE_CLASSIFY)
         deleted = LLM.create(self.org, self.admin, OpenAIAzureType(), "gpt-35-turbo", "Deleted", {})
-        deleted.release(self.admin)
+        deleted.soft_delete(self.admin)
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
         system.is_system = True
         system.save(update_fields=("is_system",))

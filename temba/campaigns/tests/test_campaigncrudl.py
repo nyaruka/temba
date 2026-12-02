@@ -256,7 +256,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
             self.org, self.admin, campaign, registered, offset=1, unit="H", flow=self.create_flow("Event3Flow")
         )
 
-        self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=True).count(), 1)
+        self.assertEqual(Campaign.objects.filter(id=campaign.id, deleted_on=None).count(), 1)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=True).count(), 3)
 
         delete_url = reverse("campaigns.campaign_delete", args=[campaign.uuid])
@@ -269,10 +269,10 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertDeleteFetch(delete_url, [self.editor, self.admin])
         self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=campaign)
 
-        self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=True).count(), 0)
+        self.assertEqual(Campaign.objects.filter(id=campaign.id, deleted_on=None).count(), 0)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=True).count(), 0)
 
-        self.assertEqual(Campaign.objects.filter(id=campaign.id, is_active=False).count(), 1)
+        self.assertEqual(Campaign.objects.filter(id=campaign.id).exclude(deleted_on=None).count(), 1)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=False).count(), 3)
 
     def test_list(self):

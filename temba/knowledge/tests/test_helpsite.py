@@ -199,6 +199,17 @@ class HelpSiteTest(TembaTest):
         site.save(update_fields=("domain", "domain_verified_on"))
         self.assertTrue(site.is_available)
 
+        # nor is a deleted workspace's site
+        self.org.deleted_on = timezone.now()
+        self.org.save(update_fields=("deleted_on",))
+        site = HelpSite.objects.get(id=site.id)
+        self.assertFalse(site.is_available)
+
+        self.org.deleted_on = None
+        self.org.save(update_fields=("deleted_on",))
+        site = HelpSite.objects.get(id=site.id)
+        self.assertTrue(site.is_available)
+
         # the feature going takes the site with it
         self.org.features = []
         self.org.save(update_fields=("features",))

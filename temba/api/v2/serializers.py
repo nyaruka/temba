@@ -30,6 +30,7 @@ from temba.utils.fields import NameValidator
 from temba.utils.models import changed_fields, field_values
 
 from ..models import BulkActionFailure, Resthook, ResthookSubscriber, WebHookEvent
+from ..support import record_deprecated
 from ..validators import UniqueForOrgValidator
 from . import fields
 
@@ -213,7 +214,7 @@ class ArticleWriteSerializer(WriteSerializer):
     status = serializers.ChoiceField(required=False, choices=list(STATUSES.keys()))
 
     def validate_section(self, value):
-        section = self.context["helpdesk"].articles.filter(uuid=value, parent=None, is_active=True).first()
+        section = self.context["helpdesk"].articles.filter(uuid=value, parent=None, deleted_on=None).first()
         if not section:
             raise serializers.ValidationError("No such section.")
         return section
@@ -232,7 +233,7 @@ class ArticleWriteSerializer(WriteSerializer):
             if "title" not in data:
                 raise serializers.ValidationError({"title": "This field is required."})
 
-            if self.context["helpdesk"].articles.filter(is_active=True).count() >= Article.MAX_ARTICLES:
+            if self.context["helpdesk"].articles.filter(deleted_on=None).count() >= Article.MAX_ARTICLES:
                 raise serializers.ValidationError(f"Helpdesk can't have more than {Article.MAX_ARTICLES} articles.")
             is_section = "section" not in data
 
@@ -262,7 +263,7 @@ class ArticleWriteSerializer(WriteSerializer):
 
             # an article moved into another section goes to the end of it, as a new one would
             if (section := self.validated_data.get("section")) and section.id != article.parent_id:
-                last = helpdesk.articles.filter(parent=section, is_active=True).order_by("-sort_order").first()
+                last = helpdesk.articles.filter(parent=section, deleted_on=None).order_by("-sort_order").first()
                 article.parent = section
                 article.sort_order = (last.sort_order + 1) if last else 0
 
@@ -464,7 +465,7 @@ class CampaignWriteSerializer(WriteSerializer):
         max_length=Campaign.MAX_NAME_LEN,
         validators=[
             NameValidator(Campaign.MAX_NAME_LEN),
-            UniqueForOrgValidator(queryset=Campaign.objects.filter(is_active=True)),
+            UniqueForOrgValidator(queryset=Campaign.objects.filter(deleted_on=None)),
         ],
     )
     group = fields.ContactGroupField(required=True)
@@ -1009,7 +1010,7 @@ class ContactFieldWriteSerializer(WriteSerializer):
         required=False,
         max_length=ContactField.MAX_NAME_LEN,
         validators=[
-            UniqueForOrgValidator(ContactField.objects.filter(is_active=True), ignore_case=True, model_field="name")
+            UniqueForOrgValidator(ContactField.objects.filter(deleted_on=None), ignore_case=True, model_field="name")
         ],
     )
     type = serializers.ChoiceField(required=False, choices=list(TYPES.keys()))
@@ -1019,7 +1020,7 @@ class ContactFieldWriteSerializer(WriteSerializer):
         required=False,
         max_length=ContactField.MAX_NAME_LEN,
         validators=[
-            UniqueForOrgValidator(ContactField.objects.filter(is_active=True), ignore_case=True, model_field="name")
+            UniqueForOrgValidator(ContactField.objects.filter(deleted_on=None), ignore_case=True, model_field="name")
         ],
     )
     value_type = serializers.ChoiceField(required=False, choices=list(VALUE_TYPES.keys()))
@@ -1178,7 +1179,7 @@ class ContactBulkActionSerializer(WriteSerializer):
             Contact.bulk_change_status(user, contacts, modifiers.Status.ACTIVE, via_api=True)
         elif action == self.DELETE:
             for contact in contacts:
-                contact.release(user)
+                contact.soft_delete(user)
 
 
 class FlowReadSerializer(ReadSerializer):
@@ -1423,7 +1424,7 @@ class GlobalWriteSerializer(WriteSerializer):
     name = serializers.CharField(
         required=False,
         max_length=Global.MAX_NAME_LEN,
-        validators=[UniqueForOrgValidator(queryset=Global.objects.filter(is_active=True), ignore_case=True)],
+        validators=[UniqueForOrgValidator(queryset=Global.objects.filter(deleted_on=None), ignore_case=True)],
     )
 
     def validate_name(self, value):
@@ -1470,7 +1471,7 @@ class LabelWriteSerializer(WriteSerializer):
         max_length=Label.MAX_NAME_LEN,
         validators=[
             NameValidator(Label.MAX_NAME_LEN),
-            UniqueForOrgValidator(queryset=Label.objects.filter(is_active=True), ignore_case=True),
+            UniqueForOrgValidator(queryset=Label.objects.filter(deleted_on=None), ignore_case=True),
         ],
     )
 
@@ -1551,7 +1552,7 @@ class MsgReadSerializer(ReadSerializer):
         return self.TYPES.get(obj.msg_type)
 
     def get_status(self, obj):
-        return self.STATUSES.get(obj.status)
+        return self.STATUSES.get(obj.get_status())
 
     def get_attachments(self, obj):
         return [a.as_json() for a in obj.get_attachments()]
@@ -1676,9 +1677,14 @@ class MsgBulkActionSerializer(WriteSerializer):
     label = fields.LabelField(required=False)
 
     def validate_messages(self, value):
-        for msg in value:
+        requested = self.initial_data["messages"]
+
+        if any(isinstance(r, int) for r in requested):
+            record_deprecated(self.context["org"], "message_actions#messages:id")
+
+        for msg, req in zip(value, requested, strict=True):
             if msg and msg.direction != Msg.DIRECTION_IN:
-                raise serializers.ValidationError("Not an incoming message: %d" % msg.id)
+                raise serializers.ValidationError(f"Not an incoming message: {req}")
 
         return value
 
@@ -1697,17 +1703,14 @@ class MsgBulkActionSerializer(WriteSerializer):
         action = self.validated_data["action"]
         label = self.validated_data.get("label")
 
-        requested_message_ids = self.initial_data["messages"]
-        requested_messages = self.validated_data["messages"]
-
-        # requested_messages contains nones where msg no longer exists so compile lists of real messages and missing ids
+        # validated messages has nones where a message no longer exists, which are reported back as they were requested
         messages = []
-        missing_message_ids = []
-        for m, msg in enumerate(requested_messages):
+        missing = []
+        for msg, req in zip(self.validated_data["messages"], self.initial_data["messages"], strict=True):
             if msg is not None:
                 messages.append(msg)
             else:
-                missing_message_ids.append(requested_message_ids[m])
+                missing.append(req)
 
         if action == self.LABEL:
             label.toggle_label(messages, add=True)
@@ -1720,7 +1723,7 @@ class MsgBulkActionSerializer(WriteSerializer):
         elif action == self.RESTORE:
             Msg.bulk_restore(self.context["org"], messages)
 
-        return BulkActionFailure(missing_message_ids) if missing_message_ids else None
+        return BulkActionFailure(missing) if missing else None
 
 
 class ResthookReadSerializer(ReadSerializer):
@@ -1753,7 +1756,7 @@ class ResthookSubscriberWriteSerializer(WriteSerializer):
     target_url = serializers.URLField(required=True)
 
     def validate_resthook(self, value):
-        resthook = Resthook.objects.filter(is_active=True, org=self.context["org"], slug=value).first()
+        resthook = Resthook.objects.filter(deleted_on=None, org=self.context["org"], slug=value).first()
         if not resthook:
             raise serializers.ValidationError("No resthook with slug: %s" % value)
         return resthook
@@ -1912,7 +1915,7 @@ class TopicWriteSerializer(WriteSerializer):
         max_length=Topic.MAX_NAME_LEN,
         validators=[
             NameValidator(Topic.MAX_NAME_LEN),
-            UniqueForOrgValidator(queryset=Topic.objects.filter(is_active=True), ignore_case=True),
+            UniqueForOrgValidator(queryset=Topic.objects.filter(deleted_on=None), ignore_case=True),
         ],
     )
 

@@ -3,14 +3,14 @@
 
 {% block alert-messages %}
   {{ block.super }}
-  {% if limit_reached or released_twilio %}
+  {% if limit_reached or deleted_twilio %}
     <div class="workspace-alerts">
       {% if limit_reached %}
         {% trans "Channel limit reached" as title %}
         {% trans "Remove a channel before adding another one." as message %}
         {% include "includes/workspace_alert.html" with level="warning" icon="channel" %}
       {% endif %}
-      {% if released_twilio %}
+      {% if deleted_twilio %}
         {% trans "Twilio number disconnected" as title %}
         {% trans "The number is still in your Twilio account, where you can release it if you no longer need it." as message %}
         {% include "includes/workspace_alert.html" with level="warning" icon="channel_t" dismissable=True %}

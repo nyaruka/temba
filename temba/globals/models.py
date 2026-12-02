@@ -2,14 +2,15 @@ import regex
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import DependencyMixin, Org
-from temba.utils.models import OrgAsset
+from temba.utils.models import DeletedOnMixin, OrgAsset
 from temba.utils.text import unsnakify
 
 
-class Global(OrgAsset, DependencyMixin):
+class Global(DeletedOnMixin, OrgAsset, DependencyMixin):
     """
     A global is a constant value that can be used in templates in flows and messages.
     """
@@ -27,7 +28,7 @@ class Global(OrgAsset, DependencyMixin):
 
     @classmethod
     def get_or_create(cls, org, user, key, name, value):
-        existing = org.globals.filter(key__iexact=key, is_active=True).first()
+        existing = org.globals.filter(key__iexact=key, deleted_on=None).first()
         if existing:
             if value:
                 existing.value = value
@@ -56,10 +57,10 @@ class Global(OrgAsset, DependencyMixin):
     def is_valid_name(cls, name):
         return regex.match(r"^[A-Za-z0-9_\- ]+$", name, regex.V0) and len(name) <= cls.MAX_NAME_LEN
 
-    def release(self, user):
-        super().release(user)
+    def soft_delete(self, user):
+        super().soft_delete(user)
 
-        self.is_active = False
+        self.deleted_on = timezone.now()
         self.name = self._deleted_name()
         self.modified_by = user
-        self.save(update_fields=("is_active", "name", "modified_by", "modified_on"))
+        self.save(update_fields=("deleted_on", "name", "modified_by", "modified_on"))

@@ -19,7 +19,7 @@ from temba.orgs.models import Org
 from temba.templates.models import Template, TemplateTranslation
 from temba.tickets.models import Shortcut, Topic
 
-from ..models import APIPermission, SSLPermission
+from ..models import APIPermission, APIToken, SSLPermission
 from ..support import (
     APISessionAuthentication,
     CreatedOnCursorPagination,
@@ -61,6 +61,23 @@ class BaseEndpoint(BaseAPIView):
 # ============================================================
 
 
+class APITokensEndpoint(ListAPIMixin, BaseEndpoint):
+    """
+    The current user's API tokens for the current org, oldest first, used by the API token list component
+    """
+
+    class Pagination(CursorPagination):
+        ordering = ("created", "key")
+
+    model = APIToken
+    serializer_class = serializers.ModelAsJsonSerializer
+    pagination_class = Pagination
+
+    def get_queryset(self):
+        # read from the primary database rather than the readonly replica, so a token appears as soon as it's created
+        return self.request.user.get_api_tokens(self.request.org)
+
+
 class ArticlesEndpoint(BaseEndpoint):
     """
     The org's helpdesk articles as a tree, flattened into display order.
@@ -78,7 +95,7 @@ class ArticlesEndpoint(BaseEndpoint):
         # the helpdesk is part of the agents feature, same as every other view of it
         if Org.FEATURE_AGENTS in org.features:
             helpdesk = org.sources.filter(
-                source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, is_active=True
+                source_type=KnowledgeSource.TYPE_HELPDESK, is_system=True, deleted_on=None
             ).first()
             if helpdesk:
                 articles = Article.get_tree(helpdesk)
@@ -96,7 +113,7 @@ class LLMsEndpoint(ListAPIMixin, BaseEndpoint):
     pagination_class = NameCursorPagination
 
     def get_queryset(self):
-        return super().get_queryset().filter(org=self.request.org, is_active=True)
+        return super().get_queryset().filter(org=self.request.org, deleted_on=None)
 
 
 class LocationsEndpoint(ListAPIMixin, BaseEndpoint):
@@ -289,7 +306,7 @@ class ShortcutsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
     pagination_class = Pagination
 
     def get_queryset(self):
-        queryset = super().get_queryset().filter(org=self.request.org, is_active=True)
+        queryset = super().get_queryset().filter(org=self.request.org, deleted_on=None)
         search = self.request.query_params.get("search")
         if search:
             queryset = queryset.filter(Q(name__icontains=search) | Q(text__icontains=search))

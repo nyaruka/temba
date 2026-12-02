@@ -32,11 +32,11 @@ class TeamTest(TembaTest):
         with self.assertRaises(AssertionError):
             Team.create(self.org, self.admin, "Sales & Support")
 
-    def test_release(self):
+    def test_soft_delete(self):
         team1 = Team.create(self.org, self.admin, "Sales")
         self.org.add_user(self.agent, OrgRole.AGENT, team=team1)
 
-        team1.release(self.admin)
+        team1.soft_delete(self.admin)
         team1.refresh_from_db()
 
         self.assertIsNotNone(team1.deleted_on)
@@ -46,6 +46,6 @@ class TeamTest(TembaTest):
         # check agent was re-assigned to default team
         self.assertEqual({self.agent}, set(self.org.default_team.get_users()))
 
-        # can't release system team
+        # can't delete system team
         with self.assertRaises(AssertionError):
-            self.org.default_team.release(self.admin)
+            self.org.default_team.soft_delete(self.admin)

@@ -13,7 +13,7 @@ ON CONFLICT (article_id, scope) DO UPDATE SET count = t.count + excluded.count, 
 """
 
 
-def backfill_article_tallies(apps, schema_editor):
+def backfill_article_tallies(apps, schema_editor):  # pragma: no cover
     schema_editor.execute(SQL)
 
 

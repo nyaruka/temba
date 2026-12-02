@@ -43,7 +43,7 @@ class ContactTest(TembaTest):
 
         # create an deleted contact
         self.jim = self.create_contact(name="Jim")
-        self.jim.release(self.admin, deindex=False)
+        self.jim.soft_delete(self.admin, deindex=False)
 
         # create contact in other org
         self.other_org_contact = self.create_contact(name="Fred", phone="+250768111222", org=self.org2)
@@ -195,14 +195,14 @@ class ContactTest(TembaTest):
         with self.assertNumQueries(0):
             self.assertEqual(flow, joe.get_current_flow())
 
-        # a soft reference so might be to a flow that's been released
-        flow.release(self.admin)
+        # a soft reference so might be to a flow that's been deleted
+        flow.soft_delete(self.admin)
 
         joe = Contact.objects.get(id=self.joe.id)
         self.assertIsNone(joe.get_current_flow())
 
     @cleanup(dynamodb=True)
-    def test_release(self):
+    def test_soft_delete(self):
         # create a contact with a message
         old_contact = self.create_contact("Jose", phone="+12065552000")
         self.create_incoming_msg(old_contact, "hola mundo")
@@ -322,10 +322,18 @@ class ContactTest(TembaTest):
         self.assertEqual(2, Ticket.get_status_count(self.org, self.org.topics.all(), Ticket.STATUS_OPEN))
         self.assertEqual(1, Ticket.get_status_count(self.org, self.org.topics.all(), Ticket.STATUS_CLOSED))
 
-        # first try releasing with _full_release patched so we can check the state of the contact before the task
-        # to do a full release has kicked off
-        with patch("temba.contacts.models.Contact._full_release"):
-            contact.release(self.admin)
+        # first try soft deleting with _purge patched so we can check the state of the contact before the task
+        # to purge it has kicked off
+        with patch("temba.contacts.models.Contact._purge"):
+            contact.soft_delete(self.admin)
+
+        contact.refresh_from_db()
+        self.assertFalse(contact.is_active)
+        self.assertIsNotNone(contact.deleted_on)
+        self.assertEqual(contact.modified_on, contact.deleted_on)
+        self.assertIsNone(contact.name)
+        self.assertIsNone(contact.fields)
+        self.assertEqual(self.admin, contact.modified_by)
 
         self.assertEqual(2, contact.urns.all().count())
         for urn in contact.urns.all():
@@ -342,8 +350,8 @@ class ContactTest(TembaTest):
         self.assertEqual({contact2}, set(bcast1.contacts.all()))
         self.assertEqual({contact, contact2}, set(bcast2.contacts.all()))
 
-        # now lets go for a full release
-        counts = contact.release(self.admin, immediately=True)
+        # now lets go for a full purge
+        counts = contact.soft_delete(self.admin, immediately=True)
         self.assertEqual({"events": 2, "messages": 7, "runs": 2}, dict(counts))
 
         contact.refresh_from_db()
@@ -374,14 +382,14 @@ class ContactTest(TembaTest):
         self.assertEqual(1, Ticket.objects.count())
 
     @mock_mailroom
-    def test_release_interrupts_waiting_runs(self, mr_mocks):
+    def test_soft_delete_interrupts_waiting_runs(self, mr_mocks):
         flow = self.create_flow("Test")
         contact = self.create_contact("Joe", phone="+12065551212")
 
         MockSessionWriter(contact, flow).wait().save()
 
-        with patch("temba.contacts.models.Contact._full_release"):
-            contact.release(self.admin)
+        with patch("temba.contacts.models.Contact._purge"):
+            contact.soft_delete(self.admin)
 
         self.assertEqual([call(self.org, self.admin, [contact])], mr_mocks.calls["contact_interrupt"])
 
@@ -389,30 +397,30 @@ class ContactTest(TembaTest):
         self.assertEqual({FlowRun.STATUS_INTERRUPTED}, {r.status for r in flow.runs.all()})
 
         contact.refresh_from_db()
-        contact._full_release()
+        contact._purge()
 
         self.assertEqual(0, flow.runs.count())
 
     @mock_mailroom
-    def test_release_without_interrupt(self, mr_mocks):
+    def test_soft_delete_without_interrupt(self, mr_mocks):
         flow = self.create_flow("Test")
         contact = self.create_contact("Joe", phone="+12065551212")
 
         MockSessionWriter(contact, flow).wait().save()
 
-        # org deletion releases contacts without interrupting as flows have already been released
-        with patch("temba.contacts.models.Contact._full_release"):
-            contact.release(self.admin, interrupt=False)
+        # org deletion soft deletes contacts without interrupting as flows have already been deleted
+        with patch("temba.contacts.models.Contact._purge"):
+            contact.soft_delete(self.admin, interrupt=False)
 
         self.assertEqual([], mr_mocks.calls["contact_interrupt"])
         self.assertEqual({FlowRun.STATUS_WAITING}, {r.status for r in flow.runs.all()})
 
         contact.refresh_from_db()
-        contact._full_release()
+        contact._purge()
 
         self.assertEqual(0, flow.runs.count())
 
-    def test_status_changes_and_release(self):
+    def test_status_changes_and_soft_delete(self):
         flow = self.create_flow("Test")
         msg1 = self.create_incoming_msg(self.joe, "Test 1")
         msg2 = self.create_incoming_msg(self.joe, "Test 2", flow=flow)
@@ -521,9 +529,9 @@ class ContactTest(TembaTest):
             },
         )
 
-        self.joe.release(self.admin)
+        self.joe.soft_delete(self.admin)
 
-        # check that joe has been released (doesn't change his status)
+        # check that joe has been deleted (doesn't change his status)
         self.joe = Contact.objects.get(pk=self.joe.pk)
         self.assertEqual(Contact.STATUS_ACTIVE, self.joe.status)
         self.assertFalse(self.joe.is_active)
@@ -568,7 +576,7 @@ class ContactTest(TembaTest):
             },
         )
 
-        # we don't let users undo releasing a contact... but if we have to do it for some reason
+        # we don't let users undo deleting a contact... but if we have to do it for some reason
         self.joe.is_active = True
         self.joe.save(update_fields=("is_active",))
 

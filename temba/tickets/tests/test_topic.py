@@ -147,7 +147,7 @@ class TopicTest(TembaTest):
         org = Org.objects.get(id=self.org.id)  # fresh instance without cached memberships
         self.assertEqual({self.org.default_topic, topic1, topic2}, set(Topic.get_accessible(org, group_admin)))
 
-    def test_release(self):
+    def test_soft_delete(self):
         topic1 = Topic.create(self.org, self.admin, "Sales")
         topic2 = Topic.create(self.org, self.admin, "Support")
         flow = self.create_flow("Test")
@@ -156,15 +156,15 @@ class TopicTest(TembaTest):
         ticket = self.create_ticket(self.create_contact("Ann"), topic=topic1)
         self.create_ticket(self.create_contact("Bob"), topic=topic2)
 
-        # can't release a topic with tickets
+        # can't delete a topic with tickets
         with self.assertRaises(AssertionError):
-            topic1.release(self.admin)
+            topic1.soft_delete(self.admin)
 
         ticket.delete()
 
-        topic1.release(self.admin)
+        topic1.soft_delete(self.admin)
 
-        self.assertFalse(topic1.is_active)
+        self.assertIsNotNone(topic1.deleted_on)
         self.assertTrue(topic1.name.startswith("deleted-"))
 
         # topic should be removed from team
@@ -178,11 +178,11 @@ class TopicTest(TembaTest):
         flow.refresh_from_db()
         self.assertTrue(flow.has_issues)
 
-        # can't release system topic
+        # can't delete system topic
         with self.assertRaises(AssertionError):
-            self.org.default_topic.release(self.admin)
+            self.org.default_topic.soft_delete(self.admin)
 
-        # can't release a topic with tickets
+        # can't delete a topic with tickets
         ticket = self.create_ticket(self.create_contact("Bob"), topic=topic1)
         with self.assertRaises(AssertionError):
-            topic1.release(self.admin)
+            topic1.soft_delete(self.admin)

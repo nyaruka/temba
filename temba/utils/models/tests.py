@@ -122,7 +122,7 @@ class ModelsTest(TembaTest):
     def test_exclude_deleted(self):
         team1 = Team.create(self.org, self.admin, "Sales")
         team2 = Team.create(self.org, self.admin, "Support")
-        team2.release(self.admin)
+        team2.soft_delete(self.admin)
         self.assertEqual({team1}, set(exclude_deleted(Team.objects.filter(id__in=(team1.id, team2.id)))))
 
         contact1 = self.create_contact("Ann", phone="+16055741111")

@@ -142,7 +142,7 @@ class BaseDeleteModal(OrgObjPermsMixin, SmartDeleteView):
 
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
-        self.object.release(self.request.user)
+        self.object.soft_delete(self.request.user)
 
         return HttpResponseRedirect(self.get_redirect_url())
 
@@ -549,7 +549,7 @@ class BaseDependencyDeleteModal(DependencyMixin, ModalFormMixin, OrgObjPermsMixi
 
     def post(self, request, *args, **kwargs):
         obj = self.get_object()
-        obj.release(request.user)
+        obj.soft_delete(request.user)
 
         messages.info(request, self.derive_success_message())
         response = HttpResponse()

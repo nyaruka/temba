@@ -167,7 +167,7 @@ class TembaTest(SmartminTest):
 
         # infer our org if we weren't handed one
         if not choose_org:
-            choose_org = user.orgs.filter(is_active=True).order_by("-created_on").first()
+            choose_org = user.orgs.filter(deleted_on=None).order_by("-created_on").first()
 
         if choose_org:
             session = self.client.session
@@ -305,7 +305,7 @@ class TembaTest(SmartminTest):
     ):
         org = org or self.org
 
-        assert not org.fields.filter(key=key, is_active=True).exists(), f"field with key {key} already exists"
+        assert not org.fields.filter(key=key, deleted_on=None).exists(), f"field with key {key} already exists"
 
         return ContactField.objects.create(
             org=org,
@@ -852,6 +852,43 @@ class TembaTest(SmartminTest):
                 "DataGZ": dynamo.dump_jsongz({"http_logs": list(http_logs), "errors": list(errors)}),
             }
         )
+
+    def create_webhook_log(self, flow, url: str, status_code: int, *, created_on=None, org=None) -> str:
+        """
+        Adds a log of a webhook call made by a flow, as mailroom writes it to DynamoDB
+        """
+        org = org or flow.org
+        created_on = created_on or timezone.now()
+        uuid = uuid7(created_on)
+        is_error = status_code == 0 or status_code >= 400
+        http_log = {
+            "url": url,
+            "status_code": status_code,
+            "request": f"GET {url} HTTP/1.1\r\n\r\n",
+            "response": f"HTTP/1.1 {status_code}\r\n\r\n" if status_code else "",
+            "elapsed_ms": 12,
+            "retries": 0,
+            "created_on": created_on.isoformat(),
+        }
+        dynamo.MAIN.put_item(
+            Item={
+                "PK": f"org#{org.uuid}#whk#{str(uuid)[-1]}",
+                "SK": f"log#{uuid}",
+                "OrgID": org.id,
+                "TTL": int((created_on + timedelta(days=7)).timestamp()),
+                "Data": {
+                    "type": "webhook_called",
+                    "flow_uuid": str(flow.uuid),
+                    "url": url,
+                    "status_code": status_code,
+                    "elapsed_ms": 12,
+                    "created_on": created_on.isoformat(),
+                    "is_error": is_error,
+                },
+                "DataGZ": dynamo.dump_jsongz({"http_logs": [http_log], "errors": []}),
+            }
+        )
+        return str(uuid)
 
     def create_channel_event(self, channel, urn, event_type, occurred_on=None, extra=None):
         urn_obj = contact_urn_lookup(channel.org, urn)

@@ -333,7 +333,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         frank.refresh_from_db()
         self.assertEqual(Contact.STATUS_ARCHIVED, frank.status)
 
-    @patch("temba.contacts.models.Contact.BULK_RELEASE_IMMEDIATELY_LIMIT", 5)
+    @patch("temba.contacts.models.Contact.BULK_DELETE_IMMEDIATELY_LIMIT", 5)
     def test_archived(self):
         joe = self.create_contact("Joe", urns=["twitter:joe"])
         frank = self.create_contact("Frank", urns=["twitter:frank"])
@@ -364,6 +364,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         frank.refresh_from_db()
         self.assertFalse(frank.is_active)
+        self.assertIsNotNone(frank.deleted_on)
 
         # the archived view also supports deleting all
         self.client.post(archived_url, {"action": "delete", "all": "true"})
@@ -384,6 +385,8 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.client.post(archived_url, {"action": "delete", "all": "true"})
 
         self.assertEqual(0, archived_group.contacts.filter(is_active=True).count())
+        self.assertEqual(8, Contact.objects.filter(is_active=False).exclude(deleted_on=None).count())
+        self.assertFalse(Contact.objects.filter(is_active=False, deleted_on=None).exists())
 
     @mock_mailroom
     def test_group(self, mr_mocks):
@@ -490,7 +493,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual("/contact/blocked", response.headers[TEMBA_MENU_SELECTION])
 
         # can't access a deleted contact
-        joe.release(self.admin)
+        joe.soft_delete(self.admin)
 
         response = self.client.get(read_url)
         self.assertEqual(response.status_code, 404)
@@ -1902,6 +1905,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         contact.refresh_from_db()
         self.assertFalse(contact.is_active)
+        self.assertIsNotNone(contact.deleted_on)
 
         self.assertEqual([call(self.org, [contact])], mr_mocks.calls["contact_deindex"])
 
@@ -1913,6 +1917,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         # contact should be unchanged
         other_org_contact.refresh_from_db()
         self.assertTrue(other_org_contact.is_active)
+        self.assertIsNone(other_org_contact.deleted_on)
 
     @mock_mailroom
     def test_start(self, mr_mocks):

@@ -155,9 +155,12 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=shortcut1, success_status=302)
         self.assertEqual(reverse("tickets.shortcut_list"), response.url)
 
+        shortcut1.refresh_from_db()
+        self.assertIsNotNone(shortcut1.deleted_on)
+
         # other shortcut unaffected
         shortcut2.refresh_from_db()
-        self.assertTrue(shortcut2.is_active)
+        self.assertIsNone(shortcut2.deleted_on)
 
         source.refresh_from_db()
         self.assertEqual(KnowledgeSource.STATUS_PENDING, source.status)

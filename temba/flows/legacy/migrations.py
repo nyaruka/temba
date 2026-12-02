@@ -688,7 +688,7 @@ def migrate_export_to_version_11_0(json_export, org, same_site=True):
     ]
 
     # get all contact fields that are date or location for this org
-    fields = org.fields.filter(is_active=True, is_proxy=False, value_type__in=["D", "S", "I", "W"]).only(
+    fields = org.fields.filter(deleted_on=None, is_proxy=False, value_type__in=["D", "S", "I", "W"]).only(
         "id", "value_type", "key"
     )
 

@@ -34,7 +34,7 @@ class TeamForm(UniqueNameMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.org = org
-        self.fields["topics"].queryset = org.topics.filter(is_active=True)
+        self.fields["topics"].queryset = org.topics.filter(deleted_on=None)
 
     def clean_topics(self):
         topics = self.cleaned_data["topics"]

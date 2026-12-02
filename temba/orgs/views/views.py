@@ -470,7 +470,7 @@ class OrgCRUDL(SmartCRUDL):
                             name=_("Workspaces"),
                             icon="children",
                             href="orgs.org_list",
-                            count=org.children.filter(is_active=True).count() + 1,
+                            count=org.children.filter(deleted_on=None).count() + 1,
                         )
                     )
                     menu.append(
@@ -772,7 +772,7 @@ class OrgCRUDL(SmartCRUDL):
             campaign_ids = [elt for elt in campaigns if elt]
             # fetch the selected flows and campaigns
             flows = Flow.objects.filter(id__in=flow_ids, org=org, is_active=True)
-            campaigns = Campaign.objects.filter(id__in=campaign_ids, org=org, is_active=True)
+            campaigns = Campaign.objects.filter(id__in=campaign_ids, org=org, deleted_on=None)
 
             export = DefinitionExport.create(org=org, user=user, flows=flows, campaigns=campaigns)
 
@@ -900,7 +900,7 @@ class OrgCRUDL(SmartCRUDL):
 
             context["from_email_default"] = from_email_default
             context["from_email_custom"] = from_email_custom
-            context["has_children"] = bool(from_email_custom) and org.children.filter(is_active=True).exists()
+            context["has_children"] = bool(from_email_custom) and org.children.filter(deleted_on=None).exists()
             return context
 
     class Update(ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
@@ -944,7 +944,7 @@ class OrgCRUDL(SmartCRUDL):
             assert self.get_object().is_child, "can only delete child orgs"
 
             self.object = self.get_object()
-            self.object.release(request.user)
+            self.object.soft_delete(request.user)
             return self.render_modal_response()
 
     class List(RequireFeatureMixin, SpaMixin, ContextMenuMixin, BaseListView):
@@ -966,7 +966,7 @@ class OrgCRUDL(SmartCRUDL):
             org = self.request.org
             return (
                 qs.filter(Q(id=org.id) | Q(id__in=[c.id for c in org.children.all()]))
-                .filter(is_active=True)
+                .filter(deleted_on=None)
                 .order_by("-parent", "name")
             )
 
@@ -1351,7 +1351,7 @@ class OrgCRUDL(SmartCRUDL):
                 new_slug = self.data.get("new_slug")
 
                 if new_slug:
-                    if self.instance.resthooks.filter(is_active=True, slug__iexact=new_slug):
+                    if self.instance.resthooks.filter(deleted_on=None, slug__iexact=new_slug):
                         raise ValidationError(_("This event name has already been used."))
 
                 return new_slug
@@ -1380,10 +1380,10 @@ class OrgCRUDL(SmartCRUDL):
             if new_slug:
                 Resthook.get_or_create(obj, new_slug, self.request.user)
 
-            # release any resthooks that the user removed
+            # soft delete any resthooks that the user removed
             for resthook in self.current_resthooks:
                 if self.form.data.get(resthook["field"]):
-                    resthook["resthook"].release(self.request.user)
+                    resthook["resthook"].soft_delete(self.request.user)
 
             return super().pre_save(obj)
 
@@ -1744,6 +1744,11 @@ class InvitationCRUDL(SmartCRUDL):
         require_feature = Org.FEATURE_USERS
         cancel_url = "@orgs.invitation_list"
         redirect_url = "@orgs.invitation_list"
+
+        def post(self, request, *args, **kwargs):
+            self.get_object().revoke(request.user)
+
+            return HttpResponseRedirect(self.get_redirect_url())
 
 
 class OrgImportCRUDL(SmartCRUDL):

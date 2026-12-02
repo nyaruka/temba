@@ -1,4 +1,5 @@
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.api.models import Resthook, WebHookEvent
 from temba.api.v2.serializers import format_datetime
@@ -28,8 +29,8 @@ class ResthooksEndpointTest(APITest):
         resthook1 = Resthook.get_or_create(self.org, "new-mother", self.admin)
         resthook2 = Resthook.get_or_create(self.org, "new-father", self.admin)
         resthook3 = Resthook.get_or_create(self.org, "not-active", self.admin)
-        resthook3.is_active = False
-        resthook3.save(update_fields=("is_active",))
+        resthook3.deleted_on = timezone.now()
+        resthook3.save(update_fields=("deleted_on",))
 
         # create a resthook for another org
         other_org_resthook = Resthook.get_or_create(self.org2, "spam", self.admin2)

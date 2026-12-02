@@ -73,7 +73,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         ContactGroup.objects.get(org=self.org, name="Frank", query="tel = 1234")
 
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org2, self.admin2, "group%d" % i)
@@ -83,7 +83,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         ContactGroup.objects.get(org=self.org, name="People")
 
         for group in ContactGroup.objects.filter(is_system=False):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         for i in range(10):
             ContactGroup.create_manual(self.org, self.admin, "group%d" % i)
@@ -233,8 +233,8 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         campaign1 = Campaign.create(self.org, self.admin, "Planting Reminders", group)
         campaign2 = Campaign.create(self.org, self.admin, "Deleted", group)
-        campaign2.is_active = False
-        campaign2.save(update_fields=("is_active",))
+        campaign2.deleted_on = timezone.now()
+        campaign2.save(update_fields=("deleted_on",))
 
         trigger1 = Trigger.create(
             self.org,
@@ -357,7 +357,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertTrue(flow2.has_issues)
         self.assertNotIn(group3, flow2.field_dependencies.all())
 
-        # check that the trigger is released
+        # check that the trigger is deleted
         trigger1.refresh_from_db()
         self.assertFalse(trigger1.is_active)
 
@@ -374,10 +374,10 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         flow3.refresh_from_db()
         self.assertTrue(flow3.is_active)
 
-        # check that the trigger is not released
+        # check that the trigger is not deleted
         trigger2.refresh_from_db()
         self.assertTrue(trigger2.is_active)
 
         # check that the campaign is not deleted
         campaign1.refresh_from_db()
-        self.assertTrue(campaign1.is_active)
+        self.assertIsNone(campaign1.deleted_on)

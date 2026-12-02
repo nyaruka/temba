@@ -33,6 +33,7 @@ from temba.utils import dynamo, on_transaction_commit, redact
 from temba.utils.models import (
     JSONAsTextField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     OrgAsset,
     UUIDMixin,
     delete_in_batches,
@@ -220,7 +221,7 @@ class ChannelType(metaclass=ABCMeta):
 
     def deactivate(self, channel):
         """
-        Called when a channel of this type has been released. Can be used to cleanup things like callbacks which were
+        Called when a channel of this type has been deleted. Can be used to cleanup things like callbacks which were
         used by the channel.
         """
 
@@ -231,7 +232,7 @@ class ChannelType(metaclass=ABCMeta):
 
     def deactivate_trigger(self, trigger):
         """
-        Called when a trigger that is bound to a channel of this type is being released.
+        Called when a trigger that is bound to a channel of this type is being deleted.
         """
 
     def get_config_ui_context(self, channel) -> dict:
@@ -259,7 +260,7 @@ def _get_default_channel_scheme():
     return ["tel"]
 
 
-class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
+class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     """
     Notes:
         - we want to reuse keys as much as possible (2018-10-11)
@@ -460,8 +461,8 @@ class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
                 channel_type.activate(channel)
 
             except Exception as e:
-                # release our channel, raise error upwards
-                channel.release(user, interrupt=False)
+                # soft delete our channel, raise error upwards
+                channel.soft_delete(user, interrupt=False)
                 raise e
 
         return channel
@@ -890,19 +891,24 @@ class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
     def check_credentials(self) -> bool:
         return self.type.check_credentials(self.config)
 
-    def release(self, user, *, trigger_sync: bool = True, interrupt: bool = True):
+    def soft_delete(
+        self, user, *, trigger_sync: bool = True, interrupt: bool = True, raise_twilio_errors: bool = False
+    ):
         """
-        Releases this channel making it inactive
+        Soft deletes this channel. Twilio errors can be raised instead of logged so that a user removing
+        the channel can be told to try again, since Twilio would otherwise keep sending to us for its number.
         """
         from temba.channels.tasks import interrupt_channel_task
 
-        super().release(user)
+        super().soft_delete(user)
 
         # ask the channel type to deactivate - as this usually means calling out to external APIs it can fail
         try:
             self.type.deactivate(self)
-        except TwilioRestException as e:
-            raise e
+        except TwilioRestException:
+            if raise_twilio_errors:
+                raise
+            logger.error("Unable to deactivate a Twilio channel", exc_info=True)
         except Exception as e:
             # proceed with removing this channel but log the problem
             logger.error(f"Unable to deactivate a channel: {str(e)}", exc_info=True)
@@ -916,22 +922,22 @@ class Channel(LegacyIDMixin, OrgAsset, DependencyMixin):
             # delay mailroom call for 5 seconds, so mailroom assets cache expires
             interrupt_channel_task.apply_async((self.id,), countdown=5)
 
-        # trigger a sync so the orphaned device learns it has been released - this needs the device's FCM registration
-        # id which older channels may not have, and is a best effort call which shouldn't block releasing the channel
+        # trigger a sync so the orphaned device learns it has been deleted - this needs the device's FCM registration
+        # id which older channels may not have, and is a best effort call which shouldn't block deleting the channel
         if trigger_sync and self.is_android and self.config.get(Channel.CONFIG_FCM_ID):
             try:
                 mailroom.get_client().android_sync(self)
             except Exception as e:
-                logger.error(f"Unable to sync a released android channel: {str(e)}", exc_info=True)
+                logger.error(f"Unable to sync a deleted android channel: {str(e)}", exc_info=True)
 
-        # any triggers associated with our channel get archived and released
+        # any triggers associated with our channel get archived and soft deleted
         for trigger in self.triggers.filter(is_active=True):
             try:
                 trigger.archive(user)
             except Exception as e:
                 logger.error(f"Unable to deactivate a channel trigger: {str(e)}", exc_info=True)
 
-            trigger.release(user)
+            trigger.soft_delete(user)
 
         # any open incidents are ended
         for incident in self.incidents.filter(ended_on=None):
