@@ -1471,6 +1471,15 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
             models.Index(
                 name="contacts_by_org_deleted", fields=("org", "-modified_on", "-id"), condition=Q(is_active=False)
             ),
+            # replacements for the two above once reads move to deleted_on
+            models.Index(
+                name="contacts_live_by_org", fields=("org", "-modified_on", "-id"), condition=Q(deleted_on=None)
+            ),
+            models.Index(
+                name="contacts_deleted_by_org",
+                fields=("org", "-modified_on", "-id"),
+                condition=Q(deleted_on__isnull=False),
+            ),
             # for finding every contact claiming an address
             models.Index(name="contacts_by_email", fields=("org", "email"), condition=Q(email__isnull=False)),
         ]
