@@ -17,6 +17,7 @@ __pycache__/
 .venv
 .ruff_cache
 .coverage
+.coverage.*
 
 # Project specific
 locale/*/LC_MESSAGES/*.mo
