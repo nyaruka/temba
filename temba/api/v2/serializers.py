@@ -1560,7 +1560,7 @@ class MsgReadSerializer(ReadSerializer):
         if obj.direction == Msg.DIRECTION_IN:
             return []
 
-        segments = sorted(obj.segments.all(), key=lambda s: s.external_identifier)
+        segments = sorted(obj.segments.all(), key=lambda s: (s.external_identifier, s.channel_id))
         return [{"external_id": s.external_identifier, "status": self.STATUSES.get(s.status)} for s in segments]
 
     def get_attachments(self, obj):
