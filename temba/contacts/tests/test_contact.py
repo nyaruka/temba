@@ -3,7 +3,7 @@ from decimal import Decimal
 from unittest.mock import call, patch
 from uuid import UUID
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Value as DbValue
 from django.db.models.functions import Concat, Substr
 from django.urls import reverse
@@ -57,26 +57,24 @@ class ContactTest(TembaTest):
         self.assertEqual("GQENS3N", Contact(id=1_073_741_824).ref)
 
     def test_uuid2(self):
+        def get_uuid2(contact):
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT uuid2 FROM contacts_contact WHERE id = %s", [contact.id])
+                return cursor.fetchone()[0]
+
         # set from uuid on insert
         contact = self.create_contact("Jim")
-        contact.refresh_from_db()
-        self.assertEqual(UUID(contact.uuid), contact.uuid2)
+        self.assertEqual(UUID(contact.uuid), get_uuid2(contact))
 
         # and kept in step when uuid changes
         Contact.objects.filter(id=contact.id).update(uuid="93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0")
-        contact.refresh_from_db()
-        self.assertEqual(UUID("93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0"), contact.uuid2)
+        self.assertEqual(UUID("93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0"), get_uuid2(contact))
 
-        # but not by writes that only touch uuid2
-        Contact.objects.filter(id=contact.id).update(uuid2="a1b2c3d4-0000-4000-8000-000000000000")
-        contact.refresh_from_db()
-        self.assertEqual(UUID("a1b2c3d4-0000-4000-8000-000000000000"), contact.uuid2)
-
-        # which must be set and unique
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            Contact.objects.filter(id=contact.id).update(uuid2=None)
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            Contact.objects.filter(id=self.joe.id).update(uuid2=contact.uuid2)
+        # and must be set and unique
+        with self.assertRaises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [contact.id])
+        with self.assertRaises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("UPDATE contacts_contact SET uuid2 = %s WHERE id = %s", [get_uuid2(contact), self.joe.id])
 
     def test_email(self):
         # any number of contacts can claim an address

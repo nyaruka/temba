@@ -607,9 +607,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, D
     email = models.EmailField(null=True)
     email_verified_on = models.DateTimeField(null=True)
 
-    # native copy of uuid kept in sync by a trigger, which will replace the varchar column
-    uuid2 = models.UUIDField(null=True)
-
     current_session_uuid = models.UUIDField(null=True)  # waiting session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
     last_seen_on = models.DateTimeField(null=True)
@@ -1477,8 +1474,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, D
         ]
         constraints = [
             models.CheckConstraint(condition=Q(status__in=("A", "B", "S", "V")), name="contact_status_valid"),
-            models.UniqueConstraint(fields=("uuid2",), name="unique_contact_uuids"),
-            models.CheckConstraint(condition=Q(uuid2__isnull=False), name="contact_uuid_not_null"),
             models.UniqueConstraint(
                 fields=("org", "email"),
                 condition=Q(email_verified_on__isnull=False),
