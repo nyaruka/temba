@@ -251,6 +251,10 @@ class EndpointsTest(APITest):
         # request bodies must be JSON
         response = self.client.post(labels_url, {"name": "Spam"}, secure=True)
         self.assertEqual(415, response.status_code)
+        self.assertEqual(
+            {"detail": 'Unsupported media type "multipart/form-data; boundary=BoUnDaRyStRiNg" in request.'},
+            response.json(),
+        )
 
         response = self.client.post(
             labels_url, "name=Spam", content_type="application/x-www-form-urlencoded", secure=True
@@ -260,6 +264,12 @@ class EndpointsTest(APITest):
 
         response = self.client.post(labels_url, {"name": "Spam"}, content_type="application/json", secure=True)
         self.assertEqual(201, response.status_code)
+
+        # except media uploads which must be multipart
+        response = self.client.post(
+            reverse("api.v2.media") + ".json", {"file": "abc"}, content_type="application/json", secure=True
+        )
+        self.assertEqual(415, response.status_code)
 
     @override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_HTTPS", "https"))
     def test_root(self):

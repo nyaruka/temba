@@ -209,6 +209,9 @@ class RootView(BaseEndpoint):
     All endpoints follow standard REST conventions. You can list a set of resources by making a `GET` request to the
     endpoint, create or update resources by making a `POST` request, or delete a resource with a `DELETE` request.
 
+    `POST` request bodies must be JSON, sent with a `Content-Type: application/json` header. The only exception is
+    uploading to [/api/v2/media](/api/v2/media), which takes a multipart form.
+
     ## Status Codes
 
     The success or failure of requests is represented by status codes as well as a message in the response body:
@@ -221,6 +224,7 @@ class RootView(BaseEndpoint):
                 response will contain details.
      * **403**: You do not have permission to access this resource, or your workspace is suspended.
      * **404**: The resource was not found (returned by `POST` and `DELETE` methods).
+     * **415**: The request body was not in a supported format, e.g. form data sent to an endpoint that takes JSON.
      * **429**: You have exceeded the rate limit for this endpoint (see below).
 
     ## Rate Limiting
