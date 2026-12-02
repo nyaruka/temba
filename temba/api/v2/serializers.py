@@ -1533,6 +1533,7 @@ class MsgReadSerializer(ReadSerializer):
     attachments = serializers.SerializerMethodField()
     quick_replies = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    segments = serializers.SerializerMethodField()
     archived = serializers.SerializerMethodField()
     visibility = serializers.SerializerMethodField()
     labels = serializers.SerializerMethodField()
@@ -1553,6 +1554,14 @@ class MsgReadSerializer(ReadSerializer):
 
     def get_status(self, obj):
         return self.STATUSES.get(obj.get_status())
+
+    def get_segments(self, obj):
+        # only outgoing messages have segments, so don't even look for them on incoming messages
+        if obj.direction == Msg.DIRECTION_IN:
+            return []
+
+        segments = sorted(obj.segments.all(), key=lambda s: s.external_identifier)
+        return [{"external_id": s.external_identifier, "status": self.STATUSES.get(s.status)} for s in segments]
 
     def get_attachments(self, obj):
         return [a.as_json() for a in obj.get_attachments()]
@@ -1587,6 +1596,7 @@ class MsgReadSerializer(ReadSerializer):
             "direction",
             "type",
             "status",
+            "segments",
             "archived",
             "visibility",
             "text",

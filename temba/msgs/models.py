@@ -714,6 +714,7 @@ class Msg(models.Model):
             "direction": serializer.get_direction(self),
             "type": serializer.get_type(self),
             "status": serializer.get_status(self),
+            "segments": serializer.get_segments(self),
             "visibility": serializer.get_visibility(self),
             "text": self.text,
             "attachments": [attachment.as_json() for attachment in self.get_attachments()],
@@ -1359,7 +1360,7 @@ class MessageExport(ExportType):
                 Prefetch("contact", queryset=Contact.objects.only("uuid", "name")),
                 Prefetch("flow", queryset=Flow.objects.only("uuid", "name")),
                 Prefetch("labels", queryset=Label.objects.only("uuid", "name").order_by("name")),
-                Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "status")),
+                Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "external_identifier", "status")),
             ),
             using="readonly",
         ):
