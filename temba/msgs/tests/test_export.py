@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 from django.core.files.storage import default_storage
 
 from temba.archives.models import Archive
-from temba.msgs.models import Attachment, MessageExport, Msg, MsgFolder
+from temba.msgs.models import Attachment, MessageExport, Msg, MsgFolder, MsgSegment
 from temba.orgs.models import Export
 from temba.tests import TembaTest
 from temba.utils import json, s3
@@ -84,13 +84,16 @@ class MessageExportTest(TembaTest):
         msg6 = self.create_outgoing_msg(
             self.joe, "Hey out 6", status=Msg.STATUS_SENT, created_on=datetime(2017, 1, 6, 10, tzinfo=tzone.utc)
         )
+        # wired, with its provider's reports on its parts recorded as segments
         msg7 = self.create_outgoing_msg(
             bob,
             "Hey out 7",
-            status=Msg.STATUS_DELIVERED,
+            status=Msg.STATUS_WIRED,
             created_on=datetime(2017, 1, 7, 10, tzinfo=tzone.utc),
             channel=telegram,
         )
+        MsgSegment.objects.create(channel=telegram, external_identifier="7a", msg=msg7, status=Msg.STATUS_DELIVERED)
+        MsgSegment.objects.create(channel=telegram, external_identifier="7b", msg=msg7, status=Msg.STATUS_READ)
         msg8 = self.create_outgoing_msg(
             self.joe, "Hey out 8", status=Msg.STATUS_ERRORED, created_on=datetime(2017, 1, 8, 10, tzinfo=tzone.utc)
         )
@@ -124,7 +127,7 @@ class MessageExportTest(TembaTest):
         ]
 
         # export all visible messages (i.e. not msg3) using export_all param
-        with self.assertNumQueries(18):
+        with self.assertNumQueries(19):
             self.assertExcelSheet(
                 self._export(None, None, date(2000, 9, 1), date(2022, 9, 28)).worksheets[0],
                 [

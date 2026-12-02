@@ -161,7 +161,7 @@ class HelpSiteCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(str(webchat.uuid), response.context["form"].initial["chat_channel"])
 
         # a channel that's since been removed leaves the site without chat
-        webchat.release(self.admin)
+        webchat.soft_delete(self.admin)
         self.assertIsNone(site.chat_channel)
 
     @cleanup(s3=True)

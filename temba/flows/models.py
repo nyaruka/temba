@@ -36,6 +36,7 @@ from temba.utils.models import (
     DeletedOnMixin,
     JSONAsTextField,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
     delete_in_batches,
@@ -68,7 +69,7 @@ FLOW_LOCK_TTL = 60  # 1 minute
 FLOW_LOCK_KEY = "org:%d:lock:flow:%d:definition"
 
 
-class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
+class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     asset_type = "flow"
 
     RESERVED_NAMES = {"ticket"}
@@ -513,7 +514,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         dep_types = {
             "channel": self.org.channels.filter(is_active=True),
             "flow": self.org.flows.filter(is_active=True),
-            "llm": self.org.llms.filter(is_active=True),
+            "llm": self.org.llms.filter(deleted_on=None),
             "template": self.org.templates.all(),
         }
         for dep_type, org_objs in dep_types.items():
@@ -916,7 +917,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
 
         # globals aren't included in exports so they're created here too if they don't exist, with blank values
         if identifiers["global"]:
-            org_globals = set(self.org.globals.filter(is_active=True).values_list("key", flat=True))
+            org_globals = set(self.org.globals.filter(deleted_on=None).values_list("key", flat=True))
 
             globals_to_create = set(identifiers["global"]).difference(org_globals)
             for g in globals_to_create:
@@ -925,14 +926,14 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         # find all the dependencies in the database
         dep_objs = {
             "channel": self.org.channels.filter(is_active=True, uuid__in=identifiers["channel"]),
-            "field": self.org.fields.filter(is_active=True, is_proxy=False, key__in=identifiers["field"]),
+            "field": self.org.fields.filter(deleted_on=None, is_proxy=False, key__in=identifiers["field"]),
             "flow": self.org.flows.filter(is_active=True, uuid__in=identifiers["flow"]),
-            "global": self.org.globals.filter(is_active=True, key__in=identifiers["global"]),
+            "global": self.org.globals.filter(deleted_on=None, key__in=identifiers["global"]),
             "group": ContactGroup.get_groups(self.org).filter(uuid__in=identifiers["group"]),
             "label": Label.get_for_org(self.org).filter(uuid__in=identifiers["label"]),
-            "llm": self.org.llms.filter(is_active=True, uuid__in=identifiers["llm"]),
+            "llm": self.org.llms.filter(deleted_on=None, uuid__in=identifiers["llm"]),
             "template": self.org.templates.filter(uuid__in=identifiers["template"]),
-            "topic": self.org.topics.filter(is_active=True, uuid__in=identifiers["topic"]),
+            "topic": self.org.topics.filter(deleted_on=None, uuid__in=identifiers["topic"]),
             "user": self.org.users.filter(is_active=True, email__in=identifiers["user"]),
         }
 
@@ -998,28 +999,28 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         counts = FlowTally.get_totals(self, [f"msgsin:hour:{h}" for h in range(24)])
         return {parse(scope): count for scope, count in counts.items()}
 
-    def release(self, user, *, interrupt_sessions: bool = True):
+    def soft_delete(self, user, *, interrupt_sessions: bool = True):
         """
-        Releases this flow, marking it inactive. We interrupt all flow runs in a background process.
+        Soft deletes this flow. We interrupt all flow runs in a background process.
         We keep FlowRevisions and FlowStarts however.
         """
 
         from temba.campaigns.models import CampaignEvent
 
-        super().release(user)
+        super().soft_delete(user)
 
         self.name = self._deleted_name()
         self.is_active = False
         self.modified_by = user
         self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
 
-        # release any campaign events that depend on this flow
+        # soft delete any campaign events that depend on this flow
         for event in CampaignEvent.objects.filter(flow=self, is_active=True):
-            event.release(user)
+            event.soft_delete(user)
 
-        # release any triggers that depend on this flow
+        # soft delete any triggers that depend on this flow
         for trigger in self.triggers.filter(is_active=True):
-            trigger.release(user)
+            trigger.soft_delete(user)
 
         self.channel_dependencies.clear()
         self.field_dependencies.clear()
@@ -1042,7 +1043,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DependencyMixin):
         Does actual deletion of this flow during org deletion.
         """
 
-        assert not self.is_active, "can't delete flow which hasn't been released"
+        assert not self.is_active, "can't delete flow which hasn't been soft deleted"
 
         delete_in_batches(self.revisions.all())
 
@@ -1867,7 +1868,6 @@ class FlowLabel(DeletedOnMixin, OrgAsset):
     """
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="flow_labels")
-    is_active = None
 
     @classmethod
     def create(cls, org, user, name: str):

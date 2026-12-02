@@ -112,7 +112,7 @@ class Dialog360TypeTest(CRUDLTestMixin, TembaTest):
                 pass
 
         # deactivate our channel
-        channel.release(self.admin, interrupt=False)
+        channel.soft_delete(self.admin, interrupt=False)
 
     @patch("requests.get")
     def test_update(self, mock_get):

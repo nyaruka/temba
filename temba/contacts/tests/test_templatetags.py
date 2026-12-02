@@ -1,6 +1,6 @@
 from temba.contacts.models import ContactField
 from temba.contacts.templatetags import contacts as tags
-from temba.msgs.models import Msg
+from temba.msgs.models import Msg, MsgSegment
 from temba.tests import TembaTest
 
 
@@ -85,3 +85,8 @@ class ContactsTest(TembaTest):
         # failed messages show an x
         msg.status = Msg.STATUS_FAILED
         self.assertIn('"x"', tags.msg_status_badge(msg))
+
+        # a wired message shows the status of its parts
+        msg.status = Msg.STATUS_WIRED
+        MsgSegment.objects.create(channel=self.channel, external_identifier="ext1", msg=msg, status="D")
+        self.assertIn("--success-rgb", tags.msg_status_badge(msg))

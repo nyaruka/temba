@@ -64,7 +64,7 @@ class CredentialsForm(ModelWizardForm):
             if api_key:
                 return api_key
 
-        existing_llms = self.org.llms.filter(is_active=True, is_system=False, llm_type=self.llm_type.slug)
+        existing_llms = self.org.llms.filter(deleted_on=None, is_system=False, llm_type=self.llm_type.slug)
         if self.llm:
             existing_llms = existing_llms.exclude(id=self.llm.id)
 
@@ -127,7 +127,7 @@ class ModelForm(ModelWizardForm):
         name = self.cleaned_data["name"]
 
         # make sure the name isn't already taken
-        existing = self.org.llms.filter(is_active=True, name__iexact=name)
+        existing = self.org.llms.filter(deleted_on=None, name__iexact=name)
         if self.llm:
             existing = existing.exclude(id=self.llm.id)
         if existing.exists():
@@ -240,7 +240,7 @@ class LLMCRUDL(SmartCRUDL):
         show_steps = False
 
         def get_queryset(self):
-            return LLM.objects.filter(org=self.request.org, is_active=True, is_system=False)
+            return LLM.objects.filter(org=self.request.org, deleted_on=None, is_system=False)
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)

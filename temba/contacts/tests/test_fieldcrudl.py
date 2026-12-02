@@ -1,5 +1,6 @@
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.campaigns.models import Campaign, CampaignEvent
 from temba.contacts.models import ContactField
@@ -15,8 +16,8 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.state = self.create_field("state", "State", value_type="S")
 
         self.deleted = self.create_field("foo", "Foo")
-        self.deleted.is_active = False
-        self.deleted.save(update_fields=("is_active",))
+        self.deleted.deleted_on = timezone.now()
+        self.deleted.save(update_fields=("deleted_on",))
 
         self.other_org_field = self.create_field("other", "Other", org=self.org2)
 
@@ -91,14 +92,14 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # it's also ok to create a field with the same name as a deleted field
-        ContactField.user_fields.get(key="age").release(self.admin)
+        ContactField.user_fields.get(key="age").soft_delete(self.admin)
 
         self.assertCreateSubmit(
             create_url,
             self.admin,
             {"name": "Age", "value_type": "N", "agent_access": "N"},
             new_obj_query=ContactField.user_fields.filter(
-                org=self.org, name="Age", value_type="N", agent_access="N", is_active=True
+                org=self.org, name="Age", value_type="N", agent_access="N", deleted_on=None
             ),
             success_status=200,
         )
@@ -393,7 +394,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         # an empty featured list un-features everything
         response = self.client.post(priority_url, {"featured": []}, content_type="application/json")
         self.assertEqual(200, response.status_code)
-        self.assertEqual(0, ContactField.user_fields.filter(org=self.org, is_active=True, show_in_table=True).count())
+        self.assertEqual(0, ContactField.user_fields.filter(org=self.org, deleted_on=None, show_in_table=True).count())
 
         # bad input is a 400
         response = self.client.post(priority_url, "notjson", content_type="application/json")
@@ -479,7 +480,6 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         # to make sure we aren't deleting the previous deleted field again
         self.assertDeleteSubmit(delete_gender_url, self.admin, object_deactivated=self.gender, success_status=200)
         self.gender.refresh_from_db()
-        self.assertFalse(self.gender.is_active)
         self.assertIsNotNone(self.gender.deleted_on)
 
         # a field with only soft dependents can also be deleted but we give warnings

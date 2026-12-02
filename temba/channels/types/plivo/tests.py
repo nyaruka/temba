@@ -200,7 +200,7 @@ class PlivoTypeTest(TembaTest):
             channel.type.deactivate(channel)
             mock_delete.assert_called_once()
 
-        # if activation fails after the application is created, the channel is released and the app deleted
+        # if activation fails after the application is created, the channel is soft deleted and the app deleted
         Channel.objects.all().delete()
 
         with (
@@ -228,12 +228,12 @@ class PlivoTypeTest(TembaTest):
             self.assertNotContains(response, "[&#x27;")  # message should not be wrapped in list repr
             self.assertFalse(Channel.objects.filter(is_active=True).exists())
 
-            # the just-created application was deleted during release
+            # the just-created application was deleted during soft deletion
             self.assertEqual(
                 mock_delete.call_args_list[0][0][0], "https://api.plivo.com/v1/Account/auth-id/Application/app-id/"
             )
 
-        # if creating the application fails, the channel is released and there's no app to clean up
+        # if creating the application fails, the channel is soft deleted and there's no app to clean up
         Channel.objects.all().delete()
 
         with (

@@ -43,8 +43,8 @@ from temba.utils.models import (
     CreatedByMixin,
     DeletedOnMixin,
     LegacyIDMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
-    SoftDeleteMixin,
     UUIDMixin,
     delete_in_batches,
 )
@@ -72,7 +72,7 @@ class DependencyMixin:
     def annotate_usage(cls, queryset):
         return queryset.annotate(usage_count=Count("dependent_flows", distinct=True))
 
-    def release(self, user):
+    def soft_delete(self, user):
         """
         Mark this dependency's flows as having issues, and then remove the dependencies
         """
@@ -308,7 +308,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     # reason instead
     CASCADING_REASONS = (RESTRICTED_BILLING, RESTRICTED_LIMITS)
 
-    DELETE_DELAY_DAYS = 7  # how many days after releasing that an org is deleted
+    DELETE_DELAY_DAYS = 7  # how many days after soft deleting that an org is deleted
     OUTBOX_WARNING_THRESHOLD = 10_000
 
     BLOCKER_SUSPENDED = _(
@@ -923,7 +923,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         """
         Returns the resthooks configured on this Org
         """
-        return self.resthooks.filter(is_active=True).order_by("slug")
+        return self.resthooks.filter(deleted_on=None).order_by("slug")
 
     @classmethod
     def get_possible_countries(cls):
@@ -1173,7 +1173,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         if include_campaigns:
             all_campaigns = (
-                self.campaigns.filter(is_active=True).select_related("group").prefetch_related(*campaign_prefetches)
+                self.campaigns.filter(deleted_on=None).select_related("group").prefetch_related(*campaign_prefetches)
             )
         else:
             all_campaigns = Campaign.objects.none()
@@ -1193,7 +1193,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         # in flow-group-flow relationships - only relationships that go through a campaign
         campaigns_by_group = defaultdict(list)
         if include_campaigns:
-            for campaign in self.campaigns.filter(is_active=True).select_related("group"):
+            for campaign in self.campaigns.filter(deleted_on=None).select_related("group"):
                 campaigns_by_group[campaign.group].append(campaign)
 
         for c, deps in dependencies.items():
@@ -1268,35 +1268,35 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         if sample_flows:
             on_transaction_commit(lambda: self.create_sample_flows(f"https://{self.get_brand_domain()}"))
 
-    def release(self, user, *, release_users=True):
+    def soft_delete(self, user, *, deactivate_users=True):
         """
-        Releases this org, marking it as inactive. Actual deletion of org data won't happen until after 7 days.
+        Soft deletes this org. Actual deletion of org data won't happen until after 7 days.
         """
 
-        if self.deleted_on:  # already released, nothing to do here
+        if self.deleted_on:  # already deleted, nothing to do here
             return
 
-        # release any child orgs
+        # soft delete any child orgs
         for child in self.children.all():
-            child.release(user, release_users=release_users)
+            child.soft_delete(user, deactivate_users=deactivate_users)
 
-        audit.record("workspace.released", org=self, actor=user)
+        audit.record("workspace.deleted", org=self, actor=user)
 
         # deactivate ourselves
         self.modified_by = user
         self.deleted_on = timezone.now()
         self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
 
-        # logged once committed so that a release which is rolled back isn't
+        # logged once committed so that a deletion which is rolled back isn't
         name, org_id = self.name, self.id
-        on_transaction_commit(lambda: logger.warning(f"released '{name}' (#{org_id})"))
+        on_transaction_commit(lambda: logger.warning(f"soft deleted '{name}' (#{org_id})"))
 
-        # and immediately release our channels to halt messaging
+        # and immediately delete our channels to halt messaging
         for channel in self.channels.filter(is_active=True):
-            channel.release(user)
+            channel.soft_delete(user)
 
-        # release any user that belongs only to us
-        if release_users:
+        # deactivate any user that belongs only to us
+        if deactivate_users:
             for org_user in self.users.all():
                 # check if this user has access to any other org
                 other_orgs = org_user.get_orgs().exclude(id=self.id)
@@ -1314,8 +1314,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         from temba.msgs.models import Msg
 
-        assert self.deleted_on, "can't delete org which hasn't been released"
-        assert self.deleted_on < timezone.now() - timedelta(days=7), "can't delete org which was released recently"
+        assert self.deleted_on, "can't delete org which hasn't been soft deleted"
+        assert self.deleted_on < timezone.now() - timedelta(days=7), "can't delete org which was soft deleted recently"
         assert not self.purged_on, "can't delete org twice"
 
         user = self.modified_by
@@ -1333,7 +1333,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             imp.delete()
 
         for label in self.msgs_labels.all():
-            label.release(user)
+            label.soft_delete(user)
             label.delete()
 
         while True:
@@ -1347,10 +1347,10 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         for c in self.campaigns.all():
             c.delete()
 
-        # release flows (actual deletion occurs later after contacts and tickets are gone)
-        # we want to manually release runs so we don't fire a mailroom task to do it
+        # soft delete flows (actual deletion occurs later after contacts and tickets are gone)
+        # we want to manually delete runs so we don't fire a mailroom task to do it
         for flow in self.flows.all():
-            flow.release(user, interrupt_sessions=False)
+            flow.soft_delete(user, interrupt_sessions=False)
 
         # delete runs and keep the count
         counts["runs"] = delete_in_batches(self.runs.all())
@@ -1362,15 +1362,17 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         delete_in_batches(self.shortcuts.all())
         delete_in_batches(self.tickets.all())
         delete_in_batches(self.topics.all())
-        delete_in_batches(OrgMembership.objects.filter(org=self))  # any added since release would block team deletion
+        delete_in_batches(
+            OrgMembership.objects.filter(org=self)
+        )  # any added since soft deletion would block team deletion
         delete_in_batches(self.teams.all())
         delete_in_batches(self.airtime_transfers.all())
 
         # delete our contacts
         for contact in self.contacts.all():
-            # release synchronously and don't deindex as that will happen for the whole org, or interrupt as we don't
-            # want to fire mailroom tasks for flows we've already released
-            counts_for_contact = contact.release(user, immediately=True, deindex=False, interrupt=False)
+            # soft delete synchronously and don't deindex as that will happen for the whole org, or interrupt as we
+            # don't want to fire mailroom tasks for flows we've already deleted
+            counts_for_contact = contact.soft_delete(user, immediately=True, deindex=False, interrupt=False)
             contact.delete()
 
             counts.update(counts_for_contact)
@@ -1385,7 +1387,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         # delete our groups
         for group in self.groups.all():
-            group.release(user, immediate=True)
+            group.soft_delete(user, immediate=True)
             group.delete()
 
         # delete our channels
@@ -1404,12 +1406,12 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         delete_in_batches(self.webhookevent_set.all())
 
         for resthook in self.resthooks.all():
-            resthook.release(user)
+            resthook.soft_delete(user)
             resthook.delete()
 
-        # release our broadcasts
+        # delete our broadcasts
         for bcast in self.broadcasts.filter(parent=None):
-            bcast.delete(user, soft=False)
+            bcast.delete()
 
         Archive.delete_for_org(self)
 
@@ -1537,7 +1539,7 @@ class OrgImport(CreatedByMixin):
             self.save(update_fields=("status", "modified_on"))
 
 
-class Invitation(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Invitation(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     An invitation to an e-mail address to join an org as a specific role.
     """
@@ -1593,9 +1595,12 @@ class Invitation(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
 
         InvitationAcceptedNotificationType.create(self, user)
 
-        self.release()
+        self._deactivate()
 
-    def release(self, user=None):
+    def revoke(self, user=None):
+        self._deactivate(user)
+
+    def _deactivate(self, user=None):
         self.is_active = False
         self.modified_on = timezone.now()
         self.modified_by = user or self.modified_by
@@ -1659,7 +1664,7 @@ class DefinitionExport(ExportType):
     def get_campaigns(self, export):
         campigns_ids = export.config.get("campigns_ids")
 
-        return export.org.campaigns.filter(id__in=campigns_ids, is_active=True)
+        return export.org.campaigns.filter(id__in=campigns_ids, deleted_on=None)
 
     def write(self, export) -> tuple:
         org = export.org

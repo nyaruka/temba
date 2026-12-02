@@ -87,7 +87,7 @@ class ContactGroupTest(TembaTest):
         with self.assertRaises(AssertionError):
             group.update_query("age = 18")
 
-        group.release(self.admin)
+        group.soft_delete(self.admin)
 
         self.assertEqual(set(), set(age.dependent_groups.all()))
 
@@ -223,9 +223,9 @@ class ContactGroupTest(TembaTest):
         )
         self.assertEqual(1, len(mr_mocks.calls["org_publish"]))
 
-        # releasing renames the group to a tombstone but that isn't published
+        # soft deleting renames the group to a tombstone but that isn't published
         with self.captureOnCommitCallbacks(execute=True):
-            group.release(self.admin)
+            group.soft_delete(self.admin)
 
         self.assertEqual(1, len(mr_mocks.calls["org_publish"]))
 
@@ -250,8 +250,8 @@ class ContactGroupTest(TembaTest):
         self.assertEqual(group.get_member_count(), 1)
         self.assertEqual(set(group.contacts.all()), {self.frank})
 
-        # releasing removes from all user groups
-        self.frank.release(self.editor)
+        # soft deleting removes from all user groups
+        self.frank.soft_delete(self.editor)
 
         group = ContactGroup.objects.get(pk=group.pk)
         self.assertEqual(group.get_member_count(), 0)
@@ -260,7 +260,7 @@ class ContactGroupTest(TembaTest):
     def test_status_group_counts(self):
         # start with no contacts
         for contact in Contact.objects.all():
-            contact.release(self.admin)
+            contact.soft_delete(self.admin)
             contact.delete()
 
         counts = Contact.get_status_counts(self.org)
@@ -312,8 +312,8 @@ class ContactGroupTest(TembaTest):
         squash_group_counts()
         self.assertEqual(ContactGroupCount.objects.all().count(), 3)
 
-        murdock.release(self.editor)
-        murdock.release(self.editor)
+        murdock.soft_delete(self.editor)
+        murdock.soft_delete(self.editor)
         face.restore(self.editor)
         face.restore(self.editor)
         ba.restore(self.editor)
@@ -334,7 +334,7 @@ class ContactGroupTest(TembaTest):
             },
         )
 
-    def test_release(self):
+    def test_soft_delete(self):
         contact1 = self.create_contact("Bob", phone="+1234567111")
         contact2 = self.create_contact("Jim", phone="+1234567222")
         contact3 = self.create_contact("Jim", phone="+1234567333")
@@ -364,13 +364,13 @@ class ContactGroupTest(TembaTest):
         bcast1 = self.create_broadcast(self.admin, {"eng": {"text": "Hi"}}, groups=[group1, group2], schedule=schedule)
         bcast2 = self.create_broadcast(self.admin, {"eng": {"text": "Hi"}}, groups=[group1, group2])
 
-        # group still has a hard dependency so can't be released
+        # group still has a hard dependency so can't be deleted
         with self.assertRaises(AssertionError):
-            group1.release(self.admin)
+            group1.soft_delete(self.admin)
 
         campaign.delete()
 
-        group1.release(self.admin)
+        group1.soft_delete(self.admin)
         group1.refresh_from_db()
 
         self.assertFalse(group1.is_active)

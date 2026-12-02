@@ -65,7 +65,7 @@ class CampaignCRUDL(SmartCRUDL):
                     menu_id="active",
                     name=_("Active"),
                     icon="campaign_active",
-                    count=org.campaigns.filter(is_active=True, is_archived=False).count(),
+                    count=org.campaigns.filter(deleted_on=None, is_archived=False).count(),
                     href="campaigns.campaign_list",
                 )
             )
@@ -75,7 +75,7 @@ class CampaignCRUDL(SmartCRUDL):
                     menu_id="archived",
                     name=_("Archived"),
                     icon="campaign_archived",
-                    count=org.campaigns.filter(is_active=True, is_archived=True).count(),
+                    count=org.campaigns.filter(deleted_on=None, is_archived=True).count(),
                     href="campaigns.campaign_archived",
                     perm="campaigns.campaign_list",
                 )
@@ -489,7 +489,7 @@ class CampaignEventForm(forms.ModelForm):
         self.org = org
 
         relative_to = self.fields["relative_to"]
-        relative_to.queryset = org.fields.filter(is_active=True, value_type=ContactField.TYPE_DATETIME).order_by(
+        relative_to.queryset = org.fields.filter(deleted_on=None, value_type=ContactField.TYPE_DATETIME).order_by(
             Lower("name")
         )
 
@@ -712,7 +712,7 @@ class CampaignEventCRUDL(SmartCRUDL):
         @cached_property
         def campaign(self):
             return get_object_or_404(
-                Campaign, id=self.kwargs["campaign_id"], org=self.request.org, is_active=True, is_archived=False
+                Campaign, id=self.kwargs["campaign_id"], org=self.request.org, deleted_on=None, is_archived=False
             )
 
         def get_success_url(self):
@@ -734,7 +734,7 @@ class CampaignEventCRUDL(SmartCRUDL):
 
             # default to our first date field
             initial["relative_to"] = self.request.org.fields.filter(
-                is_active=True, value_type=ContactField.TYPE_DATETIME
+                deleted_on=None, value_type=ContactField.TYPE_DATETIME
             ).first()
 
             return initial

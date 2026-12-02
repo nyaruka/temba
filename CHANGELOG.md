@@ -1,3 +1,35 @@
+## v26.3.250 (2026-12-01)
+ * Backfill Contact.uuid2 and deleted_on in one pass
+
+## v26.3.249 (2026-12-01)
+ * Add deleted_on to contacts and write it on soft delete
+ * Drop is_active from knowledge sources, articles and shortcuts
+
+## v26.3.248 (2026-12-01)
+ * Read deleted_on for knowledge sources, articles and shortcuts
+
+## v26.3.247 (2026-12-01)
+ * Add deleted_on to knowledge sources, articles and shortcuts
+ * Keep slugs of articles the previous release deletes unique until they're caught up
+ * Derive a wired message's status from its segments when reading it
+
+## v26.3.246 (2026-12-01)
+ * Add mNotify IVR channel type
+ * Rename soft-delete release() methods to soft_delete()
+ * Rename released audit events
+ * Fix a clock-dependent notification test
+
+## v26.3.245 (2026-12-01)
+ * Convert API tokens page to a list component and only show a token's key once, when it's created
+ * Use shared content menu dispatch and a group permission for creating API tokens
+ * Use color tokens for the new token key and a neutral delete icon hover
+ * Drop is_active from globals, labels, topics, LLMs, fields, campaigns and resthooks
+ * Rename SoftDeleteMixin to LegacyIsActiveMixin and take it off OrgAsset
+ * Raise the Node heap limit for the components coverage run
+
+## v26.3.244 (2026-12-01)
+ * Switch readers to deleted_on and remove is_active from the model for globals, labels, topics, LLMs, fields, campaigns and resthooks
+
 ## v26.3.243 (2026-12-01)
  * Show ticket folders as list pages, opening tickets in a sheet
  * Fix infinite loop calculating monthly schedule fires in timezones ahead of UTC

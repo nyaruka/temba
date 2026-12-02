@@ -1,3 +1,4 @@
+import hashlib
 import logging
 
 from django_valkey import get_valkey_connection
@@ -10,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import Org, OrgRole
 from temba.utils import audit
-from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, ModifiedByMixin, SoftDeleteMixin
+from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, LegacyIsActiveMixin, ModifiedByMixin
 from temba.utils.text import generate_secret
 
 logger = logging.getLogger(__name__)
@@ -106,7 +107,7 @@ class SSLPermission(BasePermission):  # pragma: no cover
             return True
 
 
-class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     Represents a hook that a user creates on an organization. Outside apps can integrate by subscribing
     to this particular resthook.
@@ -120,7 +121,6 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     )
 
     slug = models.SlugField(help_text=_("A simple label for this event"))
-    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def get_or_create(cls, org, slug, user):
@@ -128,7 +128,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         Looks up (or creates) the resthook for the passed in org and slug
         """
         slug = slug.lower().strip()
-        resthook = Resthook.objects.filter(is_active=True, org=org, slug=slug).first()
+        resthook = Resthook.objects.filter(deleted_on=None, org=org, slug=slug).first()
         if not resthook:
             resthook = Resthook.objects.create(org=org, slug=slug, created_by=user, modified_by=user)
 
@@ -140,16 +140,15 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         self.save(update_fields=["modified_on", "modified_by"])
         return subscriber
 
-    def release(self, user):
-        # release any active subscribers
+    def soft_delete(self, user):
+        # soft delete any active subscribers
         for s in self.subscribers.filter(is_active=True):
-            s.release(user)
+            s.soft_delete(user)
 
         # then ourselves
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=["is_active", "deleted_on", "modified_on", "modified_by"])
+        self.save(update_fields=["deleted_on", "modified_on", "modified_by"])
 
     def delete(self):
         self.subscribers.all().delete()
@@ -160,7 +159,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
         return str(self.slug)
 
 
-class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     Represents a subscriber on a specific resthook within one of our flows.
     """
@@ -174,7 +173,7 @@ class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
     def as_json(self):  # pragma: needs cover
         return dict(id=self.id, resthook=self.resthook.slug, target_url=self.target_url, created_on=self.created_on)
 
-    def release(self, user):
+    def soft_delete(self, user):
         self.is_active = False
         self.modified_by = user
         self.save(update_fields=["is_active", "modified_on", "modified_by"])
@@ -240,11 +239,37 @@ class APIToken(DeletedOnMixin):
         r = get_valkey_connection()
         return [k.decode() for k in r.spop("api_tokens_used", r.scard("api_tokens_used"))]
 
-    def release(self, user=None):
+    def revoke(self, user=None):
         self.deleted_on = timezone.now()
         self.save(update_fields=("deleted_on",))
 
-        audit.record("api_token.released", user=self.user, org=self.org, actor=user, token=self.key[:4])
+        audit.record("api_token.revoked", user=self.user, org=self.org, actor=user, token=self.key[:4])
+
+    @property
+    def digest(self) -> str:
+        """
+        A non-secret identifier for this token, so it can be referred to in URLs without exposing the key
+        """
+        return hashlib.sha256(self.key.encode()).hexdigest()[:16]
+
+    @property
+    def prefix(self) -> str:
+        """
+        The start of the key, enough for a user to recognize the token without it being usable
+        """
+        return self.key[:6]
+
+    def as_json(self, context=None) -> dict:
+        """
+        Internal API shape, consumed by the temba-apitoken-list component. The full key is only ever shown once,
+        when the token is created, so it's not included here.
+        """
+        return {
+            "id": self.digest,
+            "prefix": self.prefix,
+            "created_on": self.created.isoformat(),
+            "last_used_on": self.last_used_on.isoformat() if self.last_used_on else None,
+        }
 
     def __str__(self):
         return self.key

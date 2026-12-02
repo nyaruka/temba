@@ -1137,6 +1137,25 @@ msgid "Access Key"
 msgstr "Clave de acceso"
 
 #, python-format
+msgid "%(link)s provides voice numbers in Ghana. If you have an IVR number with them, connect it to make and receive calls. Calls can only play recorded audio, so every message in your voice flows needs a recording."
+msgstr "%(link)s ofrece números de voz en Ghana. Si tiene un número de IVR con ellos, conéctelo para hacer y recibir llamadas. Las llamadas solo pueden reproducir audio grabado, por lo que cada mensaje de sus flujos de voz necesita una grabación."
+
+msgid "To finish configuring this channel, you'll need to have mNotify set the following callback URL for your number. Voice flows on this channel need a recording for every message as text can't be read out."
+msgstr "Para terminar de configurar este canal, deberá pedir a mNotify que establezca la siguiente URL de callback para su número. Los flujos de voz en este canal necesitan una grabación para cada mensaje, ya que el texto no se puede leer en voz alta."
+
+msgid "All call events for your number are sent to this URL. Keep it private as it includes a secret."
+msgstr "Todos los eventos de llamada de su número se envían a esta URL. Manténgala privada, ya que incluye un secreto."
+
+msgid "e.g. 0501234567"
+msgstr "p. ej. 0501234567"
+
+msgid "Not a valid phone number."
+msgstr "No es un número de teléfono válido."
+
+msgid "Not a Ghanaian phone number."
+msgstr "No es un número de teléfono de Ghana."
+
+#, python-format
 msgid "%(link)s is a French messaging platform with direct connections to mobile operators, used by more than 3,000 clients. Connect a service you have with MTarget to send and receive SMS in France and internationally."
 msgstr "%(link)s es una plataforma de mensajería francesa con conexiones directas a operadores móviles, que usan más de 3.000 clientes. Conecte un servicio que tenga con MTarget para enviar y recibir SMS en Francia y a nivel internacional."
 
@@ -2158,9 +2177,6 @@ msgstr "Eliminar todos"
 
 msgid "Usages"
 msgstr "Usos"
-
-msgid "Not a valid phone number."
-msgstr "No es un número de teléfono válido."
 
 msgid "An error occurred updating your contact. Please try again later."
 msgstr "Se produjo un error al actualizar su contacto. Por favor, inténtelo de nuevo más tarde."
@@ -4077,6 +4093,19 @@ msgstr "Autenticación de dos factores"
 msgid "Sessions"
 msgstr "Sesiones"
 
+msgid "Copy your new token now."
+msgstr "Copia tu nuevo token ahora."
+
+msgid "For your security it won't be shown again. If you lose it, delete it and create a new one."
+msgstr "Por tu seguridad no se volverá a mostrar. Si lo pierdes, elimínalo y crea uno nuevo."
+
+#, python-format
+msgid "You already have the maximum of %(limit)s tokens. Delete one to create a new one."
+msgstr "Ya tienes el máximo de %(limit)s tokens. Elimina uno para crear uno nuevo."
+
+msgid "Create a new token for accessing the API? Its key will only be shown once, so be ready to copy it."
+msgstr "¿Crear un nuevo token para acceder a la API? Su clave solo se mostrará una vez, así que prepárate para copiarla."
+
 #, python-format
 msgid "You are about to delete the API token <b>%(prefix)s</b>. There is no way to undo this. Are you sure?"
 msgstr "Está a punto de eliminar el token de API <b>%(prefix)s</b>. No hay forma de deshacer esto. ¿Está seguro?"
@@ -4084,15 +4113,12 @@ msgstr "Está a punto de eliminar el token de API <b>%(prefix)s</b>. No hay form
 msgid "Delete Token"
 msgstr "Eliminar token"
 
+msgid "No tokens"
+msgstr "Sin tokens"
+
 #, python-format
 msgid "These are your personal tokens for accessing the <a href=\"%(api_url)s\">API</a>. You can have a maximum of %(limit)s."
 msgstr "Estos son sus tokens personales para acceder a la <a href=\"%(api_url)s\">API</a>. Puede tener un máximo de %(limit)s."
-
-msgid "Last Used"
-msgstr "Último uso"
-
-msgid "No tokens"
-msgstr "Sin tokens"
 
 msgid "Endpoints"
 msgstr "Endpoints"

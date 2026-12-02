@@ -17,19 +17,19 @@ from temba.orgs.models import Org
 from temba.utils import json, languages, on_transaction_commit
 from temba.utils.models import (
     CreatedByMixin,
+    DeletedOnMixin,
+    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
-    SoftDeleteMixin,
     UUIDMixin,
     delete_in_batches,
 )
 
 
-class Campaign(OrgAsset):
+class Campaign(DeletedOnMixin, OrgAsset):
     org = models.ForeignKey(Org, related_name="campaigns", on_delete=models.PROTECT)
     group = models.ForeignKey(ContactGroup, on_delete=models.PROTECT, related_name="campaigns")
     is_archived = models.BooleanField(default=False)
-    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(cls, org, user, name, group):
@@ -90,7 +90,7 @@ class Campaign(OrgAsset):
 
             # deactivate all of our events, we'll recreate these
             for event in campaign.events.all():
-                event.release(user)
+                event.soft_delete(user)
 
             # fill our campaign with events
             for event_spec in campaign_def["events"]:
@@ -313,22 +313,21 @@ class Campaign(OrgAsset):
 
         super().delete()
 
-    def release(self, user):
-        self.is_active = False
+    def soft_delete(self, user):
         self.deleted_on = timezone.now()
         self.modified_by = user
         self.modified_on = timezone.now()
-        self.save(update_fields=("is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
 
         for event in self.get_events():
-            event.release(user)
+            event.soft_delete(user)
 
     class Meta:
         verbose_name = _("Campaign")
         verbose_name_plural = _("Campaigns")
 
 
-class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin):
+class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     """
     An event within a campaign that can send a message to a contact or start them in a flow
     """
@@ -608,9 +607,9 @@ class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, SoftDeleteMixin)
     def delete_fire_counts(self):
         self.campaign.org.counts.filter(scope__startswith=f"campfires:{self.id}:").delete()
 
-    def release(self, user):
+    def soft_delete(self, user):
         """
-        Marks the event inactive and releases flows for single message flows
+        Soft deletes this event and deletes its fire counts
         """
 
         self.is_active = False

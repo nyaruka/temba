@@ -162,19 +162,18 @@ class LabelTest(TembaTest):
 
         MessageExport.create(self.org, self.admin, start_date=date.today(), end_date=date.today(), label=label1)
 
-        label1.release(self.admin)
-        label2.release(self.admin)
+        label1.soft_delete(self.admin)
+        label2.soft_delete(self.admin)
 
-        # check that contained labels are also released
-        self.assertEqual(0, Label.objects.filter(id__in=[label1.id, label2.id], is_active=True).count())
+        # check that contained labels are also deleted
+        self.assertEqual(0, Label.objects.filter(id__in=[label1.id, label2.id], deleted_on=None).count())
         self.assertEqual(set(), set(Msg.objects.get(id=msg1.id).labels.all()))
         self.assertEqual(set(), set(Msg.objects.get(id=msg2.id).labels.all()))
         self.assertEqual({label3}, set(Msg.objects.get(id=msg3.id).labels.all()))
 
-        label3.release(self.admin)
+        label3.soft_delete(self.admin)
         label3.refresh_from_db()
 
-        self.assertFalse(label3.is_active)
         self.assertIsNotNone(label3.deleted_on)
         self.assertEqual(self.admin, label3.modified_by)
         self.assertEqual(set(), set(Msg.objects.get(id=msg3.id).labels.all()))

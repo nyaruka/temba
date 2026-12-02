@@ -21,6 +21,34 @@ class MsgSegmentTest(TembaTest):
         self.assertEqual(Msg.STATUS_WIRED, seg1.status)
         self.assertEqual({"ext1", "ext2"}, {s.external_identifier for s in msg.segments.all()})
 
+    def test_msg_status(self):
+        contact = self.create_contact("Ann", phone="+250788000001")
+        msg = self.create_outgoing_msg(contact, "Hi", status=Msg.STATUS_WIRED)
+
+        def add_segment(ext_id, status):
+            MsgSegment.objects.create(channel=self.channel, external_identifier=ext_id, msg=msg, status=status)
+
+        # a wired message with no segments has its own status
+        self.assertEqual(Msg.STATUS_WIRED, msg.get_status())
+
+        # otherwise it has that of its least advanced part
+        add_segment("ext1", Msg.STATUS_READ)
+        self.assertEqual(Msg.STATUS_READ, msg.get_status())
+        add_segment("ext2", Msg.STATUS_SENT)
+        add_segment("ext3", Msg.STATUS_DELIVERED)
+        self.assertEqual(Msg.STATUS_SENT, msg.get_status())
+        add_segment("ext4", Msg.STATUS_WIRED)
+        self.assertEqual(Msg.STATUS_WIRED, msg.get_status())
+
+        # unless any part failed
+        add_segment("ext5", Msg.STATUS_FAILED)
+        self.assertEqual(Msg.STATUS_FAILED, msg.get_status())
+
+        # a message which isn't wired, e.g. errored and waiting to be sent again, has its own status
+        for status in (Msg.STATUS_QUEUED, Msg.STATUS_ERRORED, Msg.STATUS_FAILED, Msg.STATUS_DELIVERED):
+            msg.status = status
+            self.assertEqual(status, msg.get_status())
+
     def test_msg_logs(self):
         contact = self.create_contact("Ann", phone="+250788000001")
         send_log = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_SEND)

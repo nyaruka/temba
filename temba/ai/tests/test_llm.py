@@ -23,12 +23,10 @@ class LLMTest(TembaTest):
         self.assertEqual(openai.config, {"api_key": "sesame"})
         self.assertEqual("TGC", openai.roles)
 
-        openai.release(self.admin)
+        openai.soft_delete(self.admin)
 
-        self.assertFalse(openai.is_active)
         self.assertIsNotNone(openai.deleted_on)
-        self.assertEqual(1, LLM.objects.filter(is_active=True).count())
-        self.assertEqual(1, LLM.objects.filter(is_active=False).count())
+        self.assertEqual(1, LLM.objects.filter(deleted_on=None).count())
         self.assertEqual(2, LLM.objects.count())
 
     def test_roles(self):
@@ -84,16 +82,16 @@ class LLMTest(TembaTest):
         with override_settings(LLM_TYPES={**settings.LLM_TYPES, OPENAI_TYPE: {"models": {"gpt-x": {"roles": "GC"}}}}):
             reload_llm_types()
 
-    def test_release_system(self):
+    def test_soft_delete_system(self):
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
         system.is_system = True
         system.save(update_fields=("is_system",))
 
         with self.assertRaises(AssertionError):
-            system.release(self.admin)
+            system.soft_delete(self.admin)
 
         system.refresh_from_db()
-        self.assertTrue(system.is_active)
+        self.assertIsNone(system.deleted_on)
 
     def test_is_available_to(self):
         # by default available to any user

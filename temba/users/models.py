@@ -217,9 +217,9 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
 
     def release(self, user):
         """
-        Releases this user, and any orgs of which they are the sole owner.
+        Deactivates this user, and soft deletes any orgs of which they are the sole owner.
         """
-        audit.record("user.released", user=self, actor=user)
+        audit.record("user.deleted", user=self, actor=user)
 
         self.first_name = ""
         self.last_name = ""
@@ -232,16 +232,16 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         self.socialaccount_set.all().delete()
         self.emailaddress_set.all().delete()
 
-        # release any API tokens, one by one so each is recorded
+        # revoke any API tokens, one by one so each is recorded
         for token in self.api_tokens.filter(deleted_on=None):
-            token.release(user)
+            token.revoke(user)
 
         # remove from any permission groups
         self.groups.clear()
 
-        # release any orgs we own
+        # soft delete any orgs we own
         for org in self.get_owned_orgs():
-            org.release(user, release_users=False)
+            org.soft_delete(user, deactivate_users=False)
 
         # remove user from all roles on other orgs
         for org in self.orgs.filter(deleted_on=None):

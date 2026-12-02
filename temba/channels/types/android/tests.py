@@ -180,9 +180,9 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(str(android1.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
         self.assertEqual(android1.is_active, True)
 
-        # release and then register with same details and claim again
+        # soft delete and then register with same details and claim again
         old_uuid = android1.uuid
-        android1.release(self.admin)
+        android1.soft_delete(self.admin)
 
         response = self.client.post(reverse("register"), json.dumps(reg_data), content_type="application/json")
         claim_code = response.json()["cmds"][0]["relayer_claim_code"]

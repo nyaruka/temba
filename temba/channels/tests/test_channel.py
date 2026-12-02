@@ -188,7 +188,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             )
 
     @mock_mailroom
-    def test_release(self, mr_mocks):
+    def test_soft_delete(self, mr_mocks):
         # create two channels..
         channel1 = Channel.create(
             self.org, self.admin, "RW", "A", "Test Channel", "0785551212", config={Channel.CONFIG_FCM_ID: "123"}
@@ -245,7 +245,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         # add channel to a flow as a dependency
         flow.channel_dependencies.add(channel1)
 
-        channel1.release(self.admin)
+        channel1.soft_delete(self.admin)
 
         flow.refresh_from_db()
         self.assertTrue(flow.has_issues)
@@ -274,7 +274,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             {(channel2.id, "text:in@2026-11-04")}, set(ChannelTally.objects.values_list("channel", "scope"))
         )
 
-    def test_release_facebook(self):
+    def test_soft_delete_facebook(self):
         channel = Channel.create(
             self.org,
             self.admin,
@@ -296,19 +296,19 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         with patch("requests.delete") as mock_delete:
             mock_delete.return_value = MockResponse(400, "error")
 
-            channel.release(self.admin)
+            channel.soft_delete(self.admin)
             self.assertEqual(0, channel.triggers.filter(is_active=True).count())
             self.assertEqual(1, channel.triggers.filter(is_active=False).count())
             self.assertFalse(channel.is_active)
 
     @mock_mailroom
-    def test_release_android(self, mr_mocks):
+    def test_soft_delete_android(self, mr_mocks):
         android = self.claim_new_android()
         self.assertEqual("FCM111", android.config.get(Channel.CONFIG_FCM_ID))
         mr_mocks.calls.clear()
 
-        # release it
-        android.release(self.admin)
+        # soft delete it
+        android.soft_delete(self.admin)
         android.refresh_from_db()
 
         self.assertFalse(android.is_active)
@@ -316,11 +316,11 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("FCM111", android.config.get(Channel.CONFIG_FCM_ID))
         self.assertEqual([call(android)], mr_mocks.calls["android_sync"])
 
-        # a sync failure shouldn't prevent the channel being released
+        # a sync failure shouldn't prevent the channel being deleted
         android2 = self.claim_new_android(fcm_id="FCM222", number="0788123124")
         mr_mocks.calls.clear()
         mr_mocks.exception(mailroom.RequestException("android/sync", {}, MockResponse(500, '{"error": "sync failed"}')))
-        android2.release(self.admin, interrupt=False)
+        android2.soft_delete(self.admin, interrupt=False)
         android2.refresh_from_db()
 
         self.assertFalse(android2.is_active)
@@ -332,7 +332,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         android3.save(update_fields=("config",))
         mr_mocks.calls.clear()
 
-        android3.release(self.admin)
+        android3.soft_delete(self.admin)
         android3.refresh_from_db()
 
         self.assertFalse(android3.is_active)
