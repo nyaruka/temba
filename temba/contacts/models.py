@@ -1476,6 +1476,8 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, L
         ]
         constraints = [
             models.CheckConstraint(condition=Q(status__in=("A", "B", "S", "V")), name="contact_status_valid"),
+            models.UniqueConstraint(fields=("uuid2",), name="contacts_contact_uuid2_unique"),
+            models.CheckConstraint(condition=Q(uuid2__isnull=False), name="contacts_contact_uuid2_not_null"),
             models.UniqueConstraint(
                 fields=("org", "email"),
                 condition=Q(email_verified_on__isnull=False),
