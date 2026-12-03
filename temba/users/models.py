@@ -1,4 +1,7 @@
+import ipaddress
+import socket
 import time
+from urllib.parse import urlparse
 
 import requests
 
@@ -12,7 +15,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.utils import audit
-from temba.utils.fields import ExternalURLField, UploadToIdPathAndRename
+from temba.utils.fields import UploadToIdPathAndRename
 from temba.utils.models.base import LegacyIDMixin, UUIDMixin
 from temba.utils.uuid import uuid4
 
@@ -221,9 +224,14 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         which may let its users choose it, so it's only fetched if it's HTTPS on an external host, and only kept if
         it's a reasonably sized image.
         """
-        url = ExternalURLField().clean(url)
-        if not url.startswith("https://"):
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.hostname:
             raise ValueError("avatar URL must use HTTPS")
+
+        # every address the host resolves to has to be public, as the request could connect to any of them
+        resolved = socket.getaddrinfo(parsed.hostname, parsed.port or 443, type=socket.SOCK_STREAM)
+        if not all(ipaddress.ip_address(info[4][0]).is_global for info in resolved):
+            raise ValueError("avatar URL must be on an external host")
 
         # redirects aren't followed as they could lead to a host that isn't external
         deadline = time.monotonic() + self.AVATAR_FETCH_TIMEOUT
@@ -233,8 +241,14 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
             if not response.headers.get("Content-Type", "").lower().startswith("image/"):
                 raise ValueError("avatar URL isn't an image")
 
+            content_length = response.headers.get("Content-Length", "")
+            if content_length.isdigit() and int(content_length) > self.AVATAR_MAX_SIZE:
+                raise ValueError("avatar is too big")
+
+            # read whatever each socket read gives us, rather than waiting on chunks of a given size, so that a slow
+            # response is noticed as soon as it passes the deadline
             content = b""
-            for chunk in response.iter_content(chunk_size=64 * 1024):
+            while chunk := response.raw.read1(64 * 1024, decode_content=True):
                 content += chunk
                 if len(content) > self.AVATAR_MAX_SIZE or time.monotonic() > deadline:
                     raise ValueError("avatar is too big or too slow to fetch")

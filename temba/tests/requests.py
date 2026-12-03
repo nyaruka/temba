@@ -1,3 +1,4 @@
+import io
 from unittest.mock import Mock
 
 from requests import HTTPError, Request
@@ -31,6 +32,10 @@ class MockResponse:
         self.charset = "utf-8"
         self.connection = dict()
         self.raw = Mock(HTTPResponse, version="1.1", status=status_code, headers=HTTPHeaderDict(headers))
+
+        # so that the body can be read as a stream
+        stream = io.BytesIO(self.content)
+        self.raw.read1.side_effect = lambda amt=None, decode_content=None: stream.read(amt)
         self.reason = ""
 
         # mock up a request object on our response as well
@@ -51,10 +56,6 @@ class MockResponse:
     def raise_for_status(self):
         if self.status_code != 200:
             raise HTTPError(request=self.request, response=self)
-
-    def iter_content(self, chunk_size=1, decode_unicode=False):
-        for i in range(0, len(self.content), chunk_size):
-            yield self.content[i : i + chunk_size]
 
 
 class MockJsonResponse(MockResponse):

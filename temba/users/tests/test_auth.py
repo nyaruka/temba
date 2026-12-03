@@ -1,3 +1,4 @@
+import socket
 from unittest.mock import Mock, patch
 from urllib.parse import urlencode
 
@@ -23,6 +24,8 @@ from temba.orgs.models import Invitation, OrgRole
 from temba.tests.base import TembaTest, cleanup
 from temba.tests.requests import MockResponse
 from temba.users.models import User
+
+real_getaddrinfo = socket.getaddrinfo
 
 
 class UserAuthTest(TembaTest):
@@ -346,9 +349,20 @@ class UserAuthTest(TembaTest):
     @override_settings(
         SOCIALACCOUNT_PROVIDERS={"google": {"EMAIL_AUTHENTICATION": True, "APPS": [{"client_id": "1", "secret": "s"}]}}
     )
-    @patch("socket.gethostbyname", return_value="123.123.123.123")
+    @patch("temba.users.models.socket.getaddrinfo")
     @patch("temba.users.models.requests.get")
-    def test_social_login_avatar(self, mock_get, mock_gethostbyname):
+    def test_social_login_avatar(self, mock_get, mock_getaddrinfo):
+        # only picture hosts are faked, as the test's own connections to services need to resolve for real
+        def resolves_to(*addresses):
+            def getaddrinfo(host, *args, **kwargs):
+                if host.endswith("example.com"):
+                    return [(None, None, None, "", (a, 443)) for a in addresses]
+                return real_getaddrinfo(host, *args, **kwargs)
+
+            mock_getaddrinfo.side_effect = getaddrinfo
+
+        resolves_to("123.123.123.123")
+
         def create_user(email: str):
             user = self.create_user(email)
             EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
@@ -357,8 +371,8 @@ class UserAuthTest(TembaTest):
         def social_login(uid: str, email: str, **extra):
             return self._social_login("google", {"sub": uid, "email": email, "email_verified": True, **extra})
 
-        def image(body=b"IMG", status: int = 200, content_type: str = "image/jpeg"):
-            return MockResponse(status, body, headers={"Content-Type": content_type})
+        def image(body=b"IMG", status: int = 200, content_type: str = "image/jpeg", **headers):
+            return MockResponse(status, body, headers={"Content-Type": content_type, **headers})
 
         def assert_not_fetched(uid: str, email: str, picture: str):
             # the login still succeeds, with a warning logged, but the user gets no avatar
@@ -392,23 +406,35 @@ class UserAuthTest(TembaTest):
         mock_get.return_value = image("<html></html>", content_type="text/html")
         assert_not_fetched("3005", "eve@temba.io", "https://example.com/eve.jpg")
 
-        # or is too big
+        # or is too big, whether or not it says so
         with patch("temba.users.models.User.AVATAR_MAX_SIZE", 8):
             mock_get.return_value = image(b"IMAGEDATA")
             assert_not_fetched("3006", "fay@temba.io", "https://example.com/fay.jpg")
 
-        # pictures that aren't HTTPS, or are on local or private hosts, aren't requested at all
+            mock_get.return_value = image(b"IMG", **{"Content-Length": "9"})
+            assert_not_fetched("3012", "liv@temba.io", "https://example.com/liv.jpg")
+
+        # or takes too long
+        with patch("temba.users.models.User.AVATAR_FETCH_TIMEOUT", -1):
+            mock_get.return_value = image()
+            assert_not_fetched("3013", "max@temba.io", "https://example.com/max.jpg")
+
+        # pictures that aren't HTTPS, or are on hosts with any address that isn't public, aren't requested at all
         mock_get.reset_mock()
         mock_get.return_value = image()
 
         assert_not_fetched("3007", "gus@temba.io", "http://example.com/gus.jpg")
         assert_not_fetched("3008", "hal@temba.io", "file:///etc/passwd")
 
-        mock_gethostbyname.return_value = "10.0.0.1"
+        resolves_to("10.0.0.1")
         assert_not_fetched("3009", "ian@temba.io", "https://intranet.example.com/ian.jpg")
-        mock_gethostbyname.return_value = "169.254.169.254"
+        resolves_to("169.254.169.254")
         assert_not_fetched("3010", "jan@temba.io", "https://metadata.example.com/jan.jpg")
-        mock_gethostbyname.return_value = "123.123.123.123"
+        resolves_to("100.64.0.1")
+        assert_not_fetched("3014", "ned@temba.io", "https://shared.example.com/ned.jpg")
+        resolves_to("123.123.123.123", "::1")
+        assert_not_fetched("3015", "oli@temba.io", "https://mixed.example.com/oli.jpg")
+        resolves_to("123.123.123.123", "2606:4700:4700::1111")
 
         mock_get.assert_not_called()
 
