@@ -301,6 +301,17 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     # is recovering, as failures follow their sends within minutes rather than days
     RECOVERING_MIN_SENT = 20
 
+    # a channel which has received nothing for more than this many days, after receiving on at least the minimum number
+    # of the baseline days up to when it last did, has gone quiet - judged against its own history as plenty of channels
+    # only ever receive now and then. The minimum is low enough to include one which is only busy on weekdays, even with
+    # a day off among them, and the days without anything enough that it isn't flagged after a long weekend. It stays
+    # that way until it receives again, or is disabled, but once it's been longer than the recent days it's said to be
+    # not receiving, as how it used to be is no longer the point.
+    QUIET_DAYS = 4
+    QUIET_BASELINE_DAYS = 14
+    QUIET_BASELINE_MIN_DAYS = 9
+    QUIET_RECENT_DAYS = 30
+
     # speed only matters when sending to a lot of contacts, so it's only flagged for workspaces with more than this
     SPEED_MIN_CONTACTS = 50_000
     CONFIG_ENCODING = "encoding"
@@ -706,12 +717,21 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         """
         return self._get_recent_failures([self]).get(self.id)
 
+    def get_quiet_since(self) -> date | None:
+        """
+        The day this channel last received anything if it has gone quiet since, i.e. stopped receiving after doing so on
+        most days, or None if it hasn't
+        """
+        return self._get_quiet_since([self]).get(self.id)
+
     @cached_property
     def health(self) -> "ChannelHealth":
         """
         Whether this channel is working, judged by the first thing found wrong with it
         """
-        return self._judge_health(self.is_send_paused, self.get_recent_failures, self.has_received)
+        return self._judge_health(
+            self.is_send_paused, self.get_recent_failures, self.get_quiet_since, self.has_received
+        )
 
     @classmethod
     def prefetch_health(cls, channels):
@@ -723,14 +743,18 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
 
         paused = cls._get_send_paused(enabled)
         failures = cls._get_recent_failures([c for c in enabled if cls.ROLE_SEND in c.role])
+        quiet = cls._get_quiet_since([c for c in enabled if cls.ROLE_RECEIVE in c.role])
         received = cls._get_received([c for c in enabled if c.type.config_ui and cls.ROLE_RECEIVE in c.role])
 
         for c in channels:
             c.__dict__["health"] = c._judge_health(
-                lambda c=c: c.id in paused, lambda c=c: failures.get(c.id), lambda c=c: c.id in received
+                lambda c=c: c.id in paused,
+                lambda c=c: failures.get(c.id),
+                lambda c=c: quiet.get(c.id),
+                lambda c=c: c.id in received,
             )
 
-    def _judge_health(self, is_send_paused, get_recent_failures, has_received) -> "ChannelHealth":
+    def _judge_health(self, is_send_paused, get_recent_failures, get_quiet_since, has_received) -> "ChannelHealth":
         """
         Judges this channel's health from the given lookups of its inputs, called only as each is needed
         """
@@ -782,6 +806,15 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
 
                 # either is a problem with its health, so is red - the word says how bad
                 return H("bad", _("Unhealthy") if unhealthy else _("Degraded"), note, H.CAUSE_FAILING, since)
+        # amber as a channel that's stopped receiving needn't be broken, only worth a look
+        if self.ROLE_RECEIVE in self.role and (quiet_since := get_quiet_since()):
+            args = {"date": date_format(quiet_since, "MONTH_DAY_FORMAT")}
+            if (timezone.now().date() - quiet_since).days > self.QUIET_RECENT_DAYS:
+                note = _("Nothing has been received since %(date)s.") % args
+                return H("warn", _("Not receiving"), note, H.CAUSE_QUIET, quiet_since)
+
+            note = _("Nothing has been received since %(date)s, after messages on most days before that.") % args
+            return H("warn", _("Quiet"), note, H.CAUSE_QUIET, quiet_since)
         if self._can_wait() and not has_received():
             return H("warn", _("Waiting"), self.WAITING_NOTE, H.CAUSE_WAITING)
         return H("good", _("Ready"), _("Sending and receiving messages."), None)
@@ -838,6 +871,60 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         rest = [c for c in rest if c.id not in received]
         totals = ChannelTally.get_daily_totals_by_channel(rest, scopes, today, today + timedelta(days=1))
         return received | {channel_id for (channel_id, _day, _scope), count in totals.items() if count > 0}
+
+    @classmethod
+    def _get_quiet_since(cls, channels) -> dict[int, date]:
+        """
+        The day each of the given channels last received anything, by channel id, for those which have gone quiet since,
+        omitting the rest. The days it's judged to have been receiving on are those up to the last, rather than up to
+        today, so that it stays quiet as the days without anything add up - until the counts for too many of those days
+        are older than daily counts are kept for, which leaves too little to judge it by.
+        """
+        if not channels:
+            return {}
+
+        today = timezone.now().date()
+        scopes = [cls.TALLY_TEXT_IN, cls.TALLY_VOICE_IN]
+        received = defaultdict(set)  # days before today that anything was received on, by channel id
+
+        def read(channels, since, until):
+            for (channel_id, day, _scope), count in ChannelTally.get_daily_totals_by_channel(
+                channels, scopes, since, until
+            ).items():
+                if count > 0:
+                    received[channel_id].add(day)
+
+        # most channels will have received something recently, so only those which haven't need reading further back,
+        # and only if they're old enough for there to be anything there
+        recent_since = today - timedelta(days=cls.QUIET_RECENT_DAYS + cls.QUIET_BASELINE_DAYS - 1)
+        read(channels, recent_since, today)
+
+        recent_cutoff = today - timedelta(days=cls.QUIET_RECENT_DAYS)
+        older = [
+            c
+            for c in channels
+            if c.created_on.date() <= recent_since and max(received[c.id], default=date.min) < recent_cutoff
+        ]
+        if older:
+            read(older, today - timedelta(days=cls.TALLY_RETENTION_DAYS), recent_since)
+
+        quiet = {}
+        for channel_id, days in received.items():
+            last = max(days, default=None)
+            if not last or (today - last).days <= cls.QUIET_DAYS:
+                continue
+            if sum(1 for d in days if (last - d).days < cls.QUIET_BASELINE_DAYS) >= cls.QUIET_BASELINE_MIN_DAYS:
+                quiet[channel_id] = last
+
+        # today's counts are a read of their own, so only made for those which would otherwise be quiet
+        if quiet:
+            todays = ChannelTally.get_daily_totals_by_channel(
+                [c for c in channels if c.id in quiet], scopes, today, today + timedelta(days=1)
+            )
+            for (channel_id, _day, _scope), count in todays.items():
+                if count > 0:
+                    quiet.pop(channel_id, None)
+        return quiet
 
     @classmethod
     def _get_recent_failures(cls, channels) -> dict[int, "RecentFailures"]:
@@ -1162,13 +1249,15 @@ class ChannelHealth:
     CAUSE_PAUSED = "paused"
     CAUSE_SYNC = "sync"
     CAUSE_FAILING = "failing"
+    CAUSE_QUIET = "quiet"
     CAUSE_WAITING = "waiting"
 
     tone: str  # good, warn or bad, or empty when the channel is off
     value: str
     note: str
     cause: str | None
-    since: date | None = None  # when failing, the day the earliest of the sends it's judged by was sent
+    # when failing, the day the earliest of the sends it's judged by was sent, and when quiet, the day it last received
+    since: date | None = None
 
     def as_json(self) -> dict:
         return {"tone": self.tone, "value": str(self.value), "note": str(self.note), "cause": self.cause}

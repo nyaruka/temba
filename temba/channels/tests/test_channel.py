@@ -596,6 +596,73 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         response = self.requestView(reverse("channels.channel_read", args=[send_only.uuid]), self.admin)
         self.assertEqual("Ready", str(response.context["status"]["value"]))
 
+        # a channel which stops receiving, after doing so on most days, has gone quiet and leads to its activity
+        today = timezone.now().date()
+        busy = self.create_channel("NX", "Busy", "+12065551218", country="US")
+        busy_url = reverse("channels.channel_read", args=[busy.uuid])
+        for days_ago in (5, 6, 7, 8, 9, 12, 13, 14, 15):  # as if it's only busy on weekdays
+            self.create_channel_tally(
+                busy, "voice:in" if days_ago == 5 else "text:in", today - timedelta(days=days_ago), 5
+            )
+
+        def assert_busy_status(tone, value, sheet, note=None):
+            response = self.requestView(busy_url, self.admin)
+            status = response.context["status"]
+            self.assertEqual((tone, value, sheet), tuple(str(status[k]) for k in ("tone", "value", "sheet")))
+            if note:
+                self.assertEqual(note, str(status["note"]))
+
+        last = date_format(today - timedelta(days=5), "MONTH_DAY_FORMAT")
+        assert_busy_status(
+            "warn",
+            "Quiet",
+            "activity",
+            f"Nothing has been received since {last}, after messages on most days before that.",
+        )
+        self.assertEqual(today - timedelta(days=5), Channel.objects.get(id=busy.id).get_quiet_since())
+
+        # and stays quiet as the days without anything add up, until it's been so long that it's just not receiving
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=25)):
+            assert_busy_status("warn", "Quiet", "activity")
+        for days in (26, 45, 350):
+            with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=days)):
+                assert_busy_status("warn", "Not receiving", "activity", f"Nothing has been received since {last}.")
+
+        # which lasts until too few of the counts it's judged by are still kept
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=351)):
+            assert_busy_status("good", "Ready", "setup")
+
+        # failing what it sends is the bigger problem
+        self.create_channel_tally(busy, "text:out", yesterday, 100)
+        self.create_channel_tally(busy, "text:failed", yesterday, 60)
+        assert_busy_status("bad", "Unhealthy", "logs")
+        busy.tallies.filter(scope__startswith="text:out@").delete()
+        busy.tallies.filter(scope__startswith="text:failed@").delete()
+
+        # one which can't receive isn't expected to
+        busy.role = Channel.ROLE_SEND
+        busy.save(update_fields=("role",))
+        assert_busy_status("good", "Ready", "setup")
+        busy.role = Channel.ROLE_SEND + Channel.ROLE_RECEIVE
+        busy.save(update_fields=("role",))
+
+        # nor is it quiet until it's been a few days
+        self.create_channel_tally(busy, "text:in", today - timedelta(days=4), 1)
+        assert_busy_status("good", "Ready", "setup")
+
+        # or once it's receiving again
+        busy.tallies.filter(scope=f"text:in@{today - timedelta(days=4)}").delete()
+        assert_busy_status("warn", "Quiet", "activity")
+        self.create_channel_tally(busy, "text:in", today, 1)
+        assert_busy_status("good", "Ready", "setup")
+
+        # and one which only ever received now and then isn't quiet for not doing so lately
+        occasional = self.create_channel("NX", "Occasional", "+12065551219", country="US")
+        for days_ago in range(5, 13):
+            self.create_channel_tally(occasional, "text:in", today - timedelta(days=days_ago), 5)
+        response = self.requestView(reverse("channels.channel_read", args=[occasional.uuid]), self.admin)
+        self.assertEqual("Ready", str(response.context["status"]["value"]))
+
         # one which has sent and failed too few to judge isn't failing, however many of them failed
         today = timezone.now().date()
         yesterday, day10 = today - timedelta(days=1), today - timedelta(days=10)

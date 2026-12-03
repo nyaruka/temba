@@ -945,12 +945,13 @@ class ChannelCRUDL(SmartCRUDL):
                 ) % {"count": tps, "duration": self.get_rough_duration(self.SPEED_EXAMPLE_CONTACTS / tps)}
 
             # anything worse than waiting takes its place, but whether it's received anything yet is still worth saying
-            if health.cause not in (None, ChannelHealth.CAUSE_DISABLED, ChannelHealth.CAUSE_WAITING) and (
-                channel.is_waiting()
-            ):
+            # - except of one that's gone quiet, which must have
+            settled = (None, ChannelHealth.CAUSE_DISABLED, ChannelHealth.CAUSE_QUIET, ChannelHealth.CAUSE_WAITING)
+            if health.cause not in settled and channel.is_waiting():
                 note = f"{note} {Channel.WAITING_NOTE}"
 
-            sheet = {ChannelHealth.CAUSE_SYNC: "syncs"}.get(health.cause)
+            # what it's received, and when that stopped, is in its activity
+            sheet = {ChannelHealth.CAUSE_SYNC: "syncs", ChannelHealth.CAUSE_QUIET: "activity"}.get(health.cause)
             if health.cause in (ChannelHealth.CAUSE_PAUSED, ChannelHealth.CAUSE_FAILING) and "logs" in sheets:
                 sheet = "logs"
 

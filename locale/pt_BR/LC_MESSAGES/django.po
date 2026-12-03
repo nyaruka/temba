@@ -414,6 +414,20 @@ msgstr "Com problemas"
 msgid "Degraded"
 msgstr "Degradado"
 
+#, python-format
+msgid "Nothing has been received since %(date)s."
+msgstr "Nada foi recebido desde %(date)s."
+
+msgid "Not receiving"
+msgstr "Sem receber"
+
+#, python-format
+msgid "Nothing has been received since %(date)s, after messages on most days before that."
+msgstr "Nada foi recebido desde %(date)s, após mensagens na maioria dos dias anteriores."
+
+msgid "Quiet"
+msgstr "Inativo"
+
 msgid "Waiting"
 msgstr "Aguardando"
 

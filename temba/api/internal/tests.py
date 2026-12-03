@@ -784,6 +784,18 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.create_channel_tally(recovering, "text:out", today, 100)
         self.create_channel_tally(recovering, "text:failed", today, 1)
 
+        # and one that's stopped receiving, after doing so every day
+        quiet = self.create_channel("NX", "Quiet", "+12065551515", country="US")
+        for days_ago in range(5, 19):
+            self.create_channel_tally(quiet, "text:in", today - timedelta(days=days_ago), 3)
+
+        # and one that stopped so long ago that it's judged by older counts than the rest need
+        silent = self.create_channel("NX", "Silent", "+12065551616", country="US")
+        silent.created_on = timezone.now() - timedelta(days=120)
+        silent.save(update_fields=("created_on",))
+        for days_ago in range(60, 74):
+            self.create_channel_tally(silent, "text:in", today - timedelta(days=days_ago), 3)
+
         # and a phone that's stopped syncing, which needs no read beyond the channel itself
         phone = self.create_channel("A", "Phone", "+250788123123")
         phone.created_on = timezone.now() - timedelta(days=1)
@@ -792,16 +804,20 @@ class EndpointsTest(APITestMixin, TembaTest):
 
         # prefetched health is the same as each channel's own, and takes the same few reads however many channels
         channels = list(Channel.objects.filter(org=self.org, is_active=True))
-        with self.assertNumQueries(5):
+        # two of which are only made when a channel looks to have gone quiet, or long enough ago to have stopped
+        with self.assertNumQueries(8):
             Channel.prefetch_health(channels)
         with self.assertNumQueries(0):
             prefetched = [c.health for c in channels]
 
         self.assertEqual([Channel.objects.get(id=c.id).health for c in channels], prefetched)
         self.assertEqual(
-            {"Ready", "Unhealthy", "Recovering", "Disabled", "Not syncing"}, {str(h.value) for h in prefetched}
+            {"Ready", "Unhealthy", "Recovering", "Quiet", "Not receiving", "Disabled", "Not syncing"},
+            {str(h.value) for h in prefetched},
         )
-        Channel.objects.filter(id__in=(recovering.id, phone.id)).update(is_active=False)  # only needed here
+        Channel.objects.filter(id__in=(recovering.id, quiet.id, silent.id, phone.id)).update(
+            is_active=False
+        )  # only needed here
 
         # an empty page has nothing to prefetch
         with self.assertNumQueries(0):
