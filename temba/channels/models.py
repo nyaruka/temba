@@ -303,12 +303,13 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
 
     # a channel which has received nothing for more than this many days, after receiving on at least the minimum number
     # of the baseline days up to when it last did, has gone quiet - judged against its own history as plenty of channels
-    # only ever receive now and then, and with a minimum high enough that one which is only busy on weekdays isn't
-    # flagged after a long weekend. It stays that way until it receives again, or is disabled, but once it's been longer
-    # than the recent days it's said to be not receiving, as how it used to be is no longer the point.
-    QUIET_DAYS = 3
+    # only ever receive now and then. The minimum is low enough to include one which is only busy on weekdays, even with
+    # a day off among them, and the days without anything enough that it isn't flagged after a long weekend. It stays
+    # that way until it receives again, or is disabled, but once it's been longer than the recent days it's said to be
+    # not receiving, as how it used to be is no longer the point.
+    QUIET_DAYS = 4
     QUIET_BASELINE_DAYS = 14
-    QUIET_BASELINE_MIN_DAYS = 12
+    QUIET_BASELINE_MIN_DAYS = 9
     QUIET_RECENT_DAYS = 30
 
     # speed only matters when sending to a lot of contacts, so it's only flagged for workspaces with more than this
@@ -876,8 +877,8 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         """
         The day each of the given channels last received anything, by channel id, for those which have gone quiet since,
         omitting the rest. The days it's judged to have been receiving on are those up to the last, rather than up to
-        today, so that it stays quiet as the days without anything add up - for as long as daily counts are kept, after
-        which there's nothing left to judge it by.
+        today, so that it stays quiet as the days without anything add up - until the counts for too many of those days
+        are older than daily counts are kept for, which leaves too little to judge it by.
         """
         if not channels:
             return {}

@@ -600,9 +600,9 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         today = timezone.now().date()
         busy = self.create_channel("NX", "Busy", "+12065551218", country="US")
         busy_url = reverse("channels.channel_read", args=[busy.uuid])
-        for days_ago in range(4, 16):
+        for days_ago in (5, 6, 7, 8, 9, 12, 13, 14, 15):  # as if it's only busy on weekdays
             self.create_channel_tally(
-                busy, "voice:in" if days_ago == 4 else "text:in", today - timedelta(days=days_ago), 5
+                busy, "voice:in" if days_ago == 5 else "text:in", today - timedelta(days=days_ago), 5
             )
 
         def assert_busy_status(tone, value, sheet, note=None):
@@ -612,24 +612,24 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             if note:
                 self.assertEqual(note, str(status["note"]))
 
-        last = date_format(today - timedelta(days=4), "MONTH_DAY_FORMAT")
+        last = date_format(today - timedelta(days=5), "MONTH_DAY_FORMAT")
         assert_busy_status(
             "warn",
             "Quiet",
             "activity",
             f"Nothing has been received since {last}, after messages on most days before that.",
         )
-        self.assertEqual(today - timedelta(days=4), Channel.objects.get(id=busy.id).get_quiet_since())
+        self.assertEqual(today - timedelta(days=5), Channel.objects.get(id=busy.id).get_quiet_since())
 
         # and stays quiet as the days without anything add up, until it's been so long that it's just not receiving
-        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=26)):
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=25)):
             assert_busy_status("warn", "Quiet", "activity")
-        for days in (27, 45, 300):
+        for days in (26, 45, 350):
             with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=days)):
                 assert_busy_status("warn", "Not receiving", "activity", f"Nothing has been received since {last}.")
 
-        # which lasts for as long as the counts it's judged by are kept
-        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=400)):
+        # which lasts until too few of the counts it's judged by are still kept
+        with patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(days=351)):
             assert_busy_status("good", "Ready", "setup")
 
         # failing what it sends is the bigger problem
@@ -647,18 +647,18 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         busy.save(update_fields=("role",))
 
         # nor is it quiet until it's been a few days
-        self.create_channel_tally(busy, "text:in", today - timedelta(days=3), 1)
+        self.create_channel_tally(busy, "text:in", today - timedelta(days=4), 1)
         assert_busy_status("good", "Ready", "setup")
 
         # or once it's receiving again
-        busy.tallies.filter(scope=f"text:in@{today - timedelta(days=3)}").delete()
+        busy.tallies.filter(scope=f"text:in@{today - timedelta(days=4)}").delete()
         assert_busy_status("warn", "Quiet", "activity")
         self.create_channel_tally(busy, "text:in", today, 1)
         assert_busy_status("good", "Ready", "setup")
 
         # and one which only ever received now and then isn't quiet for not doing so lately
         occasional = self.create_channel("NX", "Occasional", "+12065551219", country="US")
-        for days_ago in range(5, 16):
+        for days_ago in range(5, 13):
             self.create_channel_tally(occasional, "text:in", today - timedelta(days=days_ago), 5)
         response = self.requestView(reverse("channels.channel_read", args=[occasional.uuid]), self.admin)
         self.assertEqual("Ready", str(response.context["status"]["value"]))

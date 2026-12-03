@@ -410,22 +410,19 @@ msgstr "Défaillant"
 msgid "Degraded"
 msgstr "Dégradé"
 
-#, fuzzy, python-format
-#| msgid "Nothing has been received from the provider yet."
+#, python-format
 msgid "Nothing has been received since %(date)s."
-msgstr "Rien n'a encore été reçu du fournisseur."
+msgstr "Rien n'a été reçu depuis le %(date)s."
 
-#, fuzzy
-#| msgid "Most recent"
 msgid "Not receiving"
-msgstr "Plus récents"
+msgstr "Aucune réception"
 
 #, python-format
 msgid "Nothing has been received since %(date)s, after messages on most days before that."
-msgstr ""
+msgstr "Rien n'a été reçu depuis le %(date)s, après des messages la plupart des jours précédents."
 
 msgid "Quiet"
-msgstr ""
+msgstr "Silencieux"
 
 msgid "Waiting"
 msgstr "En attente"
