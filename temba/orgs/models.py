@@ -1276,8 +1276,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         if self.deleted_on:  # already deleted, nothing to do here
             return
 
-        # soft delete any child orgs
-        for child in self.children.all():
+        # soft delete any child orgs, in a consistent order
+        for child in self.children.order_by("id"):
             child.soft_delete(user, deactivate_users=deactivate_users)
 
         audit.record("workspace.deleted", org=self, actor=user)
