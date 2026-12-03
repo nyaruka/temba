@@ -1112,7 +1112,9 @@ class AnonymousOrg:
 
 class MockReadOnly:
     """
-    Context manager which mocks calls to .using("readonly") on querysets and records the model types.
+    Context manager which mocks calls to .using("readonly") on querysets and records the model types. Tally reads of
+    earlier days, which pick their connection by alias, are recorded as their tally model and given the default
+    connection too, as the readonly connection is outside the test's transaction.
     """
 
     def __init__(self, test_class, assert_models: set = None):
@@ -1121,18 +1123,30 @@ class MockReadOnly:
         self.actual_models = set()
 
     def __enter__(self):
-        self.patch_using = patch("django.db.models.query.QuerySet.using", autospec=True)
-        mock_using = self.patch_using.start()
-
         def using(qs, alias):
             if alias == "readonly":
                 self.actual_models.add(qs.model)
             return qs
 
-        mock_using.side_effect = using
+        from temba.orgs.models import BaseTally
+
+        get_daily_totals = BaseTally._get_daily_totals.__func__
+
+        def get_daily_totals_on_default(cls, *args, using: str = "default", **kwargs):
+            if using == "readonly":
+                self.actual_models.add(cls)
+            return get_daily_totals(cls, *args, using="default", **kwargs)
+
+        self.patches = [
+            patch("django.db.models.query.QuerySet.using", autospec=True, side_effect=using),
+            patch.object(BaseTally, "_get_daily_totals", classmethod(get_daily_totals_on_default)),
+        ]
+        for p in self.patches:
+            p.start()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        self.patch_using.stop()
+        for p in self.patches:
+            p.stop()
 
         if self.assert_models:
             self.test_class.assertEqual(self.assert_models, self.actual_models)

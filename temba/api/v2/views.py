@@ -592,7 +592,7 @@ class BroadcastsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
         return self.filter_before_after(queryset, "created_on")
 
     def prepare_for_serialization(self, object_list, using: str):
-        BroadcastMsgCount.bulk_annotate(object_list)
+        BroadcastMsgCount.bulk_annotate(object_list, using=using)
 
     @classmethod
     def get_read_explorer(cls):
@@ -1995,7 +1995,7 @@ class GroupsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         return queryset.filter(is_active=True).exclude(status=ContactGroup.STATUS_INITIALIZING)
 
     def prepare_for_serialization(self, object_list, using: str):
-        group_counts = ContactGroup.get_member_counts(object_list)
+        group_counts = ContactGroup.get_member_counts(object_list, using=using)
         for group in object_list:
             group.count = group_counts[group]
 
@@ -2149,7 +2149,7 @@ class LabelsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         return queryset.filter(deleted_on=None)
 
     def prepare_for_serialization(self, object_list, using: str):
-        label_counts = LabelCount.get_totals(object_list)
+        label_counts = LabelCount.get_totals(object_list, using=using)
         for label in object_list:
             label.count = label_counts[label]
 
@@ -3118,7 +3118,7 @@ class FlowStartsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
         return context
 
     def prepare_for_serialization(self, object_list, using: str):
-        FlowStartCount.bulk_annotate(object_list)
+        FlowStartCount.bulk_annotate(object_list, using=using)
 
     @classmethod
     def get_read_explorer(cls):
@@ -3361,8 +3361,8 @@ class TopicsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
         return super().get_queryset().filter(deleted_on=None)
 
     def prepare_for_serialization(self, object_list, using: str):
-        open_counts = Ticket.get_topic_counts(self.request.org, object_list, Ticket.STATUS_OPEN)
-        closed_counts = Ticket.get_topic_counts(self.request.org, object_list, Ticket.STATUS_CLOSED)
+        open_counts = Ticket.get_topic_counts(self.request.org, object_list, Ticket.STATUS_OPEN, using=using)
+        closed_counts = Ticket.get_topic_counts(self.request.org, object_list, Ticket.STATUS_CLOSED, using=using)
         for topic in object_list:
             topic.open_count = open_counts[topic]
             topic.closed_count = closed_counts[topic]

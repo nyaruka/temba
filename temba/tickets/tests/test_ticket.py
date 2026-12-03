@@ -4,7 +4,7 @@ from unittest.mock import call
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from temba.orgs.models import Org, OrgRole
+from temba.orgs.models import Org, OrgRole, OrgTally
 from temba.orgs.tasks import squash_item_counts
 from temba.tests import TembaTest, mock_mailroom
 from temba.tickets.models import Team, Ticket, Topic, export_ticket_stats
@@ -277,6 +277,8 @@ class TicketTest(TembaTest):
         )
 
     def test_export_ticket_stats(self):
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
+
         sales = Team.create(self.org, self.admin, "Sales")
         self.org.add_user(self.agent, OrgRole.AGENT, team=sales)
         self.org.add_user(self.editor, OrgRole.AGENT, team=sales)

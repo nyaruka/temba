@@ -49,3 +49,15 @@ class ChannelTallyTest(TembaTest):
             self.assertEqual(
                 {}, ChannelTally.get_daily_totals_by_channel([], ["text:in"], date(2026, 11, 1), date(2026, 11, 6))
             )
+
+            # earlier days can be read from the readonly database
+            with self.mockReadOnly(assert_models={ChannelTally}):
+                self.assertEqual(
+                    {
+                        (self.channel.id, date(2026, 11, 4), "text:in"): 2,
+                        (self.channel.id, date(2026, 11, 5), "text:in"): 100,
+                    },
+                    ChannelTally.get_daily_totals_by_channel(
+                        [self.channel], ["text:in"], date(2026, 11, 2), date(2026, 11, 6), using="readonly"
+                    ),
+                )

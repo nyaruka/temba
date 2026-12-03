@@ -5,7 +5,7 @@ from django_valkey import get_valkey_connection
 from django.urls import reverse
 from django.utils import timezone
 
-from temba.orgs.models import Org
+from temba.orgs.models import Org, OrgTally
 from temba.tests import TembaTest, cleanup
 
 
@@ -135,6 +135,8 @@ class DashboardTest(TembaTest):
 
     @cleanup(valkey=True)
     def test_child_workspaces(self):
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
+
         history_url = reverse("dashboard.dashboard_message_history")
         stats_url = reverse("dashboard.dashboard_workspace_stats")
 
