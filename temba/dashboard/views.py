@@ -5,12 +5,16 @@ from smartmin.views import SmartTemplateView
 
 from django.db.models import Q
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from temba.channels.models import Channel
 from temba.orgs.models import Org, OrgTally
 from temba.orgs.views.mixins import OrgPermsMixin
 from temba.utils.views.mixins import ChartViewMixin, SpaMixin
+
+from .summary import WorkspaceSummary
 
 SCOPE_TEXT_IN = "msgs/text:in"
 SCOPE_TEXT_OUT = "msgs/text:out"
@@ -119,3 +123,102 @@ class WorkspaceStats(OrgPermsMixin, SmartTemplateView):
                 },
             }
         )
+
+
+class Workspace(SpaMixin, OrgPermsMixin, SmartTemplateView):
+    """
+    The workspace's dashboard: how its messaging, channels, flows, tickets, campaigns and contacts are going, with
+    anything that needs attention at the top. Each summary links to where it can be looked into, and today's activity
+    is kept up to date while the page is open.
+    """
+
+    permission = "orgs.org_read"
+    template_name = "dashboard/workspace.html"
+    menu_path = "/dashboard"
+
+    # the messages sheet reads better narrower than the full width of the window
+    NARROW_SHEET_WIDTH = 960
+
+    def derive_title(self):
+        return _("%(workspace)s Dashboard") % {"workspace": self.request.org.name}
+
+    def get_sheets(self) -> dict:
+        return {
+            "activity": {
+                "url": reverse("dashboard.dashboard_activity"),
+                "header": _("%(workspace)s Messages") % {"workspace": self.request.org.name},
+                "width": self.NARROW_SHEET_WIDTH,
+            }
+        }
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        org = self.request.org
+        summary = WorkspaceSummary(org)
+
+        context["sheets"] = self.get_sheets()
+        context["messages"] = summary.get_messages()
+        context["channels"] = summary.get_channels()
+        context["contacts"] = summary.get_contacts()
+        context["today"] = summary.get_today()
+        context["incidents"] = summary.get_incidents()
+
+        if self.has_org_perm("flows.flow_list"):
+            context["flows"] = summary.get_flows()
+        if self.has_org_perm("tickets.ticket_list"):
+            context["tickets"] = summary.get_tickets()
+        if self.has_org_perm("campaigns.campaign_list"):
+            context["campaigns"] = summary.get_campaigns()
+        return context
+
+
+class Today(OrgPermsMixin, SmartTemplateView):
+    """
+    Today's activity so far as JSON, which the workspace dashboard reads every so often to stay live
+    """
+
+    permission = "orgs.org_read"
+
+    def render_to_response(self, context, **response_kwargs):
+        return JsonResponse(WorkspaceSummary(self.request.org).get_today())
+
+
+class Activity(SpaMixin, OrgPermsMixin, SmartTemplateView):
+    """
+    The workspace's messages by day and month, shown in a sheet from its dashboard
+    """
+
+    permission = "orgs.org_read"
+    template_name = "dashboard/activity.html"
+
+    # how far back the period can be browsed, and the days before that a period can be compared with
+    BROWSE_DAYS = 365
+    COMPARE_DAYS = 365
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        org = self.request.org
+        summary = WorkspaceSummary(org)
+
+        series = summary.get_message_series(self.BROWSE_DAYS + self.COMPARE_DAYS + 1)
+        context["chart"] = Channel.get_activity_chart_json(series)
+        context["chart_min"] = max(
+            timezone.localdate(org.created_on), timezone.now().date() - timedelta(days=self.BROWSE_DAYS)
+        )
+
+        # every month back to this month last year, newest first, with each one's share of the busiest
+        by_month = defaultdict(lambda: {"received": 0, "sent": 0})
+        for day, received, sent in zip(series["days"][-400:], series["in"][-400:], series["out"][-400:]):
+            if day >= context["chart_min"].replace(day=1):
+                month = by_month[day.replace(day=1)]
+                month["received"] += received
+                month["sent"] += sent
+
+        months = [{"month_start": m, **c, "total": c["received"] + c["sent"]} for m, c in by_month.items()]
+        months.sort(key=lambda m: m["month_start"], reverse=True)
+        top = max((m["total"] for m in months), default=0)
+        for month in months:
+            month["share"] = round(100 * month["total"] / top) if top else 0
+
+        context["monthly_counts"] = months[:13]
+        return context

@@ -19,8 +19,7 @@ describe('remove_contact_groups action config', () => {
     it('excludes smart groups from the group picker', () => {
       const shouldExclude = (remove_contact_groups.form.groups as any)
         .shouldExclude;
-      expect(shouldExclude({ name: 'VIPs', query: 'status = vip' })).to.be
-        .true;
+      expect(shouldExclude({ name: 'VIPs', query: 'status = vip' })).to.be.true;
       expect(shouldExclude({ name: 'Testers', query: null })).to.be.false;
     });
   });

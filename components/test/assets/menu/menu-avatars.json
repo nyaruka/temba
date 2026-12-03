@@ -1,0 +1,27 @@
+{
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": "dashboard",
+      "name": "Riverside Health",
+      "avatar": "Riverside Health",
+      "avatar_shape": "square",
+      "href": "/dashboard/"
+    },
+    {
+      "id": "workspace",
+      "name": "Nowhere Workspace",
+      "avatar": "Nowhere Workspace",
+      "avatar_shape": "square"
+    },
+    {
+      "id": "user",
+      "name": "Alex Rivera",
+      "avatar": "Alex Rivera",
+      "popup": true,
+      "bottom": true,
+      "items": [{ "id": "me", "name": "Alex Rivera", "avatar": "Alex Rivera" }]
+    }
+  ]
+}

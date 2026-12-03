@@ -2246,7 +2246,48 @@ msgstr ""
 msgid "Contact Import"
 msgstr ""
 
+msgid "Steady"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "Add a channel to start sending and receiving messages."
+msgstr ""
+
+#, python-format
+msgid "%(count)d unhealthy"
+msgid_plural "%(count)d unhealthy"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)d needs a look"
+msgid_plural "%(count)d need a look"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "All ready"
+msgstr ""
+
+#, python-format
+msgid "%(count)d channel sending and receiving"
+msgid_plural "%(count)d channels sending and receiving"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No channels are enabled."
+msgstr ""
+
 msgid "Dashboard"
+msgstr ""
+
+#, python-format
+msgid "%(workspace)s Dashboard"
+msgstr ""
+
+#, python-format
+msgid "%(workspace)s Messages"
 msgstr ""
 
 msgid "Phone Call"
@@ -2674,9 +2715,6 @@ msgid "Bubble 2"
 msgstr ""
 
 msgid "Bubble 3"
-msgstr ""
-
-msgid "None"
 msgstr ""
 
 msgid "Not a valid color."
@@ -3243,18 +3281,6 @@ msgstr ""
 msgid "Archives"
 msgstr ""
 
-msgid "New Workspace"
-msgstr ""
-
-msgid "Workspace"
-msgstr ""
-
-msgid "Account"
-msgstr ""
-
-msgid "Sign Out"
-msgstr ""
-
 msgid "Triggers"
 msgstr ""
 
@@ -3271,6 +3297,15 @@ msgid "Settings"
 msgstr ""
 
 msgid "Staff"
+msgstr ""
+
+msgid "New Workspace"
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid "Sign Out"
 msgstr ""
 
 msgid "Create Export"
@@ -3313,6 +3348,9 @@ msgid "Join"
 msgstr ""
 
 msgid "At least eight characters. Leave blank if the user already has a login."
+msgstr ""
+
+msgid "Workspace"
 msgstr ""
 
 msgid "Login already exists, please do not include password."
@@ -3815,6 +3853,14 @@ msgid "The unique identifier for this object"
 msgstr ""
 
 msgid "and"
+msgstr ""
+
+#, python-format
+msgid "%(count)sM"
+msgstr ""
+
+#, python-format
+msgid "%(count)sB"
 msgstr ""
 
 msgid "You don't have permission to do that."
@@ -5046,6 +5092,153 @@ msgstr ""
 msgid "Workspace Statistics"
 msgstr ""
 
+#, python-format
+msgid "%(channel)s is %(status)s"
+msgstr ""
+
+msgid "View channel"
+msgstr ""
+
+#, python-format
+msgid "Ongoing for %(since)s"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "in flows now"
+msgstr ""
+
+msgid "received"
+msgstr ""
+
+msgid "sent"
+msgstr ""
+
+msgid "new contacts"
+msgstr ""
+
+msgid "tickets opened"
+msgstr ""
+
+msgid "Live"
+msgstr ""
+
+msgid "View channels"
+msgstr ""
+
+#, python-format
+msgid "%(rate)s of sends failed"
+msgstr ""
+
+#, python-format
+msgid "Flows · %(days)s days"
+msgstr ""
+
+msgid "responses"
+msgstr ""
+
+#, python-format
+msgid "%(num)s flow with responses"
+msgid_plural "%(num)s flows with responses"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(counter)s flow has issues"
+msgid_plural "%(counter)s flows have issues"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "View flows"
+msgstr ""
+
+msgid "open"
+msgstr ""
+
+#, python-format
+msgid "%(unassigned)s unassigned"
+msgid_plural "%(unassigned)s unassigned"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(opened)s opened in %(days)s days"
+msgid_plural "%(opened)s opened in %(days)s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "First reply in %(duration)s on average"
+msgstr ""
+
+msgid "View tickets"
+msgstr ""
+
+msgid "active"
+msgstr ""
+
+#, python-format
+msgid "%(counter)s event for %(contacts)s contacts"
+msgid_plural "%(counter)s events for %(contacts)s contacts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(counter)s event scheduling"
+msgid_plural "%(counter)s events scheduling"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(fires)s sent so far"
+msgstr ""
+
+msgid "View campaigns"
+msgstr ""
+
+#, python-format
+msgid "%(added)s new in %(days)s days"
+msgstr ""
+
+msgid "View contacts"
+msgstr ""
+
+msgid "Most active flows"
+msgstr ""
+
+#, python-format
+msgid "%(responses)s response · %(active)s in flow now"
+msgid_plural "%(responses)s responses · %(active)s in flow now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(total)s message in 14 days"
+msgid_plural "%(total)s messages in 14 days"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No channels yet."
+msgstr ""
+
+msgid "Waiting longest"
+msgstr ""
+
+msgid "Assigned"
+msgstr ""
+
+#, python-format
+msgid "%(topic)s · %(assignee)s"
+msgstr ""
+
+#, python-format
+msgid "%(topic)s · Unassigned"
+msgstr ""
+
+msgid "No open tickets. Nobody is waiting."
+msgstr ""
+
 msgid "This email was generated at"
 msgstr ""
 
@@ -5880,9 +6073,6 @@ msgid "An error happened, please try again."
 msgstr ""
 
 msgid "Finished successfully"
-msgstr ""
-
-msgid "View flows"
 msgstr ""
 
 #, python-format

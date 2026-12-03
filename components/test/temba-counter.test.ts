@@ -53,6 +53,30 @@ describe('temba-counter', () => {
     expect(separators.length).to.equal((12345).toLocaleString().length - 5);
   });
 
+  it('abbreviates counts of a million or more when compact', async () => {
+    const counter = (await fixture(
+      `<temba-counter value="52340129" compact></temba-counter>`
+    )) as Counter;
+    await counter.updateComplete;
+    expect(shownDigits(counter)).to.equal('523');
+    expect(counter.getAttribute('aria-label')).to.equal(
+      (52340129).toLocaleString()
+    );
+    expect(counter.getAttribute('title')).to.equal((52340129).toLocaleString());
+
+    // smaller counts are still shown in full
+    counter.value = 999999;
+    await counter.updateComplete;
+    expect(shownDigits(counter)).to.equal('999999');
+    expect(counter.hasAttribute('title')).to.equal(false);
+
+    // as are large ones when it isn't compact
+    counter.compact = false;
+    counter.value = 52340129;
+    await counter.updateComplete;
+    expect(shownDigits(counter)).to.equal('52340129');
+  });
+
   it('rolls existing columns to the new digits', async () => {
     const counter = await createCounter(41);
     const before = columns(counter);

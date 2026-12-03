@@ -23,6 +23,22 @@ describe('temba-user', () => {
     assert.equal(user.bgcolor, '#e6e6e6');
   });
 
+  it('draws a square avatar for workspaces', async () => {
+    const getRadius = (user: TembaUser) =>
+      (user.shadowRoot.querySelector('.avatar-circle') as HTMLElement).style
+        .borderRadius;
+
+    const person = await createUser(
+      '<temba-user name="Jane Doe"></temba-user>'
+    );
+    assert.equal(getRadius(person), '100%');
+
+    const workspace = await createUser(
+      '<temba-user name="Riverside Health" square></temba-user>'
+    );
+    assert.equal(getRadius(workspace), '28%');
+  });
+
   it('sets bgimage from avatar', async () => {
     const user = await createUser(
       '<temba-user name="Jane" avatar="/img/a.png"></temba-user>'

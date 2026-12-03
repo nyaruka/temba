@@ -71,6 +71,6 @@ export class WorkspaceSelect extends Select<WorkspaceOption> {
       return html``;
     }
 
-    return html`<temba-user name=${option.name} showname></temba-user>`;
+    return html`<temba-user name=${option.name} showname square></temba-user>`;
   }
 }

@@ -383,6 +383,13 @@ export const postForm = (
 export const formatCount = (count: number, locale = getPageLocale()) =>
   count.toLocaleString(locale);
 
+/** Formats a count to fit a small space, e.g. 52,340,129 → "52.3M" */
+export const formatCompactCount = (count: number, locale = getPageLocale()) =>
+  new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1
+  }).format(count);
+
 /** Formats a duration in seconds as `m:ss`, or `h:mm:ss` once it
  * reaches an hour, e.g. 75 → "1:15" and 3661 → "1:01:01". */
 export const formatDuration = (seconds: number): string => {
@@ -809,6 +816,9 @@ export const renderAvatar = (input: {
   icon?: string;
   position?: string;
   scale?: number;
+  // workspaces are drawn as rounded squares, people as circles
+  square?: boolean;
+  image?: string;
 }) => {
   if (!input.position) {
     input.position = 'right';
@@ -823,8 +833,9 @@ export const renderAvatar = (input: {
   let color = '';
 
   // just a url
-  if (input.user && input.user.avatar) {
-    color = `url('${input.user.avatar}') center / contain no-repeat`;
+  const image = input.image || (input.user && input.user.avatar);
+  if (image) {
+    color = `url('${image}') center / cover no-repeat`;
   } else if (text) {
     color = colorHash.hex(text);
     initials = extractInitials(text);
@@ -844,7 +855,7 @@ export const renderAvatar = (input: {
             flex-direction: row;
             align-items: center;
             color: #fff;
-            border-radius: 100%;
+            border-radius: ${input.square ? '28%' : '100%'};
             font-weight: 400;
             overflow: hidden;
             font-size: 12px;

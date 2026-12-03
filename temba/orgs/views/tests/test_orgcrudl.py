@@ -38,7 +38,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             menu_url,
             self.admin,
             [
-                ("Workspace", ["Account", "Sign Out"]),
+                "Nyaruka",
                 "Messages",
                 "Contacts",
                 "Flows",
@@ -47,6 +47,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
                 "Tickets",
                 ("Notifications", []),
                 "Settings",
+                ("Andy", ["Account", "Sign Out"]),
             ],
             choose_org=self.org,
         )
@@ -72,10 +73,11 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             menu_url,
             self.agent,
             [
-                ("Workspace", ["Nyaruka", "Account", "Sign Out"]),
+                "Nyaruka",
                 "Tickets",
                 ("Notifications", []),
                 "Settings",
+                ("Agnes", ["Account", "Sign Out"]),
             ],
         )
 
@@ -92,7 +94,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             menu_url,
             self.admin,
             [
-                ("Workspace", ["Account", "Sign Out"]),
+                "Nyaruka",
                 "Messages",
                 "Contacts",
                 "Flows",
@@ -102,6 +104,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
                 "Knowledge Base",
                 ("Notifications", []),
                 "Settings",
+                ("Andy", ["Account", "Sign Out"]),
             ],
             choose_org=self.org,
         )
@@ -111,10 +114,11 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             menu_url,
             self.agent,
             [
-                ("Workspace", ["Nyaruka", "Account", "Sign Out"]),
+                "Nyaruka",
                 "Tickets",
                 ("Notifications", []),
                 "Settings",
+                ("Agnes", ["Account", "Sign Out"]),
             ],
         )
 
@@ -126,7 +130,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             menu_url,
             self.admin,
             [
-                ("Workspace", ["New Workspace", "Account", "Sign Out"]),
+                "Nyaruka",
                 "Messages",
                 "Contacts",
                 "Flows",
@@ -135,6 +139,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
                 "Tickets",
                 ("Notifications", []),
                 "Settings",
+                ("Andy", ["New Workspace", "Account", "Sign Out"]),
             ],
             choose_org=self.org,
         )
@@ -142,12 +147,25 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         # confirm no notifications
         self.login(self.admin, choose_org=self.org)
         menu = self.client.get(menu_url).json()["results"]
-        self.assertEqual(None, menu[8].get("bubble"))
+        self.assertEqual(None, menu[7].get("bubble"))
 
         # create an incident and so a notification
         ChannelDisconnectedIncidentType.get_or_create(self.channel)
         menu = self.client.get(menu_url).json()["results"]
-        self.assertEqual("tomato", menu[8]["bubble"])
+        self.assertEqual("tomato", menu[7]["bubble"])
+
+        # the workspace is a square that goes to its dashboard, the user a circle showing their photo if they have one
+        self.assertEqual(
+            {"href": "/dashboard/", "avatar_shape": "square"}, {k: menu[0][k] for k in ("href", "avatar_shape")}
+        )
+        self.assertNotIn("avatar_image", menu[-1])
+
+        self.admin.avatar = "avatars/andy.jpg"
+        self.admin.save(update_fields=("avatar",))
+
+        menu = self.client.get(menu_url).json()["results"]
+        self.assertEqual("user", menu[-1]["id"])
+        self.assertTrue(menu[-1]["avatar_image"].endswith("avatars/andy.jpg"))
 
     def test_workspace(self):
         workspace_url = reverse("orgs.org_workspace")
