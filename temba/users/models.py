@@ -1,4 +1,5 @@
 import time
+from urllib.parse import urljoin
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, UserManager as AuthUserManager
@@ -56,6 +57,7 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
 
     AVATAR_MAX_SIZE = 2 * 1024 * 1024  # bytes
     AVATAR_FETCH_TIMEOUT = 10  # seconds
+    AVATAR_MAX_REDIRECTS = 3
 
     first_name = models.CharField(_("first name"), max_length=150, blank=True)
     last_name = models.CharField(_("last name"), max_length=150, blank=True)
@@ -221,24 +223,22 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         """
         deadline = time.monotonic() + self.AVATAR_FETCH_TIMEOUT
 
+        # redirects are followed here rather than by requests, which would read each redirect's body in full
         with untrusted_session() as session:
-            with session.get(url, timeout=self.AVATAR_FETCH_TIMEOUT, stream=True) as response:
-                if response.status_code != 200:
-                    raise ValueError(f"avatar URL returned status {response.status_code}")
-                if not response.headers.get("Content-Type", "").lower().startswith("image/"):
-                    raise ValueError("avatar URL isn't an image")
+            for _ in range(self.AVATAR_MAX_REDIRECTS + 1):
+                with session.get(
+                    url, timeout=self.AVATAR_FETCH_TIMEOUT, stream=True, allow_redirects=False
+                ) as response:
+                    if response.status_code in (301, 302, 303, 307, 308) and "Location" in response.headers:
+                        url = urljoin(url, response.headers["Location"])
+                    else:
+                        content = self._read_avatar(response, deadline)
+                        break
 
-                content_length = response.headers.get("Content-Length", "")
-                if content_length.isdigit() and int(content_length) > self.AVATAR_MAX_SIZE:
-                    raise ValueError("avatar is too big")
-
-                # read whatever each socket read gives us, rather than waiting on chunks of a given size, so that a
-                # slow response is noticed as soon as it passes the deadline
-                content = b""
-                while chunk := response.raw.read1(64 * 1024, decode_content=True):
-                    content += chunk
-                    if len(content) > self.AVATAR_MAX_SIZE or time.monotonic() > deadline:
-                        raise ValueError("avatar is too big or too slow to fetch")
+                if time.monotonic() > deadline:
+                    raise ValueError("avatar is too slow to fetch")
+            else:
+                raise ValueError("avatar URL redirects too many times")
 
         replaced = self.avatar.name if self.avatar else None
 
@@ -249,6 +249,26 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         if replaced:
             storage = self.avatar.storage
             transaction.on_commit(lambda: storage.delete(replaced))
+
+    def _read_avatar(self, response, deadline: float) -> bytes:
+        if response.status_code != 200:
+            raise ValueError(f"avatar URL returned status {response.status_code}")
+        if not response.headers.get("Content-Type", "").lower().startswith("image/"):
+            raise ValueError("avatar URL isn't an image")
+
+        content_length = response.headers.get("Content-Length", "")
+        if content_length.isdigit() and int(content_length) > self.AVATAR_MAX_SIZE:
+            raise ValueError("avatar is too big")
+
+        # read whatever each socket read gives us, rather than waiting on chunks of a given size, so that a slow
+        # response is noticed as soon as it passes the deadline
+        content = b""
+        while chunk := response.raw.read1(64 * 1024, decode_content=True):
+            content += chunk
+            if len(content) > self.AVATAR_MAX_SIZE or time.monotonic() > deadline:
+                raise ValueError("avatar is too big or too slow to fetch")
+
+        return content
 
     def release(self, user):
         """

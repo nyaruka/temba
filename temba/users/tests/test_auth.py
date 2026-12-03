@@ -377,7 +377,7 @@ class UserAuthTest(TembaTest):
         # as does one whose picture can't be fetched
         mock_get.side_effect = requests.ConnectionError("unreachable")
         assert_not_fetched("3002", "bob@temba.io", "https://example.com/bob.jpg")
-        mock_get.assert_called_once_with("https://example.com/bob.jpg", timeout=10, stream=True)
+        mock_get.assert_called_once_with("https://example.com/bob.jpg", timeout=10, stream=True, allow_redirects=False)
         mock_get.side_effect = None
 
         # or is an error response
@@ -396,10 +396,36 @@ class UserAuthTest(TembaTest):
             mock_get.return_value = image(b"IMG", **{"Content-Length": "9"})
             assert_not_fetched("3006", "fay@temba.io", "https://example.com/fay.jpg")
 
-        # or takes too long
+        # or takes too long, whether reading the image or following redirects
         with patch("temba.users.models.User.AVATAR_FETCH_TIMEOUT", -1):
             mock_get.return_value = image()
             assert_not_fetched("3007", "gus@temba.io", "https://example.com/gus.jpg")
+
+            mock_get.return_value = image(b"", status=302, Location="https://example.com/gus2.jpg")
+            assert_not_fetched("3011", "jon@temba.io", "https://example.com/jon.jpg")
+
+        # or redirects too many times
+        mock_get.return_value = image(b"", status=302, Location="https://example.com/again.jpg")
+        assert_not_fetched("3009", "hal@temba.io", "https://example.com/hal.jpg")
+
+        # redirects are followed, relative or not, without reading their bodies, which can be any size
+        with patch("temba.users.models.User.AVATAR_MAX_SIZE", 8):
+            mock_get.reset_mock()
+            mock_get.return_value = None
+            mock_get.side_effect = [
+                image(b"X" * 100, status=301, Location="/moved/ivy.jpg"),
+                image(b"X" * 100, status=302, Location="https://cdn.example.com/ivy.jpg"),
+                image(),
+            ]
+            user = create_user("ivy@temba.io")
+            social_login("3010", "ivy@temba.io", picture="https://example.com/ivy.jpg")
+            user.refresh_from_db()
+            self.assertEqual(b"IMG", user.avatar.read())
+            self.assertEqual(
+                ["https://example.com/ivy.jpg", "https://example.com/moved/ivy.jpg", "https://cdn.example.com/ivy.jpg"],
+                [c.args[0] for c in mock_get.call_args_list],
+            )
+            mock_get.side_effect = None
 
         # otherwise the picture becomes the user's avatar
         mock_get.return_value = image()
