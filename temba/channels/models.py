@@ -959,7 +959,7 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         # first and rebased on what's left afterwards
         based_templates = Template.objects.filter(base_translation__channel=self)
         based_template_ids = list(based_templates.values_list("id", flat=True))
-        based_templates.update(base_translation=None)
+        based_templates.update(base_translation=None, modified_on=timezone.now())
 
         delete_in_batches(self.template_translations.all())
 

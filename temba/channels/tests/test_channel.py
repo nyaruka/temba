@@ -288,6 +288,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         )
         self.assertEqual(channel1, template1.base_translation.channel)
         self.assertEqual(channel1, template2.base_translation.channel)
+        template1_modified_on = template1.modified_on
 
         # delete without soft deleting first so its translations are still there
         channel1.delete()
@@ -295,6 +296,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         template1.refresh_from_db()
         template2.refresh_from_db()
         self.assertIsNone(template1.base_translation)
+        self.assertGreater(template1.modified_on, template1_modified_on)
         self.assertEqual(channel2, template2.base_translation.channel)
         self.assertEqual(1, TemplateTranslation.objects.count())
 
