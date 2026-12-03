@@ -274,6 +274,30 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             {(channel2.id, "text:in@2026-11-04")}, set(ChannelTally.objects.values_list("channel", "scope"))
         )
 
+    def test_delete_with_base_translations(self):
+        channel1 = self.create_channel("D3C", "WhatsApp 1", "1234")
+        channel2 = self.create_channel("D3C", "WhatsApp 2", "5678")
+
+        def trans(channel, locale):
+            return TemplateTranslation(channel=channel, locale=locale, status="A", components=[], variables=[])
+
+        # one template only on channel1, another based on channel1 but also with translations on channel2
+        template1 = self.create_template("reminder", [trans(channel1, "eng")])
+        template2 = self.create_template(
+            "welcome", [trans(channel1, "eng"), trans(channel1, "fra"), trans(channel2, "spa")]
+        )
+        self.assertEqual(channel1, template1.base_translation.channel)
+        self.assertEqual(channel1, template2.base_translation.channel)
+
+        # delete without soft deleting first so its translations are still there
+        channel1.delete()
+
+        template1.refresh_from_db()
+        template2.refresh_from_db()
+        self.assertIsNone(template1.base_translation)
+        self.assertEqual(channel2, template2.base_translation.channel)
+        self.assertEqual(1, TemplateTranslation.objects.count())
+
     def test_soft_delete_facebook(self):
         channel = Channel.create(
             self.org,

@@ -951,8 +951,21 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         for trigger in self.triggers.all():
             trigger.delete()
 
+        from temba.templates.models import Template
+
         delete_in_batches(self.incidents.all())
+
+        # batch deletion skips TemplateTranslation.delete, so templates based on our translations must be cleared
+        # first and rebased on what's left afterwards
+        based_templates = Template.objects.filter(base_translation__channel=self)
+        based_template_ids = list(based_templates.values_list("id", flat=True))
+        based_templates.update(base_translation=None)
+
         delete_in_batches(self.template_translations.all())
+
+        for template in Template.objects.filter(id__in=based_template_ids):
+            template.update_base()
+
         delete_in_batches(self.tallies.all(), pk="pk")
 
         super().delete()
