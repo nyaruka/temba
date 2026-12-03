@@ -32,7 +32,7 @@ from temba.templates.models import Template
 from temba.utils import json
 from temba.utils.compose import compose_deserialize, compose_serialize
 from temba.utils.fields import ContactSearchWidget, InputWidget, SelectWidget
-from temba.utils.uuid import UUID_REGEX
+from temba.utils.uuid import UUID_REGEX, is_uuid
 from temba.utils.views.mixins import (
     ModalFormMixin,
     ModalHeaderMixin,
@@ -215,7 +215,7 @@ class BroadcastCRUDL(SmartCRUDL):
 
             if step == "target":
                 org = self.request.org
-                contact_uuids = [_ for _ in self.request.GET.get("c", "").split(",") if _]
+                contact_uuids = [u for u in self.request.GET.get("c", "").split(",") if is_uuid(u)]
                 contacts = org.contacts.filter(uuid__in=contact_uuids)
 
                 initial["contact_search"] = {

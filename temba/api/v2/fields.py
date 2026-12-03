@@ -336,7 +336,11 @@ class ContactField(TembaModelField):
 
         contact_ids_with_urn = list(ContactURN.objects.filter(identity=as_urn).values_list("contact_id", flat=True))
 
-        return self.get_queryset().filter(Q(uuid=value) | Q(id__in=contact_ids_with_urn)).first()
+        query = Q(id__in=contact_ids_with_urn)
+        if is_uuid(value):
+            query |= Q(uuid=value)
+
+        return self.get_queryset().filter(query).first()
 
 
 class ContactFieldField(TembaModelField):

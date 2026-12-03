@@ -37,9 +37,9 @@ from temba.utils.models import (
     JSONField,
     LegacyIDMixin,
     LegacyIsActiveMixin,
-    LegacyUUIDMixin,
     ModifiedByMixin,
     OrgAsset,
+    UUIDMixin,
     delete_in_batches,
 )
 from temba.utils.models.counts import BaseSquashableCount
@@ -569,7 +569,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         self.save(update_fields=("name", "deleted_on", "modified_on", "modified_by"))
 
 
-class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
+class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     A contact represents an individual with which we can communicate and collect data
     """
@@ -606,9 +606,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, D
     # contacts can hold the same address but only one can hold it verified
     email = models.EmailField(null=True)
     email_verified_on = models.DateTimeField(null=True)
-
-    # native copy of uuid kept in sync by a trigger, which will replace the varchar column
-    uuid2 = models.UUIDField(null=True)
 
     current_session_uuid = models.UUIDField(null=True)  # waiting session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
@@ -1477,8 +1474,6 @@ class Contact(LegacyIDMixin, LegacyUUIDMixin, CreatedByMixin, ModifiedByMixin, D
         ]
         constraints = [
             models.CheckConstraint(condition=Q(status__in=("A", "B", "S", "V")), name="contact_status_valid"),
-            models.UniqueConstraint(fields=("uuid2",), name="unique_contact_uuids"),
-            models.CheckConstraint(condition=Q(uuid2__isnull=False), name="contact_uuid_not_null"),
             models.UniqueConstraint(
                 fields=("org", "email"),
                 condition=Q(email_verified_on__isnull=False),

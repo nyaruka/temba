@@ -1,3 +1,12 @@
+## v26.3.256 (2026-12-03)
+ * Swap native uuid column in as Contact.uuid
+ * Add inbox_only option to mailroom client msg_handle
+
+## v26.3.255 (2026-12-03)
+ * Take Contact.uuid2 out of the model state
+ * Keep test that uuid2-only writes aren't overwritten by the sync trigger
+ * Ignore coverage's parallel data files
+
 ## v26.3.254 (2026-12-02)
  * Add unique and not-null constraints for Contact.uuid2
  * Update comment on msg external identifier constraint

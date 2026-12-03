@@ -45,7 +45,7 @@ class ChannelEventsEndpointTest(APITest):
                 "id": call4.pk,
                 "channel": {"uuid": str(self.channel.uuid), "name": "Test Channel"},
                 "type": "call-out",
-                "contact": {"uuid": joe.uuid, "name": joe.name},
+                "contact": {"uuid": str(joe.uuid), "name": joe.name},
                 "occurred_on": format_datetime(call4.occurred_on),
                 "extra": dict(duration=15),
                 "created_on": format_datetime(call4.created_on),

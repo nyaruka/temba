@@ -1075,7 +1075,7 @@ class ChannelEventsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -2239,6 +2239,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
          * `read` - outgoing for which channel has confirmed that it has been read by the contact.
          * `errored` - outgoing that has errored but will be retried.
          * `failed` - outgoing that has errored too many times and will no longer be retried.
+     * **segments** - the identifiers the channel's provider gave an outgoing message, each with the status last reported for it (array of objects). A provider may give one identifier to a message it sends in several parts, so this isn't a count of those parts.
      * **visibility** - the visibility of the message (one of `visible`, `archived` or `deleted`)
      * **text** - the text of the message received (string). Note this is the logical view and the message may have been received as multiple physical messages.
      * **attachments** - the attachments on the message (array of objects).
@@ -2273,6 +2274,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
                 "direction": "out",
                 "type": "text",
                 "status": "wired",
+                "segments": [{"external_id": "SM1a2b3c", "status": "delivered"}, {"external_id": "SM4d5e6f", "status": "wired"}],
                 "visibility": "visible",
                 "text": "How are you?",
                 "attachments": [{"content_type": "audio/wav" "url": "http://domain.com/recording.wav"}],
@@ -2431,7 +2433,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
 
         # filter by contact (optional)
         if contact_uuid := params.get("contact"):
-            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -2444,7 +2446,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
             Prefetch("channel", queryset=Channel.objects.only("uuid", "name")),
             Prefetch("labels", queryset=Label.objects.only("uuid", "name").order_by("id")),
             Prefetch("flow", queryset=Flow.objects.only("uuid", "name")),
-            Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "status")),
+            Prefetch("segments", queryset=MsgSegment.objects.only("msg_id", "external_identifier", "status")),
         )
 
         return self.filter_before_after(queryset, "created_on")
@@ -2936,7 +2938,7 @@ class RunsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional, deprecated)
         if contact_uuid := params.get("contact"):
             record_deprecated(org, "runs#filter:contact")
-            if contact := org.contacts.filter(deleted_on=None, uuid=contact_uuid).first():
+            if contact := is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first():
                 queryset = queryset.filter(contact=contact)
             else:
                 queryset = queryset.none()
@@ -3217,7 +3219,7 @@ class TicketsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:

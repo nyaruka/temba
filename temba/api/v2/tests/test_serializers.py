@@ -31,7 +31,7 @@ class FieldsTest(APITest):
         self.assert_field(
             fields.ContactField(source="test"),
             submissions={
-                joe.uuid: joe,  # by UUID
+                str(joe.uuid): joe,  # by UUID
                 joe.get_urn().urn: joe,  # by URN
                 0: serializers.ValidationError,
                 (joe.uuid, frank.uuid): serializers.ValidationError,
@@ -44,7 +44,7 @@ class FieldsTest(APITest):
         self.assert_field(
             fields.ContactField(source="test", as_summary=True),
             submissions={
-                joe.uuid: joe,  # by UUID
+                str(joe.uuid): joe,  # by UUID
                 joe.get_urn().urn: joe,  # by URN
                 0: serializers.ValidationError,
                 (joe.uuid, frank.uuid): serializers.ValidationError,
@@ -74,7 +74,7 @@ class FieldsTest(APITest):
         self.assert_field(
             fields.ContactField(source="test", many=True),
             submissions={
-                (joe.uuid, frank.uuid): [joe, frank],
+                (str(joe.uuid), str(frank.uuid)): [joe, frank],
                 joe.uuid: serializers.ValidationError,
             },
             representations={
@@ -94,7 +94,7 @@ class FieldsTest(APITest):
             self.assert_field(
                 fields.ContactField(source="test"),
                 submissions={
-                    joe.uuid: joe,  # by UUID
+                    str(joe.uuid): joe,  # by UUID
                     joe.get_urn().urn: joe,  # by URN
                     0: serializers.ValidationError,
                     (joe.uuid, frank.uuid): serializers.ValidationError,
@@ -109,7 +109,7 @@ class FieldsTest(APITest):
             self.assert_field(
                 fields.ContactField(source="test", as_summary=True),
                 submissions={
-                    joe.uuid: joe,  # by UUID
+                    str(joe.uuid): joe,  # by UUID
                     joe.get_urn().urn: joe,  # by URN
                     0: serializers.ValidationError,
                     (joe.uuid, frank.uuid): serializers.ValidationError,
