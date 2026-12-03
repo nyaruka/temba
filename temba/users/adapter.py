@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlencode
 
 from allauth.account.adapter import DefaultAccountAdapter
@@ -25,6 +26,8 @@ from temba.orgs.models import Invitation
 from temba.users.models import User
 from temba.utils import audit
 from temba.utils.email.send import EmailSender
+
+logger = logging.getLogger(__name__)
 
 
 class InviteAdapterMixin:
@@ -262,8 +265,15 @@ def audit_email_change(sender, request, user, from_email_address, to_email_addre
 
 @receiver(social_account_added)
 def update_user_profile_picture(request, sociallogin, **kwargs):
-    user = sociallogin.user
-    user.fetch_avatar(sociallogin.account.get_avatar_url())
+    # not every provider has a picture for the account, and failing to fetch one shouldn't fail the login
+    url = sociallogin.account.get_avatar_url()
+    if not url:
+        return
+
+    try:
+        sociallogin.user.fetch_avatar(url)
+    except Exception:
+        logger.warning("unable to fetch avatar for social account", exc_info=True)
 
 
 class TembaMFAAdapter(DefaultMFAAdapter):
