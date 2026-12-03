@@ -7,7 +7,7 @@ from django.db import migrations
 from temba.utils.uuid import is_uuid7, uuid7
 
 
-def update_transfer_uuids(apps, schema_editor):
+def update_transfer_uuids(apps, schema_editor):  # pragma: no cover
     AirtimeTransfer = apps.get_model("airtime", "AirtimeTransfer")
 
     num_updated = 0

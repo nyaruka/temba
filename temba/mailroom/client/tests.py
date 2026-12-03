@@ -851,7 +851,16 @@ class MailroomClientTest(TembaTest):
         mock_post.assert_called_once_with(
             "http://localhost:8090/mi/msg/handle",
             headers={"User-Agent": "Temba", "Authorization": "Token sesame"},
-            json={"org_id": self.org.id, "msg_uuids": [str(msg1.uuid), str(msg2.uuid)]},
+            json={"org_id": self.org.id, "msg_uuids": [str(msg1.uuid), str(msg2.uuid)], "inbox_only": False},
+        )
+
+        mock_post.reset_mock()
+        self.client.msg_handle(self.org, [msg2], inbox_only=True)
+
+        mock_post.assert_called_once_with(
+            "http://localhost:8090/mi/msg/handle",
+            headers={"User-Agent": "Temba", "Authorization": "Token sesame"},
+            json={"org_id": self.org.id, "msg_uuids": [str(msg2.uuid)], "inbox_only": True},
         )
 
     @patch("requests.post")

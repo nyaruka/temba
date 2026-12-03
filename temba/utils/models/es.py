@@ -16,7 +16,7 @@ class SearchSliceQuerySet(models.query.RawQuerySet):
 
             if len(uuids) > 0:
                 # build a list of sequence to model uuid, so we can sort by the sequence in our results
-                pairs = ", ".join(f"({seq}, '{uuid}')" for seq, uuid in enumerate(uuids, start=1))
+                pairs = ", ".join(f"({seq}, '{uuid}'::uuid)" for seq, uuid in enumerate(uuids, start=1))
 
                 raw_query = f"""SELECT {cols} FROM {table} t JOIN (VALUES {pairs}) tmp_resultset (seq, model_uuid) ON t.uuid = tmp_resultset.model_uuid ORDER BY tmp_resultset.seq"""
             else:

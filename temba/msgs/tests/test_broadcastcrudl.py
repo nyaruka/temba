@@ -114,7 +114,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
             {
                 "recipients": [
                     {
-                        "id": self.joe.uuid,
+                        "id": str(self.joe.uuid),
                         "name": "Joe Blow",
                         "urn": "+1 202-555-0149",
                         "type": "contact",

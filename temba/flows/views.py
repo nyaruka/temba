@@ -56,7 +56,7 @@ from temba.utils.fields import (
     SelectWidget,
     TembaChoiceField,
 )
-from temba.utils.uuid import UUID_REGEX
+from temba.utils.uuid import UUID_REGEX, is_uuid
 from temba.utils.views.mixins import ContextMenuMixin, ModalFormMixin, ScopedUpdateMixin, SpaMixin
 
 from .models import (
@@ -1498,14 +1498,14 @@ class FlowCRUDL(SmartCRUDL):
 
         def derive_initial(self):
             org = self.request.org
-            contacts = self.request.GET.get("c", "")
-            contacts = org.contacts.filter(uuid__in=contacts.split(","), deleted_on=None)
+            contact_uuids = [u for u in self.request.GET.get("c", "").split(",") if is_uuid(u)]
+            contacts = org.contacts.filter(uuid__in=contact_uuids, deleted_on=None)
             recipients = []
             for contact in contacts:
                 urn = contact.get_urn()
                 if urn:
                     urn = urn.get_display(org=org, international=True)
-                recipients.append({"id": contact.uuid, "name": contact.name, "urn": urn, "type": "contact"})
+                recipients.append({"id": str(contact.uuid), "name": contact.name, "urn": urn, "type": "contact"})
 
             exclusions = settings.DEFAULT_EXCLUSIONS.copy()
 
@@ -1533,7 +1533,7 @@ class FlowCRUDL(SmartCRUDL):
             When seeded with a single contact (e.g. from their read page or a ticket) the start is
             locked to that contact.
             """
-            uuids = [u for u in self.request.GET.get("c", "").split(",") if u]
+            uuids = [u for u in self.request.GET.get("c", "").split(",") if is_uuid(u)]
             if len(uuids) == 1:
                 return self.request.org.contacts.filter(uuid=uuids[0], deleted_on=None).first()
             return None

@@ -18,7 +18,7 @@ UPDATE contacts_contact
    AND (uuid2 IS NULL OR (NOT is_active AND deleted_on IS NULL))"""
 
 
-def backfill_uuid2_and_deleted_on(apps, schema_editor, from_id: int = 0):
+def backfill_uuid2_and_deleted_on(apps, schema_editor, from_id: int = 0):  # pragma: no cover
     Contact = apps.get_model("contacts", "Contact")
 
     max_id = Contact.objects.aggregate(max_id=Max("id"))["max_id"] or 0
@@ -29,7 +29,7 @@ def backfill_uuid2_and_deleted_on(apps, schema_editor, from_id: int = 0):
             cursor.execute(SQL, {"from_id": batch_from, "to_id": batch_from + BATCH_SIZE})
             num_updated += cursor.rowcount
 
-        if batch_num % 100 == 0:  # pragma: no cover
+        if batch_num % 100 == 0:
             print(f" > walked contacts up to id {batch_from + BATCH_SIZE} of {max_id}, updated {num_updated}")
 
     if num_updated:

@@ -1,6 +1,7 @@
 import gc
 import logging
 from datetime import datetime
+from uuid import UUID
 
 from xlsxlite.writer import XLSXBook
 
@@ -24,6 +25,8 @@ def prepare_value(value, tz=None):
         if value.startswith("="):  # escape = so value isn't mistaken for a formula
             value = "'" + value
         return clean_string(value)
+    elif isinstance(value, UUID):
+        return str(value)
     elif isinstance(value, datetime):
         return value.astimezone(tz).replace(microsecond=0, tzinfo=None)
 

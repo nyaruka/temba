@@ -72,7 +72,7 @@ class ContactsEndpointTest(APITest):
         )
         self.assertEqual(
             {
-                "uuid": contact4.uuid,
+                "uuid": str(contact4.uuid),
                 "name": "Don",
                 "status": "active",
                 "language": "fra",
@@ -109,7 +109,7 @@ class ContactsEndpointTest(APITest):
         )
         self.assertEqual(
             {
-                "uuid": contact4.uuid,
+                "uuid": str(contact4.uuid),
                 "name": "Don",
                 "status": "active",
                 "language": "fra",
@@ -152,7 +152,7 @@ class ContactsEndpointTest(APITest):
             )
             self.assertEqual(
                 {
-                    "uuid": contact4.uuid,
+                    "uuid": str(contact4.uuid),
                     "name": "Don",
                     "ref": contact4.ref,
                     "status": "active",
@@ -183,7 +183,7 @@ class ContactsEndpointTest(APITest):
             )
             self.assertEqual(
                 {
-                    "uuid": contact4.uuid,
+                    "uuid": str(contact4.uuid),
                     "name": "Don",
                     "ref": contact4.ref,
                     "status": "active",
@@ -247,7 +247,7 @@ class ContactsEndpointTest(APITest):
             [self.editor],
             results=[
                 {
-                    "uuid": contact3.uuid,
+                    "uuid": str(contact3.uuid),
                     "name": None,
                     "status": None,
                     "language": None,
@@ -278,7 +278,7 @@ class ContactsEndpointTest(APITest):
         empty = Contact.objects.get(name=None, deleted_on=None)
         self.assertEqual(
             {
-                "uuid": empty.uuid,
+                "uuid": str(empty.uuid),
                 "name": None,
                 "status": "active",
                 "language": None,

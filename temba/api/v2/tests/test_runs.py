@@ -213,7 +213,7 @@ class RunsEndpointTest(APITest):
                     "uuid": str(frank_run2.uuid),
                     "flow": {"uuid": str(flow1.uuid), "name": "Colors"},
                     "contact": {
-                        "uuid": frank.uuid,
+                        "uuid": str(frank.uuid),
                         "name": frank.name,
                         "ref": frank.ref,
                         "urn": "tel:********",

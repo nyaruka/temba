@@ -1153,7 +1153,7 @@ class ContactBulkActionSerializer(WriteSerializer):
 
         if action == self.ADD:
             # if adding to a group, check for non-active contacts
-            invalid_uuids = {c.uuid for c in contacts if c.status != Contact.STATUS_ACTIVE}
+            invalid_uuids = {str(c.uuid) for c in contacts if c.status != Contact.STATUS_ACTIVE}
             if invalid_uuids:
                 raise serializers.ValidationError(
                     "Non-active contacts cannot be added to groups: %s" % ", ".join(invalid_uuids)
