@@ -1,16 +1,17 @@
-import requests
+import time
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, UserManager as AuthUserManager
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.utils import audit
 from temba.utils.fields import UploadToIdPathAndRename
+from temba.utils.http import untrusted_session
 from temba.utils.models.base import LegacyIDMixin, UUIDMixin
 from temba.utils.uuid import uuid4
 
@@ -52,6 +53,9 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
     EMAIL_FIELD = "email"
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
+
+    AVATAR_MAX_SIZE = 2 * 1024 * 1024  # bytes
+    AVATAR_FETCH_TIMEOUT = 10  # seconds
 
     first_name = models.CharField(_("first name"), max_length=150, blank=True)
     last_name = models.CharField(_("last name"), max_length=150, blank=True)
@@ -211,11 +215,40 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         return {"uuid": str(self.uuid), "name": self.name, "avatar": self.avatar.url if self.avatar else None}
 
     def fetch_avatar(self, url: str):
-        # fetch the avatar from the url and store it locally
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
+        """
+        Fetches the image at the given URL and stores it as this user's avatar. The URL comes from a login provider,
+        which may let its users choose it, so it's only kept if it's a reasonably sized image.
+        """
+        deadline = time.monotonic() + self.AVATAR_FETCH_TIMEOUT
 
-        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(response.content), save=True)
+        with untrusted_session() as session:
+            with session.get(url, timeout=self.AVATAR_FETCH_TIMEOUT, stream=True) as response:
+                if response.status_code != 200:
+                    raise ValueError(f"avatar URL returned status {response.status_code}")
+                if not response.headers.get("Content-Type", "").lower().startswith("image/"):
+                    raise ValueError("avatar URL isn't an image")
+
+                content_length = response.headers.get("Content-Length", "")
+                if content_length.isdigit() and int(content_length) > self.AVATAR_MAX_SIZE:
+                    raise ValueError("avatar is too big")
+
+                # read whatever each socket read gives us, rather than waiting on chunks of a given size, so that a
+                # slow response is noticed as soon as it passes the deadline
+                content = b""
+                while chunk := response.raw.read1(64 * 1024, decode_content=True):
+                    content += chunk
+                    if len(content) > self.AVATAR_MAX_SIZE or time.monotonic() > deadline:
+                        raise ValueError("avatar is too big or too slow to fetch")
+
+        replaced = self.avatar.name if self.avatar else None
+
+        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(content), save=False)
+        self.save(update_fields=("avatar",))
+
+        # each avatar is stored under a new name, so remove the one this replaced once that's committed
+        if replaced:
+            storage = self.avatar.storage
+            transaction.on_commit(lambda: storage.delete(replaced))
 
     def release(self, user):
         """

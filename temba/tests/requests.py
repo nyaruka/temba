@@ -1,3 +1,4 @@
+import io
 from unittest.mock import Mock
 
 from requests import HTTPError, Request
@@ -31,6 +32,10 @@ class MockResponse:
         self.charset = "utf-8"
         self.connection = dict()
         self.raw = Mock(HTTPResponse, version="1.1", status=status_code, headers=HTTPHeaderDict(headers))
+
+        # so that the body can be read as a stream
+        stream = io.BytesIO(self.content)
+        self.raw.read1.side_effect = lambda amt=None, decode_content=None: stream.read(amt)
         self.reason = ""
 
         # mock up a request object on our response as well

@@ -2,15 +2,17 @@ import threading
 import time
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
 
 import requests
 from requests.utils import DEFAULT_ACCEPT_ENCODING
 
+from django.test import override_settings
 from django.utils import timezone
 
 from temba.tests import TembaTest
 
-from . import HttpLog, http_headers
+from . import HttpLog, http_headers, untrusted_session
 
 
 class HttpTest(TembaTest):
@@ -20,6 +22,63 @@ class HttpTest(TembaTest):
 
         self.assertEqual(headers, {"User-agent": "RapidPro", "Foo": "Bar", "Token": "123456"})
         self.assertEqual(http_headers(), {"User-agent": "RapidPro"})  # check changes don't leak
+
+
+class UntrustedSessionTest(TembaTest):
+    class ProxyHandler(BaseHTTPRequestHandler):
+        """
+        Stands in for a forward proxy, which gets the full URL of each request it's sent.
+        """
+
+        def do_GET(self):
+            self.server.requested.append(self.path)
+
+            if self.path == "http://first.invalid/":
+                self.send_response(302)
+                self.send_header("Location", "http://second.invalid/")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    def setUp(self):
+        super().setUp()
+
+        self.proxy = HTTPServer(("127.0.0.1", 0), self.ProxyHandler)
+        self.proxy.requested = []
+        threading.Thread(target=self.proxy.serve_forever).start()
+
+    def tearDown(self):
+        super().tearDown()
+
+        self.proxy.shutdown()
+        self.proxy.server_close()
+
+    def test_without_proxy(self):
+        with untrusted_session() as session:
+            self.assertEqual({}, session.proxies)
+            self.assertTrue(session.trust_env)
+            self.assertEqual("RapidPro", session.headers["User-agent"])
+
+    def test_with_proxy(self):
+        proxy_url = f"http://127.0.0.1:{self.proxy.server_port}"
+
+        # hosts that can't be resolved are still requested, as it's the proxy that connects to them, and so is every
+        # hop of a redirect, even when the environment says not to proxy them
+        with (
+            override_settings(UNTRUSTED_HTTP_PROXY=proxy_url),
+            patch.dict("os.environ", {"NO_PROXY": "second.invalid"}),
+            untrusted_session() as session,
+        ):
+            self.assertFalse(session.trust_env)
+
+            response = session.get("http://first.invalid/", timeout=5)
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(["http://first.invalid/", "http://second.invalid/"], self.proxy.requested)
 
 
 class HttpLogTest(TembaTest):

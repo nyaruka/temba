@@ -15,6 +15,10 @@ HOSTNAME = "localhost"
 # HTTP Headers using for outgoing requests to other services
 OUTGOING_REQUEST_HEADERS = {"User-agent": "RapidPro"}
 
+# Forward proxy for requests to URLs we don't control, e.g. http://proxy.example.com:3128, which should refuse to
+# connect to internal addresses. Unset, such requests are made directly.
+UNTRUSTED_HTTP_PROXY = None
+
 # Make this unique, and don't share it with anybody.
 SECRET_KEY = "your own secret key"
 
