@@ -7,6 +7,13 @@ from django.db import connection
 from temba.tests import MigrationTest
 
 
+def get_uuid2(contact) -> str | None:
+    # uuid2 is no longer in the model state
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT uuid2::text FROM contacts_contact WHERE id = %s", [contact.id])
+        return cursor.fetchone()[0]
+
+
 class BackfillUUID2AndDeletedOnTest(MigrationTest):
     app = "contacts"
     migrate_from = "0237_contact_deleted_on"
@@ -34,7 +41,7 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
     def test_migration(self):
         for contact in (self.active, self.deleted, self.already_deleted):
             contact.refresh_from_db()
-            self.assertEqual(contact.uuid, str(contact.uuid2))
+            self.assertEqual(contact.uuid, get_uuid2(contact))
 
         self.assertIsNone(self.active.deleted_on)
         self.assertEqual(self.modified_on, self.deleted.deleted_on)
@@ -52,7 +59,7 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
 
         self.active.refresh_from_db()
         self.deleted.refresh_from_db()
-        self.assertEqual(self.active.uuid, str(self.active.uuid2))
+        self.assertEqual(self.active.uuid, get_uuid2(self.active))
         self.assertIsNone(self.active.deleted_on)
         self.assertEqual(self.modified_on, self.deleted.deleted_on)
 
@@ -63,7 +70,7 @@ class BackfillUUID2AndDeletedOnTest(MigrationTest):
         migration.backfill_uuid2_and_deleted_on(self.apps, None, from_id=self.active.id)
 
         self.active.refresh_from_db()
-        self.assertIsNone(self.active.uuid2)
+        self.assertIsNone(get_uuid2(self.active))
 
 
 class DropContactIsActiveTest(MigrationTest):
