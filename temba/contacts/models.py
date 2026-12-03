@@ -1596,6 +1596,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="groups")
     group_type = models.CharField(max_length=1, choices=TYPE_CHOICES, default=TYPE_MANUAL)
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_INITIALIZING)
+    deleted_on = models.DateTimeField(null=True)
     contacts = models.ManyToManyField(Contact, related_name="groups")
 
     # fields used by smart groups
@@ -1827,8 +1828,9 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
 
         self.name = self._deleted_name()
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
         if immediate:
             self._purge()

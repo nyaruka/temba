@@ -89,6 +89,7 @@ def claim_channel(org, channel, phone: str):
 
     channel.org = org
     channel.is_active = True
+    channel.deleted_on = None
     channel.claim_code = None
     channel.address = phone
-    channel.save(update_fields=("country", "org", "is_active", "claim_code", "address", "modified_on"))
+    channel.save(update_fields=("country", "org", "is_active", "deleted_on", "claim_code", "address", "modified_on"))

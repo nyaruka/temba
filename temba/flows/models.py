@@ -163,6 +163,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="flows")
     labels = models.ManyToManyField("FlowLabel", related_name="flows")
     is_archived = models.BooleanField(default=False)
+    deleted_on = models.DateTimeField(null=True)
     flow_type = models.CharField(max_length=1, choices=TYPE_CHOICES, default=TYPE_MESSAGE)
     ignore_triggers = models.BooleanField(default=False)
     ivr_retry = models.IntegerField(null=True)
@@ -1012,8 +1013,9 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
 
         self.name = self._deleted_name()
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
 
         # soft delete any campaign events that depend on this flow
         for event in CampaignEvent.objects.filter(flow=self, is_active=True):

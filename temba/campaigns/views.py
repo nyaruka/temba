@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
@@ -664,7 +665,8 @@ class CampaignEventCRUDL(SmartCRUDL):
             ):  # pragma: needs cover
                 flow = prev.flow
                 flow.is_active = False
-                flow.save(update_fields=("is_active",))
+                flow.deleted_on = timezone.now()
+                flow.save(update_fields=("is_active", "deleted_on"))
                 obj.translations = None
                 obj.base_language = None
 
