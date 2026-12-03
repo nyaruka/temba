@@ -1022,7 +1022,7 @@ class ChannelsEndpoint(ListAPIMixin, BaseEndpoint):
 
     def filter_queryset(self, queryset):
         params = self.request.query_params
-        queryset = queryset.filter(is_active=True)
+        queryset = queryset.filter(deleted_on=None)
 
         # filter by UUID (optional)
         if uuid := self.get_uuid_param("uuid"):
@@ -1457,7 +1457,7 @@ class DefinitionsEndpoint(BaseEndpoint):
         include = DefinitionsEndpoint.Depends[include]
 
         if flow_uuids:
-            flows = set(Flow.objects.filter(uuid__in=flow_uuids, org=org, is_active=True))
+            flows = set(Flow.objects.filter(uuid__in=flow_uuids, org=org, deleted_on=None))
         else:
             flows = set()
 
@@ -1572,10 +1572,10 @@ class FieldsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
         return (
             self.model.objects.filter(org=org, deleted_on=None, is_proxy=False)
             .annotate(
-                flow_count=SubqueryCount(Flow.objects.filter(field_dependencies__id=OuterRef("id"), is_active=True))
+                flow_count=SubqueryCount(Flow.objects.filter(field_dependencies__id=OuterRef("id"), deleted_on=None))
             )
             .annotate(
-                group_count=SubqueryCount(ContactGroup.objects.filter(query_fields__id=OuterRef("id"), is_active=True))
+                group_count=SubqueryCount(ContactGroup.objects.filter(query_fields__id=OuterRef("id"), deleted_on=None))
             )
             .annotate(
                 campaignevent_count=SubqueryCount(
@@ -1689,7 +1689,7 @@ class FlowsEndpoint(ListAPIMixin, BaseEndpoint):
 
     def filter_queryset(self, queryset):
         params = self.request.query_params
-        queryset = queryset.exclude(is_active=False)
+        queryset = queryset.filter(deleted_on=None)
 
         # filter by UUID (optional)
         if uuid := self.get_uuid_param("uuid"):
@@ -1992,7 +1992,7 @@ class GroupsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
         if str_to_bool(params.get("manual_only")):
             queryset = queryset.filter(group_type=ContactGroup.TYPE_MANUAL)
 
-        return queryset.filter(is_active=True).exclude(status=ContactGroup.STATUS_INITIALIZING)
+        return queryset.filter(deleted_on=None).exclude(status=ContactGroup.STATUS_INITIALIZING)
 
     def prepare_for_serialization(self, object_list, using: str):
         group_counts = ContactGroup.get_member_counts(object_list, using=using)
@@ -2930,7 +2930,7 @@ class RunsEndpoint(ListAPIMixin, BaseEndpoint):
 
         # filter by flow (optional)
         if flow_uuid := self.get_uuid_param("flow"):
-            if flow := org.flows.filter(uuid=flow_uuid, is_active=True).first():
+            if flow := org.flows.filter(uuid=flow_uuid, deleted_on=None).first():
                 queryset = queryset.filter(flow=flow)
             else:
                 queryset = queryset.none()

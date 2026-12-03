@@ -203,7 +203,7 @@ class InboundCallTriggerType(ChannelTriggerType):
         def __init__(self, org, user, *args, **kwargs):
             super().__init__(org, user, Trigger.TYPE_INBOUND_CALL, *args, **kwargs)
 
-            flows = self.org.flows.filter(is_active=True, is_archived=False, is_system=False).order_by("name")
+            flows = self.org.flows.filter(deleted_on=None, is_archived=False, is_system=False).order_by("name")
 
             del self.fields["flow"]
             self.fields["voice_flow"].queryset = flows.filter(flow_type=Flow.TYPE_VOICE)

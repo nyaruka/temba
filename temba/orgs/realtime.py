@@ -71,7 +71,7 @@ class PublishedAssetMixin:
         Whether clients should hear about this object at all. Checked last as it's the only part of deciding whether
         to publish which can cost a query.
         """
-        return self.is_active
+        return self.deleted_on is None
 
     def save(self, *args, **kwargs):
         creating = self._state.adding

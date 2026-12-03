@@ -100,7 +100,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
                 response.context["form"], None, ['Unable to register webhooks: {"errors": ["invalid"]}']
             )
             self.assertContains(response, "Unable to register webhooks")
-            self.assertFalse(Channel.objects.filter(is_active=True))
+            self.assertFalse(Channel.objects.filter(deleted_on=None))
 
         with (
             patch("socket.gethostbyname", return_value="123.123.123.123"),
@@ -114,7 +114,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             response = self.client.post(url, post_data)
             self.assertEqual(302, response.status_code)
 
-        channel = Channel.objects.get(is_active=True)
+        channel = Channel.objects.get(deleted_on=None)
         self.assertRedirects(response, reverse("channels.channel_list"))
         self.assertEqual(channel.channel_type, "TRN")
 
@@ -270,7 +270,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         )
 
         channel.refresh_from_db()
-        self.assertFalse(channel.is_active)
+        self.assertIsNotNone(channel.deleted_on)
 
         # a failure to clear the webhooks doesn't prevent the channel being deleted
         channel = create_turn_channel("1235")
@@ -283,7 +283,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(1, mock_delete.call_count)
 
         channel.refresh_from_db()
-        self.assertFalse(channel.is_active)
+        self.assertIsNotNone(channel.deleted_on)
 
         # a channel we never registered a webhook for is deleted without touching the turn.io settings
         channel = create_turn_channel("1236", webhook_url=None)
@@ -294,7 +294,7 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(0, mock_delete.call_count)
 
         channel.refresh_from_db()
-        self.assertFalse(channel.is_active)
+        self.assertIsNotNone(channel.deleted_on)
 
     def test_refresh_tokens(self):
         TemplateTranslation.objects.all().delete()

@@ -88,7 +88,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         for i in range(10):
             ContactGroup.create_manual(self.org, self.admin, "group%d" % i)
 
-        self.assertEqual(10, ContactGroup.objects.filter(is_active=True, is_system=False).count())
+        self.assertEqual(10, ContactGroup.objects.filter(deleted_on=None, is_system=False).count())
 
         # check we get the limit warning when we've reached the limit
         response = self.requestView(url, self.admin)
@@ -372,7 +372,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # check that the flow is not deleted
         flow3.refresh_from_db()
-        self.assertTrue(flow3.is_active)
+        self.assertIsNone(flow3.deleted_on)
 
         # check that the trigger is not deleted
         trigger2.refresh_from_db()

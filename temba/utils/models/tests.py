@@ -133,7 +133,7 @@ class ModelsTest(TembaTest):
 
         group1 = self.create_group("Testers", contacts=[])
         group2 = self.create_group("Doctors", contacts=[])
-        ContactGroup.objects.filter(id=group2.id).update(is_active=False)
+        ContactGroup.objects.filter(id=group2.id).update(deleted_on=timezone.now())
         self.assertEqual({group1}, set(exclude_deleted(ContactGroup.objects.filter(id__in=(group1.id, group2.id)))))
 
         tickets = Ticket.objects.all()

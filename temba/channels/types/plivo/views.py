@@ -278,7 +278,7 @@ class Connect(ClaimModalMixin, ChannelTypeMixin, OrgPermsMixin, SmartFormView):
 
         org = self.request.org
         last_plivo_channel = (
-            org.channels.filter(is_active=True, channel_type=self.channel_type.code).order_by("-created_on").first()
+            org.channels.filter(deleted_on=None, channel_type=self.channel_type.code).order_by("-created_on").first()
         )
 
         last_id = last_plivo_channel.config.get(self.channel_type.CONFIG_AUTH_ID) if last_plivo_channel else None

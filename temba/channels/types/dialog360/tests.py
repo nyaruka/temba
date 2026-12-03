@@ -56,7 +56,7 @@ class Dialog360TypeTest(CRUDLTestMixin, TembaTest):
             response = self.client.post(url, post_data)
             self.assertEqual(200, response.status_code)
             self.assertTrue(response.context["form"].non_field_errors())
-            self.assertFalse(Channel.objects.filter(is_active=True).exists())
+            self.assertFalse(Channel.objects.filter(deleted_on=None).exists())
 
         # but a key which doesn't work isn't connected
         with patch("requests.get") as mock_get:
@@ -80,7 +80,7 @@ class Dialog360TypeTest(CRUDLTestMixin, TembaTest):
             response = self.client.post(url, post_data)
             self.assertEqual(302, response.status_code)
 
-        channel = Channel.objects.get(is_active=True)
+        channel = Channel.objects.get(deleted_on=None)
 
         self.assertEqual("123456789", channel.config[Channel.CONFIG_AUTH_TOKEN])
         self.assertEqual("https://waba-v2.360dialog.io", channel.config[Channel.CONFIG_BASE_URL])

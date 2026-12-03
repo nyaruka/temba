@@ -42,7 +42,7 @@
   <temba-campaign-events id="campaign-events" campaign="{{ object.uuid }}" header-title="{{ object.name }}" content-menu-endpoint="{{ request.path }}?{{ request.GET.urlencode }}">
     <div slot="subtitle" class="subtitle-group">
       {# in the past we let users delete groups used by campaigns #}
-      {% if object.group.is_active %}
+      {% if not object.group.deleted_on %}
         <a href="{% url 'contacts.contact_group' object.group.uuid %}"><temba-label icon="group" type="group" clickable>{{ object.group.name }}</temba-label></a>
       {% else %}
         <temba-label icon="issue">

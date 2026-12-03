@@ -55,11 +55,11 @@ class MtnTypeTest(TembaTest):
                 response = self.client.post(url, post_data)
                 self.assertEqual(200, response.status_code)
                 self.assertTrue(response.context["form"].non_field_errors())
-                self.assertFalse(Channel.objects.filter(is_active=True).exists())
+                self.assertFalse(Channel.objects.filter(deleted_on=None).exists())
 
             response = self.client.post(url, post_data)
 
-            channel = Channel.objects.get(is_active=True)
+            channel = Channel.objects.get(deleted_on=None)
 
             self.assertEqual("RW", channel.country)
             self.assertTrue(channel.uuid)

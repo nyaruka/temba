@@ -1219,7 +1219,7 @@ def resolve_destination(org, contact, channel=None) -> tuple:
         if urn.channel:
             return urn.channel, urn
 
-        channel = org.channels.filter(is_active=True, schemes__contains=[urn.scheme]).first()
+        channel = org.channels.filter(deleted_on=None, schemes__contains=[urn.scheme]).first()
         if channel:
             return channel, urn
 

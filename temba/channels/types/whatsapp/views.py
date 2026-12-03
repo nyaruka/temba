@@ -297,7 +297,7 @@ class RequestCode(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, Smar
     submit_button_name = _("Request Code")
 
     def get_queryset(self):
-        return Channel.objects.filter(is_active=True, org=self.request.org, channel_type=self.channel_type.code)
+        return Channel.objects.filter(deleted_on=None, org=self.request.org, channel_type=self.channel_type.code)
 
     def get_success_url(self):
         return reverse("channels.types.whatsapp.verify_code", args=[self.object.uuid])
@@ -359,7 +359,7 @@ class VerifyCode(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, Smart
     submit_button_name = _("Verify Number")
 
     def get_queryset(self):
-        return Channel.objects.filter(is_active=True, org=self.request.org, channel_type=self.channel_type.code)
+        return Channel.objects.filter(deleted_on=None, org=self.request.org, channel_type=self.channel_type.code)
 
     def derive_menu_path(self):
         return "/settings/channels"

@@ -75,7 +75,7 @@ class TemplateCRUDL(SmartCRUDL):
         def post(self, *args, **kwargs):
             # get all active channels for types that use templates
             channel_types = [t.code for t in Channel.get_types() if t.template_type]
-            channels = self.request.org.channels.filter(is_active=True, channel_type__in=channel_types)
+            channels = self.request.org.channels.filter(deleted_on=None, channel_type__in=channel_types)
 
             has_errors = False
             for channel in channels:

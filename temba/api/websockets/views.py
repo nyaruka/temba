@@ -315,7 +315,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         if not request.user.has_org_perm(request.org, "flows.flow_editor"):
             return False
 
-        return request.org.flows.filter(uuid=flow_uuid, is_active=True).exists()
+        return request.org.flows.filter(uuid=flow_uuid, deleted_on=None).exists()
 
     def record_subscription(self, socket: str):
         """

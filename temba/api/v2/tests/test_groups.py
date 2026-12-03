@@ -173,7 +173,7 @@ class GroupsEndpointTest(APITest):
         self.assertDelete(endpoint_url + f"?uuid={reporters.uuid}", self.admin, status=204)
 
         reporters.refresh_from_db()
-        self.assertFalse(reporters.is_active)
+        self.assertIsNotNone(reporters.deleted_on)
 
         # can't delete a system group
         self.assertDelete(
@@ -231,7 +231,7 @@ class GroupsEndpointTest(APITest):
         self.assertDelete(endpoint_url + f"?uuid={customers.uuid}", self.admin, status=204)
 
         customers.refresh_from_db()
-        self.assertFalse(customers.is_active)
+        self.assertIsNotNone(customers.deleted_on)
 
         # can't delete a group in another org
         self.assertDelete(endpoint_url + f"?uuid={spammers.uuid}", self.admin, status=404)
@@ -245,7 +245,7 @@ class GroupsEndpointTest(APITest):
 
         self.assertPost(endpoint_url, self.admin, {"name": "Reporters"}, status=201)
 
-        ContactGroup.objects.filter(is_system=False, is_active=True).delete()
+        ContactGroup.objects.filter(is_system=False, deleted_on=None).delete()
 
         for i in range(10):
             ContactGroup.create_manual(self.org, self.admin, "group%d" % i)

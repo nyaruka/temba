@@ -36,7 +36,6 @@ from temba.utils.models import (
     DeletedOnMixin,
     JSONField,
     LegacyIDMixin,
-    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
     UUIDMixin,
@@ -545,7 +544,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
 
     def get_dependents(self):
         dependents = super().get_dependents()
-        dependents["group"] = self.dependent_groups.filter(is_active=True)
+        dependents["group"] = self.dependent_groups.filter(deleted_on=None)
         dependents["campaign_event"] = self.campaign_events.filter(is_active=True)
         return dependents
 
@@ -1357,7 +1356,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
         Gets the groups that this contact is a member of, excluding the status groups.
         """
         types = (ContactGroup.TYPE_MANUAL,) if manual_only else (ContactGroup.TYPE_MANUAL, ContactGroup.TYPE_SMART)
-        return self.groups.filter(group_type__in=types, is_active=True)
+        return self.groups.filter(group_type__in=types, deleted_on=None)
 
     @classmethod
     def bulk_current_flow_cache_initialize(cls, org, contacts, *, using: str = "default"):
@@ -1367,7 +1366,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
         flow_uuids = {c.current_flow_uuid for c in contacts if c.current_flow_uuid}
         flows_by_uuid = {}
         if flow_uuids:
-            flows = org.flows.filter(uuid__in=flow_uuids, is_active=True).only("uuid", "name").using(using)
+            flows = org.flows.filter(uuid__in=flow_uuids, deleted_on=None).only("uuid", "name").using(using)
             flows_by_uuid = {f.uuid: f for f in flows}
 
         for contact in contacts:
@@ -1384,7 +1383,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
         # a soft reference so the flow may no longer exist
         flow = None
         if self.current_flow_uuid:
-            flow = self.org.flows.filter(uuid=self.current_flow_uuid, is_active=True).first()
+            flow = self.org.flows.filter(uuid=self.current_flow_uuid, deleted_on=None).first()
 
         setattr(self, cache_attr, flow)
         return flow
@@ -1553,7 +1552,7 @@ class ContactURN(LegacyIDMixin, models.Model):
         ]
 
 
-class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
+class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
     """
     A group of contacts whose membership can be manual or query based
     """
@@ -1596,7 +1595,6 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="groups")
     group_type = models.CharField(max_length=1, choices=TYPE_CHOICES, default=TYPE_MANUAL)
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_INITIALIZING)
-    deleted_on = models.DateTimeField(null=True)
     contacts = models.ManyToManyField(Contact, related_name="groups")
 
     # fields used by smart groups
@@ -1662,7 +1660,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
         Gets the groups (excluding db trigger based status groups) for the given org
         """
         types = (cls.TYPE_MANUAL,) if manual_only else (cls.TYPE_MANUAL, cls.TYPE_SMART)
-        groups = cls.objects.filter(org=org, group_type__in=types, is_active=True)
+        groups = cls.objects.filter(org=org, group_type__in=types, deleted_on=None)
 
         if ready_only:
             groups = groups.filter(status=cls.STATUS_READY)
@@ -1681,7 +1679,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
         existing = None
 
         if uuid:
-            existing = org.groups.filter(uuid=uuid, is_active=True).first()
+            existing = org.groups.filter(uuid=uuid, deleted_on=None).first()
 
         if not existing and name:
             existing = cls.get_group_by_name(org, name)
@@ -1827,10 +1825,9 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveM
         super().soft_delete(user)
 
         self.name = self._deleted_name()
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
         if immediate:
             self._purge()

@@ -1100,7 +1100,7 @@ class ContactGroupWriteSerializer(WriteSerializer):
         max_length=ContactGroup.MAX_NAME_LEN,
         validators=[
             NameValidator(ContactGroup.MAX_NAME_LEN),
-            UniqueForOrgValidator(queryset=ContactGroup.objects.filter(is_active=True), ignore_case=True),
+            UniqueForOrgValidator(queryset=ContactGroup.objects.filter(deleted_on=None), ignore_case=True),
         ],
     )
 

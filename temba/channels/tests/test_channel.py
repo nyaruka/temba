@@ -61,8 +61,8 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
 
     def test_deactivate(self):
         self.login(self.admin)
-        self.tel_channel.is_active = False
-        self.tel_channel.save(update_fields=("is_active",))
+        self.tel_channel.deleted_on = timezone.now()
+        self.tel_channel.save(update_fields=("deleted_on",))
         response = self.client.get(reverse("channels.channel_read", args=[self.tel_channel.uuid]))
         self.assertEqual(404, response.status_code)
 
@@ -325,7 +325,6 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             channel.soft_delete(self.admin)
             self.assertEqual(0, channel.triggers.filter(is_active=True).count())
             self.assertEqual(1, channel.triggers.filter(is_active=False).count())
-            self.assertFalse(channel.is_active)
             self.assertIsNotNone(channel.deleted_on)
 
     @mock_mailroom
@@ -338,7 +337,6 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         android.soft_delete(self.admin)
         android.refresh_from_db()
 
-        self.assertFalse(android.is_active)
         self.assertIsNotNone(android.deleted_on)
         # and FCM ID now kept
         self.assertEqual("FCM111", android.config.get(Channel.CONFIG_FCM_ID))
@@ -351,7 +349,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         android2.soft_delete(self.admin, interrupt=False)
         android2.refresh_from_db()
 
-        self.assertFalse(android2.is_active)
+        self.assertIsNotNone(android2.deleted_on)
         self.assertEqual([call(android2)], mr_mocks.calls["android_sync"])
 
         # a channel without a FCM ID (e.g. registered before FCM) can't be synced so we don't try
@@ -363,7 +361,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         android3.soft_delete(self.admin)
         android3.refresh_from_db()
 
-        self.assertFalse(android3.is_active)
+        self.assertIsNotNone(android3.deleted_on)
         self.assertEqual([], mr_mocks.calls["android_sync"])
 
     def test_activity(self):

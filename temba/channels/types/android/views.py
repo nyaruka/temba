@@ -31,7 +31,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             claim_code = claim_code.replace(" ", "").upper()
 
             # is there a channel with that claim?
-            channel = Channel.objects.filter(claim_code=claim_code, is_active=True).first()
+            channel = Channel.objects.filter(claim_code=claim_code, deleted_on=None).first()
 
             if not channel:
                 raise forms.ValidationError(_("Invalid claim code, please check and try again."))
@@ -59,7 +59,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
                 # ensure no other active channel has this number
                 conflicts = self.org.channels.filter(
                     address=number,
-                    is_active=True,
+                    deleted_on=None,
                     schemes__overlap=list(self.channel_type.schemes),
                     role=channel.role,
                 ).exclude(pk=channel.pk)

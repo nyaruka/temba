@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.tests import MockJsonResponse, MockResponse, TembaTest
 from temba.tests.crudl import CRUDLTestMixin
@@ -28,7 +29,7 @@ class WhatsAppTypeTest(TembaTest, CRUDLTestMixin):
         self.login(self.admin)
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         connect_whatsapp_cloud_url = reverse("channels.types.whatsapp.connect")
         claim_whatsapp_cloud_url = reverse("channels.types.whatsapp.claim")

@@ -37,7 +37,6 @@ from temba.utils.models import (
     DeletedOnMixin,
     JSONAsTextField,
     LegacyIDMixin,
-    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
     delete_in_batches,
@@ -70,7 +69,7 @@ FLOW_LOCK_TTL = 60  # 1 minute
 FLOW_LOCK_KEY = "org:%d:lock:flow:%d:definition"
 
 
-class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
+class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
     asset_type = "flow"
 
     RESERVED_NAMES = {"ticket"}
@@ -163,7 +162,6 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="flows")
     labels = models.ManyToManyField("FlowLabel", related_name="flows")
     is_archived = models.BooleanField(default=False)
-    deleted_on = models.DateTimeField(null=True)
     flow_type = models.CharField(max_length=1, choices=TYPE_CHOICES, default=TYPE_MESSAGE)
     ignore_triggers = models.BooleanField(default=False)
     ivr_retry = models.IntegerField(null=True)
@@ -263,11 +261,11 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
 
             # check if we can find that flow by UUID first
             if same_site:
-                flow = org.flows.filter(is_active=True, uuid=flow_uuid).first()
+                flow = org.flows.filter(deleted_on=None, uuid=flow_uuid).first()
 
             # if it's not of our world, let's try by name and type
             if not flow:
-                flow = org.flows.filter(is_active=True, name__iexact=flow_name, flow_type=flow_type).first()
+                flow = org.flows.filter(deleted_on=None, name__iexact=flow_name, flow_type=flow_type).first()
 
             if flow:
                 flow.name = Flow.get_unique_name(org, flow_name, ignore=flow)
@@ -514,8 +512,8 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
         # for dependencies we can't create, look for them by UUID (this is a clone in same workspace)
         # or name (this is an import from other workspace)
         dep_types = {
-            "channel": self.org.channels.filter(is_active=True),
-            "flow": self.org.flows.filter(is_active=True),
+            "channel": self.org.channels.filter(deleted_on=None),
+            "flow": self.org.flows.filter(deleted_on=None),
             "llm": self.org.llms.filter(deleted_on=None),
             "template": self.org.templates.all(),
         }
@@ -927,9 +925,9 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
 
         # find all the dependencies in the database
         dep_objs = {
-            "channel": self.org.channels.filter(is_active=True, uuid__in=identifiers["channel"]),
+            "channel": self.org.channels.filter(deleted_on=None, uuid__in=identifiers["channel"]),
             "field": self.org.fields.filter(deleted_on=None, is_proxy=False, key__in=identifiers["field"]),
-            "flow": self.org.flows.filter(is_active=True, uuid__in=identifiers["flow"]),
+            "flow": self.org.flows.filter(deleted_on=None, uuid__in=identifiers["flow"]),
             "global": self.org.globals.filter(deleted_on=None, key__in=identifiers["global"]),
             "group": ContactGroup.get_groups(self.org).filter(uuid__in=identifiers["group"]),
             "label": Label.get_for_org(self.org).filter(uuid__in=identifiers["label"]),
@@ -1012,10 +1010,9 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
         super().soft_delete(user)
 
         self.name = self._deleted_name()
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("name", "is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
         # soft delete any campaign events that depend on this flow
         for event in CampaignEvent.objects.filter(flow=self, is_active=True):
@@ -1046,7 +1043,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, De
         Does actual deletion of this flow during org deletion.
         """
 
-        assert not self.is_active, "can't delete flow which hasn't been soft deleted"
+        assert self.deleted_on, "can't delete flow which hasn't been soft deleted"
 
         delete_in_batches(self.revisions.all())
 
@@ -1497,7 +1494,7 @@ class ResultsExport(ExportType):
     def get_flows(self, export):
         flow_ids = export.config.get("flow_ids")
 
-        return export.org.flows.filter(id__in=flow_ids, is_active=True)
+        return export.org.flows.filter(id__in=flow_ids, deleted_on=None)
 
     def get_runs_columns(self, export, extra_urn_columns, result_fields):
         columns = export.get_contact_headers()
@@ -1887,7 +1884,7 @@ class FlowLabel(DeletedOnMixin, OrgAsset):
         return self.get_flows().count()
 
     def get_flows(self):
-        return self.flows.filter(is_active=True, is_archived=False)
+        return self.flows.filter(deleted_on=None, is_archived=False)
 
     def as_json(self, context=None) -> dict:
         """

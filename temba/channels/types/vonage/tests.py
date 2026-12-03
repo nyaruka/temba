@@ -11,6 +11,7 @@ from vonage_numbers.requests import (
 from vonage_numbers.responses import AvailableNumber, OwnedNumber
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.tests import MockResponse, TembaTest
@@ -30,7 +31,7 @@ class VonageTypeTest(TembaTest):
         claim_url = reverse("channels.types.vonage.claim")
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         # make sure Vonage is on the claim page
         response = self.client.get(reverse("channels.channel_list"))
@@ -224,7 +225,7 @@ class VonageTypeTest(TembaTest):
     @patch("temba.channels.types.vonage.client.VonageClient.search_numbers")
     def test_search(self, mock_search_numbers):
         self.login(self.admin)
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
         self.channel = self.create_channel(
             "NX",
             "Vonage",
@@ -272,7 +273,7 @@ class VonageTypeTest(TembaTest):
             channel.soft_delete(self.admin, interrupt=False)
             channel.refresh_from_db()
 
-            self.assertFalse(channel.is_active)
+            self.assertIsNotNone(channel.deleted_on)
 
             mock_delete_application.assert_called_once_with("myappid")
 

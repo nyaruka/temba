@@ -66,7 +66,7 @@ class Command(BaseCommand):  # pragma: no cover
                 self.fix_run_archive(archive)
 
         if archive_type == Archive.TYPE_FLOWRUN and run_counts:
-            flows = org.flows.filter(is_active=True, is_system=False)
+            flows = org.flows.filter(deleted_on=None, is_system=False)
             self.stdout.write(f"Checking flow run counts for {flows.count()} flows...")
 
             db_counts = org.runs.values("flow_id").annotate(count=Count("id")).order_by("flow_id")

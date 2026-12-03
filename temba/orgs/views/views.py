@@ -448,7 +448,7 @@ class OrgCRUDL(SmartCRUDL):
                             name=_("Channels"),
                             icon="channel",
                             href="channels.channel_list",
-                            count=org.channels.filter(is_active=True).count(),
+                            count=org.channels.filter(deleted_on=None).count(),
                         )
                     )
 
@@ -770,7 +770,7 @@ class OrgCRUDL(SmartCRUDL):
             flow_ids = [elt for elt in flows if elt]
             campaign_ids = [elt for elt in campaigns if elt]
             # fetch the selected flows and campaigns
-            flows = Flow.objects.filter(id__in=flow_ids, org=org, is_active=True)
+            flows = Flow.objects.filter(id__in=flow_ids, org=org, deleted_on=None)
             campaigns = Campaign.objects.filter(id__in=campaign_ids, org=org, deleted_on=None)
 
             export = DefinitionExport.create(org=org, user=user, flows=flows, campaigns=campaigns)

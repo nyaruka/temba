@@ -1,5 +1,7 @@
 from packaging.version import Version
 
+from django.utils import timezone
+
 from temba.contacts.models import ContactField, ContactGroup
 from temba.flows.models import Flow, FlowRevision
 from temba.msgs.models import Label
@@ -332,7 +334,9 @@ class FlowMigrationTest(TembaTest):
         self.create_flow("Invalid1")
         Flow.objects.filter(name="Invalid1").update(uuid="ad40071e-a665-4df3-af14-0bc0fe589244", is_archived=True)
         self.create_flow("Invalid2")
-        Flow.objects.filter(name="Invalid2").update(uuid="136cdab3-e9d1-458c-b6eb-766afd92b478", is_active=False)
+        Flow.objects.filter(name="Invalid2").update(
+            uuid="136cdab3-e9d1-458c-b6eb-766afd92b478", deleted_on=timezone.now()
+        )
 
         import_def = self.load_json("flows/legacy/migrations/migrate_to_11_9.json")
         flow_def = import_def["flows"][-1]

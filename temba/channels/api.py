@@ -29,7 +29,7 @@ class ChannelsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
 
     def derive_queryset(self):
         # Build from Channel.objects rather than the org.channels related manager - see FlowsEndpoint.derive_queryset
-        qs = Channel.objects.filter(org=self.request.org, is_active=True)
+        qs = Channel.objects.filter(org=self.request.org, deleted_on=None)
 
         search = self.request.query_params.get("search")
         if search:
@@ -88,7 +88,7 @@ class ChannelLogsEndpoint(BaseEndpoint):
         except ValueError:
             raise Http404()
 
-        channel = Channel.objects.filter(org=self.request.org, uuid=uuid, is_active=True).first()
+        channel = Channel.objects.filter(org=self.request.org, uuid=uuid, deleted_on=None).first()
         if not channel or not channel.type.has_logs:
             raise Http404()
         return channel

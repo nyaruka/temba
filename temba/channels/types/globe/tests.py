@@ -1,4 +1,5 @@
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.tests import TembaTest
 
@@ -8,7 +9,7 @@ from ...models import Channel
 class GlobeTypeTest(TembaTest):
     def test_claim(self):
         # disassociate all of our channels
-        self.org.channels.all().update(is_active=False)
+        self.org.channels.all().update(deleted_on=timezone.now())
 
         self.login(self.admin)
         claim_url = reverse("channels.types.globe.claim")

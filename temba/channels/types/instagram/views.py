@@ -217,7 +217,7 @@ class RefreshToken(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, Sma
         return context
 
     def get_queryset(self):
-        return self.request.org.channels.filter(is_active=True, channel_type=self.channel_type.code)
+        return self.request.org.channels.filter(deleted_on=None, channel_type=self.channel_type.code)
 
     def execute_action(self):
         form = self.form

@@ -64,7 +64,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
                 raise forms.ValidationError(_("Invalid URL %(base_url)s") % self.cleaned_data)
 
             base_url_exists = org.channels.filter(
-                is_active=True,
+                deleted_on=None,
                 channel_type=RocketChatType.code,
                 **{"config__" + RocketChatType.CONFIG_BASE_URL: base_url},
             ).exists()

@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.tests import MockJsonResponse, MockResponse, TembaTest
@@ -13,7 +14,7 @@ class PlivoTypeTest(TembaTest):
         self.login(self.admin)
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         connect_plivo_url = reverse("channels.types.plivo.connect")
         claim_plivo_url = reverse("channels.types.plivo.claim")
@@ -226,7 +227,7 @@ class PlivoTypeTest(TembaTest):
             response = self.client.post(claim_plivo_url, dict(phone_number="+1 606-268-1440", country="US"))
             self.assertContains(response, "There was a problem updating that number, please try again.")
             self.assertNotContains(response, "[&#x27;")  # message should not be wrapped in list repr
-            self.assertFalse(Channel.objects.filter(is_active=True).exists())
+            self.assertFalse(Channel.objects.filter(deleted_on=None).exists())
 
             # the just-created application was deleted during soft deletion
             self.assertEqual(
@@ -256,7 +257,7 @@ class PlivoTypeTest(TembaTest):
 
             response = self.client.post(claim_plivo_url, dict(phone_number="+1 606-268-1440", country="US"))
             self.assertContains(response, "Unable to create a Plivo application for that number, please try again.")
-            self.assertFalse(Channel.objects.filter(is_active=True).exists())
+            self.assertFalse(Channel.objects.filter(deleted_on=None).exists())
             mock_delete.assert_not_called()
 
     @patch("requests.get")

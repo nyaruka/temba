@@ -77,7 +77,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
 
         flow.refresh_from_db()
         self.assertEqual("Ticket", flow.name)
-        self.assertEqual(1, self.org.flows.filter(is_active=True, name__istartswith="Ticket").count())
+        self.assertEqual(1, self.org.flows.filter(deleted_on=None, name__istartswith="Ticket").count())
 
     @mock_mailroom
     def test_publishes_asset_changed(self, mr_mocks):
@@ -119,7 +119,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         )
         self.assertEqual("New Name", Flow.objects.get(id=flow.id).name)
 
-        # a rename on an instance loaded without is_active costs no extra queries when the name is unchanged
+        # a rename on an instance loaded without deleted_on costs no extra queries when the name is unchanged
         partial = Flow.objects.only("id", "name").get(id=flow.id)
 
         with self.assertNumQueries(1):
@@ -160,7 +160,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
 
         flow.refresh_from_db()
         self.assertEqual(flow.is_archived, True)
-        self.assertEqual(flow.is_active, True)
+        self.assertIsNone(flow.deleted_on)
 
     @mock_mailroom
     def test_soft_delete(self, mr_mocks):
@@ -176,7 +176,6 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         flow.refresh_from_db()
         self.assertTrue(flow.name.startswith("deleted-"))
         self.assertFalse(flow.is_archived)
-        self.assertFalse(flow.is_active)
         self.assertIsNotNone(flow.deleted_on)
         self.assertEqual(0, flow.global_dependencies.count())
         self.assertEqual(0, flow.tallies.count())
@@ -840,7 +839,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
 
         # flow should no longer be active
         flow.refresh_from_db()
-        self.assertFalse(flow.is_active)
+        self.assertIsNotNone(flow.deleted_on)
 
         # runs should not be deleted
         self.assertEqual(flow.runs.count(), 2)

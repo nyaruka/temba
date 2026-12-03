@@ -179,7 +179,7 @@ class ContactsEndpoint(SearchLengthMixin, ListAPIMixin, WriteAPIMixin, BaseEndpo
             # Mirror GroupsEndpoint.filter_queryset: skip still-evaluating smart groups so we never page over a group
             # whose membership isn't yet populated.
             return (
-                org.groups.filter(uuid=group_uuid, is_active=True)
+                org.groups.filter(uuid=group_uuid, deleted_on=None)
                 .exclude(status=ContactGroup.STATUS_INITIALIZING)
                 .first()
             )

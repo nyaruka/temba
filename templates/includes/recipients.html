@@ -6,12 +6,12 @@
   {% endif %}
 {% endfor %}
 {% for group in groups %}
-  {% if group.is_active %}
+  {% if not group.deleted_on %}
     {% include "includes/recipients_group.html" with group=group groups_as_filters=groups_as_filters exclusion=False %}
   {% endif %}
 {% endfor %}
 {% for group in exclude_groups %}
-  {% if group.is_active %}
+  {% if not group.deleted_on %}
     {% include "includes/recipients_group.html" with group=group groups_as_filters=groups_as_filters exclusion=True %}
   {% endif %}
 {% endfor %}

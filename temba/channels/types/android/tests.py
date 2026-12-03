@@ -144,7 +144,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(android1.address, "+250788123123")
         self.assertEqual(android1.config["FCM_ID"], "FCM111")
         self.assertEqual(str(android1.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
-        self.assertEqual(android1.is_active, True)
+        self.assertIsNone(android1.deleted_on)
         self.assertTrue(android1.claim_code)
         self.assertNotEqual(android1.secret, secret)
 
@@ -165,7 +165,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(android1.address, "+250788123123")
         self.assertEqual(android1.config["FCM_ID"], "FCM222")
         self.assertEqual(str(android1.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
-        self.assertEqual(android1.is_active, True)
+        self.assertIsNone(android1.deleted_on)
 
         # we can claim again with new phone number
         response = self.client.post(
@@ -178,7 +178,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(android1.address, "+250788123124")
         self.assertEqual(android1.config["FCM_ID"], "FCM222")
         self.assertEqual(str(android1.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
-        self.assertEqual(android1.is_active, True)
+        self.assertIsNone(android1.deleted_on)
 
         # soft delete and then register with same details and claim again
         old_uuid = android1.uuid
@@ -197,7 +197,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertNotEqual(android1.uuid, old_uuid)  # inactive channel now has new UUID
 
         # and we have a new Android channel with our UUID
-        android2 = Channel.objects.filter(is_active=True, channel_type="A").first()
+        android2 = Channel.objects.filter(deleted_on=None, channel_type="A").first()
         self.assertNotEqual(android2, android1)
         self.assertEqual(str(android2.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
 
@@ -228,7 +228,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(android2.org, self.org)
         self.assertEqual(android2.config["FCM_ID"], "FCM222")
         self.assertEqual(str(android2.uuid), "34c00a4c-e5b2-437e-9df5-9d20e3d80877")
-        self.assertTrue(android2.is_active)
+        self.assertIsNone(android2.deleted_on)
 
         # set back to RW...
         android2.country = "RW"
@@ -259,7 +259,7 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         channel = Channel.objects.get(country="US")
         self.assertEqual(channel.address, "+12065551212")
 
-        self.assertEqual(Channel.objects.filter(org=self.org, is_active=True).count(), 4)
+        self.assertEqual(Channel.objects.filter(org=self.org, deleted_on=None).count(), 4)
 
         # normalize a URN with a fully qualified number
         normalized = URN.normalize_number("+12061112222", "")

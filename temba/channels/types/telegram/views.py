@@ -18,7 +18,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             value = self.cleaned_data["auth_token"]
 
             # does a bot already exist on this account with that auth token
-            for channel in Channel.objects.filter(org=org, is_active=True, channel_type=self.channel_type.code):
+            for channel in Channel.objects.filter(org=org, deleted_on=None, channel_type=self.channel_type.code):
                 if channel.config["auth_token"] == value:
                     raise ValidationError(_("A telegram channel for this bot already exists on your account."))
 

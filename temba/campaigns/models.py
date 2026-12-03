@@ -147,7 +147,7 @@ class Campaign(DeletedOnMixin, OrgAsset):
                     )
                 else:
                     flow = Flow.objects.filter(
-                        org=org, is_active=True, is_system=False, uuid=event_spec["flow"]["uuid"]
+                        org=org, deleted_on=None, is_system=False, uuid=event_spec["flow"]["uuid"]
                     ).first()
                     if flow:
                         CampaignEvent.create_flow_event(

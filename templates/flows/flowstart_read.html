@@ -56,7 +56,7 @@
   <div style="padding: 1rem 1.25rem">
     <div class="start-section">
       <div class="start-label">{% trans "Flow" %}</div>
-      {% if object.flow.is_active %}
+      {% if not object.flow.deleted_on %}
         <a href="{% url 'flows.flow_editor' object.flow.uuid %}"><temba-label type="flow" primary clickable>{{ object.flow.name }}</temba-label></a>
       {% else %}
         {% trans "A deleted flow" %}
