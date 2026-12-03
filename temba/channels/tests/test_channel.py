@@ -656,6 +656,12 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         self.create_channel_tally(busy, "text:in", today, 1)
         assert_busy_status("good", "Ready", "setup")
 
+        # including when today's count hasn't been flushed from Valkey yet
+        busy.tallies.filter(scope=f"text:in@{today}").delete()
+        assert_busy_status("warn", "Quiet", "activity")
+        get_valkey_connection().hset("{tallies}:live", f"C{busy.id}|voice:in@{today.isoformat()}", 1)
+        assert_busy_status("good", "Ready", "setup")
+
         # and one which only ever received now and then isn't quiet for not doing so lately
         occasional = self.create_channel("NX", "Occasional", "+12065551219", country="US")
         for days_ago in range(5, 13):
