@@ -96,10 +96,6 @@ class LegacyIDMixin(models.Model):
         abstract = True
 
 
-class Meta:
-    abstract = True
-
-
 class CreatedByMixin(models.Model):
     """
     Model mixin for things which record who created them and when
