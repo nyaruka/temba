@@ -241,7 +241,8 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
 
         replaced = self.avatar.name if self.avatar else None
 
-        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(content), save=True)
+        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(content), save=False)
+        self.save(update_fields=("avatar",))
 
         # each avatar is stored under a new name, so remove the one this replaced once that's committed
         if replaced:
