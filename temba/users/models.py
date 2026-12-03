@@ -210,10 +210,12 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
     def as_chat_ref(self) -> dict:
         return {"uuid": str(self.uuid), "name": self.name, "avatar": self.avatar.url if self.avatar else None}
 
-    def fetch_avatar(self, url: str):  # pragma: no cover
+    def fetch_avatar(self, url: str):
         # fetch the avatar from the url and store it locally
-        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(requests.get(url).content), save=True)
-        self.save(update_fields=["avatar"])
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+
+        self.avatar.save(f"{self.pk}_profile.jpg", ContentFile(response.content), save=True)
 
     def release(self, user):
         """
