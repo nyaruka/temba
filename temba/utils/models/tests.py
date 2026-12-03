@@ -149,7 +149,7 @@ class SearchSliceQuerySetTest(TembaTest):
         contacts = SearchSliceQuerySet(Contact, [str(ann.uuid), str(bob.uuid)], offset=0, total=3)
 
         self.assertEqual(
-            f"""SELECT t.* FROM contacts_contact t JOIN (VALUES (1, '{ann.uuid}'), (2, '{bob.uuid}')) tmp_resultset (seq, model_uuid) ON t.uuid = tmp_resultset.model_uuid ORDER BY tmp_resultset.seq""",
+            f"""SELECT t.* FROM contacts_contact t JOIN (VALUES (1, '{ann.uuid}'::uuid), (2, '{bob.uuid}'::uuid)) tmp_resultset (seq, model_uuid) ON t.uuid = tmp_resultset.model_uuid ORDER BY tmp_resultset.seq""",
             contacts.raw_query,
         )
 
@@ -162,7 +162,7 @@ class SearchSliceQuerySetTest(TembaTest):
         contacts = SearchSliceQuerySet(Contact, [str(ann.uuid), str(bob.uuid)], only=("id", "name"), offset=0, total=3)
 
         self.assertEqual(
-            f"""SELECT t.id, t.name FROM contacts_contact t JOIN (VALUES (1, '{ann.uuid}'), (2, '{bob.uuid}')) tmp_resultset (seq, model_uuid) ON t.uuid = tmp_resultset.model_uuid ORDER BY tmp_resultset.seq""",
+            f"""SELECT t.id, t.name FROM contacts_contact t JOIN (VALUES (1, '{ann.uuid}'::uuid), (2, '{bob.uuid}'::uuid)) tmp_resultset (seq, model_uuid) ON t.uuid = tmp_resultset.model_uuid ORDER BY tmp_resultset.seq""",
             contacts.raw_query,
         )
 

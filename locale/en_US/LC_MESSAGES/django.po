@@ -3808,12 +3808,6 @@ msgstr ""
 msgid "Cannot be a local or private host."
 msgstr ""
 
-msgid "Unique Identifier"
-msgstr ""
-
-msgid "The unique identifier for this object"
-msgstr ""
-
 msgid "and"
 msgstr ""
 

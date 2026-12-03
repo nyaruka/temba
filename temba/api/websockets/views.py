@@ -44,6 +44,7 @@ from django.http.request import validate_host
 from django.utils import timezone
 
 from temba.tickets.models import Ticket
+from temba.utils.uuid import is_uuid
 
 from ..support import APISessionAuthentication
 
@@ -287,7 +288,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         """
         ``history:<contact-uuid>`` - a contact's history. The contact must belong to the workspace and be active.
         """
-        return request.org.contacts.filter(uuid=contact_uuid, deleted_on=None).exists()
+        return is_uuid(contact_uuid) and request.org.contacts.filter(uuid=contact_uuid, deleted_on=None).exists()
 
     def _ticket_history_allowed(self, request, contact_uuid: str, ticket_uuid: str) -> bool:
         """
@@ -298,7 +299,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         we authorize through ``Ticket.get_accessible`` rather than just checking the ticket exists.
         """
         org = request.org
-        contact = org.contacts.filter(uuid=contact_uuid, deleted_on=None).first()
+        contact = is_uuid(contact_uuid) and org.contacts.filter(uuid=contact_uuid, deleted_on=None).first()
         if not contact:
             return False
 

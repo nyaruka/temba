@@ -1075,7 +1075,7 @@ class ChannelEventsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -2431,7 +2431,7 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
 
         # filter by contact (optional)
         if contact_uuid := params.get("contact"):
-            contact = Contact.objects.filter(org=org, deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
@@ -2936,7 +2936,7 @@ class RunsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional, deprecated)
         if contact_uuid := params.get("contact"):
             record_deprecated(org, "runs#filter:contact")
-            if contact := org.contacts.filter(deleted_on=None, uuid=contact_uuid).first():
+            if contact := is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first():
                 queryset = queryset.filter(contact=contact)
             else:
                 queryset = queryset.none()
@@ -3217,7 +3217,7 @@ class TicketsEndpoint(ListAPIMixin, BaseEndpoint):
         # filter by contact (optional)
         contact_uuid = params.get("contact")
         if contact_uuid:
-            contact = org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
+            contact = is_uuid(contact_uuid) and org.contacts.filter(deleted_on=None, uuid=contact_uuid).first()
             if contact:
                 queryset = queryset.filter(contact=contact)
             else:
