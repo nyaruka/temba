@@ -374,6 +374,7 @@ class ContactGroupTest(TembaTest):
         group1.refresh_from_db()
 
         self.assertFalse(group1.is_active)
+        self.assertIsNotNone(group1.deleted_on)
         self.assertTrue(group1.name.startswith("deleted-"))
         self.assertEqual({group2}, set(bcast1.groups.all()))  # removed from scheduled broadcast
         self.assertEqual({group1, group2}, set(bcast2.groups.all()))  # regular broadcast unchanged

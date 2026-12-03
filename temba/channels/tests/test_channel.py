@@ -326,6 +326,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             self.assertEqual(0, channel.triggers.filter(is_active=True).count())
             self.assertEqual(1, channel.triggers.filter(is_active=False).count())
             self.assertFalse(channel.is_active)
+            self.assertIsNotNone(channel.deleted_on)
 
     @mock_mailroom
     def test_soft_delete_android(self, mr_mocks):
@@ -338,6 +339,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         android.refresh_from_db()
 
         self.assertFalse(android.is_active)
+        self.assertIsNotNone(android.deleted_on)
         # and FCM ID now kept
         self.assertEqual("FCM111", android.config.get(Channel.CONFIG_FCM_ID))
         self.assertEqual([call(android)], mr_mocks.calls["android_sync"])

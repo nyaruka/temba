@@ -394,6 +394,7 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     role = models.CharField(max_length=4, default=DEFAULT_ROLE)
     tps = models.PositiveIntegerField(default=DEFAULT_TPS)
     is_enabled = models.BooleanField(default=True)
+    deleted_on = models.DateTimeField(null=True)
 
     # the latest state of each kind of sync, keyed by kind, e.g. "templates", which only mailroom writes
     sync_state = models.JSONField(default=dict)
@@ -990,7 +991,8 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         # make the channel inactive
         self.modified_by = user
         self.is_active = False
-        self.save(update_fields=("is_active", "modified_by", "modified_on"))
+        self.deleted_on = timezone.now()
+        self.save(update_fields=("is_active", "deleted_on", "modified_by", "modified_on"))
 
         if interrupt:
             # delay mailroom call for 5 seconds, so mailroom assets cache expires
@@ -1208,6 +1210,11 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
                 name="channels_android_last_seen",
                 fields=("last_seen",),
                 condition=Q(channel_type="A", is_active=True, last_seen__isnull=False),
+            ),
+            models.Index(
+                name="channels_android_by_last_seen",
+                fields=("last_seen",),
+                condition=Q(channel_type="A", deleted_on=None, last_seen__isnull=False),
             ),
         ]
         constraints = [models.CheckConstraint(condition=Q(tps__gt=0), name="channel_tps_positive")]

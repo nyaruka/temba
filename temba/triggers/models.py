@@ -364,7 +364,8 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
 
             if not group.is_active:  # pragma: needs cover
                 group.is_active = True
-                group.save(update_fields=("is_active", "modified_on"))
+                group.deleted_on = None
+                group.save(update_fields=("is_active", "deleted_on", "modified_on"))
 
             groups.append(group)
 

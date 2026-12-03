@@ -177,6 +177,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         self.assertTrue(flow.name.startswith("deleted-"))
         self.assertFalse(flow.is_archived)
         self.assertFalse(flow.is_active)
+        self.assertIsNotNone(flow.deleted_on)
         self.assertEqual(0, flow.global_dependencies.count())
         self.assertEqual(0, flow.tallies.count())
 
