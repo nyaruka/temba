@@ -945,8 +945,7 @@ class ChannelCRUDL(SmartCRUDL):
                 ) % {"count": tps, "duration": self.get_rough_duration(self.SPEED_EXAMPLE_CONTACTS / tps)}
 
             # anything worse than waiting takes its place, but whether it's received anything yet is still worth saying
-            # - except of one that's gone quiet, which must have
-            settled = (None, ChannelHealth.CAUSE_DISABLED, ChannelHealth.CAUSE_QUIET, ChannelHealth.CAUSE_WAITING)
+            settled = (None, ChannelHealth.CAUSE_DISABLED, ChannelHealth.CAUSE_WAITING)
             if health.cause not in settled and channel.is_waiting():
                 note = f"{note} {Channel.WAITING_NOTE}"
 

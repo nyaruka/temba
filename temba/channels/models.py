@@ -301,12 +301,8 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     # is recovering, as failures follow their sends within minutes rather than days
     RECOVERING_MIN_SENT = 20
 
-    # a channel which has received nothing for more than this many days, after receiving on at least the minimum number
-    # of the baseline days up to when it last did, has gone quiet - judged against its own history as plenty of channels
-    # only ever receive now and then. The minimum is low enough to include one which is only busy on weekdays, even with
-    # a day off among them, and the days without anything enough that it isn't flagged after a long weekend. It stays
-    # that way until it receives again, or is disabled, but once it's been longer than the recent days it's said to be
-    # not receiving, as how it used to be is no longer the point.
+    # a channel which receives nothing for more than this many days, after receiving on most of the baseline days up to
+    # then, has gone quiet. The minimum lets in weekday-only channels, and the silence needed rides out a long weekend.
     QUIET_DAYS = 4
     QUIET_BASELINE_DAYS = 14
     QUIET_BASELINE_MIN_DAYS = 9
@@ -885,7 +881,7 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
 
         today = timezone.now().date()
         scopes = [cls.TALLY_TEXT_IN, cls.TALLY_VOICE_IN]
-        received = defaultdict(set)  # days before today that anything was received on, by channel id
+        received = defaultdict(set)  # days that anything was received on, by channel id
 
         def read(channels, since, until):
             for (channel_id, day, _scope), count in ChannelTally.get_daily_totals_by_channel(
@@ -897,33 +893,24 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         # most channels will have received something recently, so only those which haven't need reading further back,
         # and only if they're old enough for there to be anything there
         recent_since = today - timedelta(days=cls.QUIET_RECENT_DAYS + cls.QUIET_BASELINE_DAYS - 1)
-        read(channels, recent_since, today)
+        read(channels, recent_since, today + timedelta(days=1))
 
         recent_cutoff = today - timedelta(days=cls.QUIET_RECENT_DAYS)
         older = [
             c
             for c in channels
-            if c.created_on.date() <= recent_since and max(received[c.id], default=date.min) < recent_cutoff
+            if c.created_on.date() <= recent_since and max(received.get(c.id, ()), default=date.min) < recent_cutoff
         ]
         if older:
             read(older, today - timedelta(days=cls.TALLY_RETENTION_DAYS), recent_since)
 
         quiet = {}
         for channel_id, days in received.items():
-            last = max(days, default=None)
-            if not last or (today - last).days <= cls.QUIET_DAYS:
+            last = max(days)
+            if (today - last).days <= cls.QUIET_DAYS:
                 continue
             if sum(1 for d in days if (last - d).days < cls.QUIET_BASELINE_DAYS) >= cls.QUIET_BASELINE_MIN_DAYS:
                 quiet[channel_id] = last
-
-        # today's counts are a read of their own, so only made for those which would otherwise be quiet
-        if quiet:
-            todays = ChannelTally.get_daily_totals_by_channel(
-                [c for c in channels if c.id in quiet], scopes, today, today + timedelta(days=1)
-            )
-            for (channel_id, _day, _scope), count in todays.items():
-                if count > 0:
-                    quiet.pop(channel_id, None)
         return quiet
 
     @classmethod
