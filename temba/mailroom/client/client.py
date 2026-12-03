@@ -320,8 +320,11 @@ class MailroomClient:
             "msg/delete", {"org_id": org.id, "user_id": user.id, "msg_uuids": [str(m.uuid) for m in msgs]}
         )
 
-    def msg_handle(self, org, msgs):
-        return self._request("msg/handle", {"org_id": org.id, "msg_uuids": [str(m.uuid) for m in msgs]})
+    def msg_handle(self, org, msgs, *, inbox_only: bool = False):
+        return self._request(
+            "msg/handle",
+            {"org_id": org.id, "msg_uuids": [str(m.uuid) for m in msgs], "inbox_only": inbox_only},
+        )
 
     def msg_label(self, org, label, msgs, *, add: bool):
         return self._request(
