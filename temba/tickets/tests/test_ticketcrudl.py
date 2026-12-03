@@ -4,7 +4,7 @@ from unittest.mock import call, patch
 from django.urls import reverse
 from django.utils import timezone
 
-from temba.orgs.models import Export, Org, OrgRole
+from temba.orgs.models import Export, Org, OrgRole, OrgTally
 from temba.tests import CRUDLTestMixin, TembaTest, matchers, mock_mailroom
 from temba.tickets.models import Team, Ticket, TicketExport, Topic
 from temba.utils.dates import datetime_to_timestamp
@@ -1203,7 +1203,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
     def test_opened_chart(self):
-        self.enterContext(self.mockReadOnly())
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
 
         opened_url = reverse("tickets.ticket_chart", args=["opened"])
 
@@ -1282,7 +1282,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
     def test_resptime_chart(self):
-        self.enterContext(self.mockReadOnly())
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
 
         opened_url = reverse("tickets.ticket_chart", args=["resptime"])
 
@@ -1322,7 +1322,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
     def test_replies_chart(self):
-        self.enterContext(self.mockReadOnly())
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
 
         replies_url = reverse("tickets.ticket_chart", args=["replies"])
 
@@ -1385,7 +1385,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
     def test_leaderboard(self):
-        self.enterContext(self.mockReadOnly())
+        self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
 
         leaderboard_url = reverse("tickets.ticket_leaderboard")
 
