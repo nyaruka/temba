@@ -1,3 +1,9 @@
+## v26.3.258 (2026-12-03)
+ * Add quiet state to channel health, including weekday-only channels, with translated strings
+ * Add deleted_on to channels, groups and flows and write it on soft delete
+ * Soft delete child workspaces in a consistent order
+ * Update locale files
+
 ## v26.3.257 (2026-12-03)
  * Fetch avatars through a proxy for untrusted URLs
  * Don't fail social logins when the account's avatar can't be fetched
