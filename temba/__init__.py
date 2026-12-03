@@ -1,4 +1,4 @@
-__version__ = "26.3.254"
+__version__ = "26.3.255"
 
 # This will make sure the app is always imported when
 # Django starts so that shared_task will use this app.
