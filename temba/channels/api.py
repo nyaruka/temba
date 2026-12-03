@@ -51,7 +51,7 @@ class ChannelsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
 
     def prepare_for_serialization(self, page, using: str):
         # bulk-load the daily counts and health for the page so as_json doesn't N+1
-        Channel.prefetch_activity_series(page)
+        Channel.prefetch_activity_series(page, using=using)
         Channel.prefetch_health(page)
 
 
