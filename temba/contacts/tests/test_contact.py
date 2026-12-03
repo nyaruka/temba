@@ -70,6 +70,14 @@ class ContactTest(TembaTest):
         Contact.objects.filter(id=contact.id).update(uuid="93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0")
         self.assertEqual(UUID("93fe7ac3-9a30-4f5c-9c5e-8f1dd3f1c3b0"), get_uuid2(contact))
 
+        # but not by writes that only touch uuid2
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE contacts_contact SET uuid2 = %s WHERE id = %s",
+                ["a1b2c3d4-0000-4000-8000-000000000000", contact.id],
+            )
+        self.assertEqual(UUID("a1b2c3d4-0000-4000-8000-000000000000"), get_uuid2(contact))
+
         # and must be set and unique
         with self.assertRaises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
             cursor.execute("UPDATE contacts_contact SET uuid2 = NULL WHERE id = %s", [contact.id])
