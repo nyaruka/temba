@@ -69,7 +69,7 @@ class UntrustedSessionTest(TembaTest):
         # hosts that can't be resolved are still requested, as it's the proxy that connects to them, and so is every
         # hop of a redirect, even when the environment says not to proxy them
         with (
-            override_settings(UNTRUSTED_HTTP_PROXY=proxy_url),
+            override_settings(EGRESS_PROXY_URL=proxy_url),
             patch.dict("os.environ", {"NO_PROXY": "second.invalid"}),
             untrusted_session() as session,
         ):

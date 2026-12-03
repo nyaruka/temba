@@ -18,13 +18,13 @@ def http_headers(extra=None):
 def untrusted_session() -> requests.Session:
     """
     Creates a session for requests to URLs that we don't control, e.g. ones given by users, which goes through the
-    UNTRUSTED_HTTP_PROXY so that it can't be used to reach internal hosts. Every hop of a redirect goes through it too.
+    EGRESS_PROXY_URL so that it can't be used to reach internal hosts. Every hop of a redirect goes through it too.
     """
     session = requests.Session()
     session.headers.update(http_headers())
 
-    if settings.UNTRUSTED_HTTP_PROXY:
-        session.proxies = {"http": settings.UNTRUSTED_HTTP_PROXY, "https": settings.UNTRUSTED_HTTP_PROXY}
+    if settings.EGRESS_PROXY_URL:
+        session.proxies = {"http": settings.EGRESS_PROXY_URL, "https": settings.EGRESS_PROXY_URL}
 
         # otherwise proxy environment variables, e.g. NO_PROXY, could route some hosts around it
         session.trust_env = False
