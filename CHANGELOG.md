@@ -1,3 +1,10 @@
+## v26.3.257 (2026-12-03)
+ * Fetch avatars through a proxy for untrusted URLs
+ * Don't fail social logins when the account's avatar can't be fetched
+ * Read earlier-day tallies and list counts from the readonly database
+ * Add segments to messages in API v2 and archive JSON
+ * Fix hard deleting a channel whose translations are template bases
+
 ## v26.3.256 (2026-12-03)
  * Swap native uuid column in as Contact.uuid
  * Add inbox_only option to mailroom client msg_handle
