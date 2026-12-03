@@ -20,7 +20,7 @@ from django.urls import reverse
 from django.utils.functional import lazystr
 
 from temba.orgs.models import Invitation, OrgRole
-from temba.tests.base import TembaTest
+from temba.tests.base import TembaTest, cleanup
 from temba.tests.requests import MockResponse
 from temba.users.models import User
 
@@ -342,6 +342,7 @@ class UserAuthTest(TembaTest):
         self.assertEqual(ann, SocialAccount.objects.get(uid="1006").user)
         self.assertFalse(User.objects.get(id=ann.id).has_usable_password())
 
+    @cleanup(s3=True)
     @override_settings(
         SOCIALACCOUNT_PROVIDERS={"google": {"EMAIL_AUTHENTICATION": True, "APPS": [{"client_id": "1", "secret": "s"}]}}
     )
@@ -387,7 +388,7 @@ class UserAuthTest(TembaTest):
         request = social_login("3004", "dan@temba.io", picture="https://example.com/dan.jpg")
         self.assertEqual(str(user4.id), request.session["_auth_user_id"])
         user4.refresh_from_db()
-        self.assertTrue(user4.avatar)
+        self.assertEqual(b"IMG", user4.avatar.read())
 
     @override_settings(
         SOCIALACCOUNT_PROVIDERS={
@@ -501,6 +502,9 @@ class UserAuthTest(TembaTest):
             request = social_login("2010", {"upn": "hal@temba.io"})
             self.assertNotIn("_auth_user_id", request.session)
             self.assertFalse(SocialAccount.objects.filter(user=user7).exists())
+
+        # none of these accounts had a picture, so none was fetched
+        mock_fetch_avatar.assert_not_called()
 
     def test_signup(self):
         signup_url = reverse("account_signup")

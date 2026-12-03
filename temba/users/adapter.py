@@ -16,6 +16,7 @@ from django.contrib import messages
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.dispatch import receiver
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -270,8 +271,10 @@ def update_user_profile_picture(request, sociallogin, **kwargs):
     if not url:
         return
 
+    # in a savepoint so that a failure to save it doesn't break the transaction the login is in
     try:
-        sociallogin.user.fetch_avatar(url)
+        with transaction.atomic():
+            sociallogin.user.fetch_avatar(url)
     except Exception:
         logger.warning("unable to fetch avatar for social account", exc_info=True)
 
