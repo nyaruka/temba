@@ -3,7 +3,7 @@ from unittest.mock import call, patch
 from django.utils import timezone
 
 from temba.flows.models import Flow
-from temba.msgs.models import Msg, MsgFolder
+from temba.msgs.models import Msg, MsgFolder, MsgSegment
 from temba.tests import CRUDLTestMixin, TembaTest, mock_mailroom
 from temba.tests.mailroom import derive_msg_folder
 from temba.utils.uuid import uuid7
@@ -80,6 +80,7 @@ class MsgTest(TembaTest, CRUDLTestMixin):
                 "direction": "in",
                 "type": "text",
                 "status": "handled",
+                "segments": [],
                 "visibility": "visible",
                 "text": "i'm having a problem",
                 "attachments": [],
@@ -105,6 +106,7 @@ class MsgTest(TembaTest, CRUDLTestMixin):
                 "direction": "in",
                 "type": "text",
                 "status": "handled",
+                "segments": [],
                 "visibility": "visible",
                 "text": "i'm having a problem",
                 "attachments": [],
@@ -130,6 +132,7 @@ class MsgTest(TembaTest, CRUDLTestMixin):
                 "direction": "in",
                 "type": "text",
                 "status": "handled",
+                "segments": [],
                 "visibility": "visible",
                 "text": "Media message",
                 "attachments": [{"url": "http://rapidpro.io/audio/sound.mp3", "content_type": "audio"}],
@@ -138,6 +141,17 @@ class MsgTest(TembaTest, CRUDLTestMixin):
                 "sent_on": None,
             },
             msg2.as_archive_json(),
+        )
+
+        msg3 = self.create_outgoing_msg(self.joe, "Long message", status="W")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="3b", msg=msg3, status="S")
+        MsgSegment.objects.create(channel=self.channel, external_identifier="3a", msg=msg3, status="D")
+
+        msg3_json = msg3.as_archive_json()
+        self.assertEqual("sent", msg3_json["status"])
+        self.assertEqual(
+            [{"external_id": "3a", "status": "delivered"}, {"external_id": "3b", "status": "sent"}],
+            msg3_json["segments"],
         )
 
     @patch("django.core.files.storage.default_storage.delete")

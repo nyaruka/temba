@@ -30,7 +30,17 @@ class MessagesEndpointTest(APITest):
         MsgSegment.objects.create(channel=self.channel, external_identifier="4a", msg=msg4, status="S")
 
         response = self.assertGet(endpoint_url, [self.admin], results=[msg4, msg3, msg2, msg1])
-        self.assertEqual(["errored", "wired", "failed", "sent"], [m["status"] for m in response.json()["results"]])
+        results = response.json()["results"]
+        self.assertEqual(["errored", "wired", "failed", "sent"], [m["status"] for m in results])
+        self.assertEqual(
+            [
+                [{"external_id": "4a", "status": "sent"}],
+                [],
+                [{"external_id": "2a", "status": "read"}, {"external_id": "2b", "status": "failed"}],
+                [{"external_id": "1a", "status": "delivered"}, {"external_id": "1b", "status": "sent"}],
+            ],
+            [m["segments"] for m in results],
+        )
 
     @mock_mailroom
     def test_endpoint(self, mr_mocks):
@@ -106,6 +116,7 @@ class MessagesEndpointTest(APITest):
                     "text": "Bonjour",
                     "attachments": [],
                     "quick_replies": [],
+                    "segments": [],
                     "archived": False,
                     "broadcast": None,
                     "created_on": format_datetime(frank_msg1.created_on),
@@ -269,6 +280,7 @@ class MessagesEndpointTest(APITest):
                 "text": "Interesting",
                 "attachments": [],
                 "quick_replies": [],
+                "segments": [],
                 "archived": False,
                 "broadcast": None,
                 "created_on": format_datetime(msg.created_on),
@@ -412,6 +424,7 @@ class MessagesEndpointTest(APITest):
                     {"type": "form", "text": "Book now", "extra": "123456"},
                     {"type": "url", "text": "Visit us", "extra": "https://example.com"},
                 ],
+                "segments": [],
                 "archived": False,
                 "broadcast": None,
                 "created_on": format_datetime(msg.created_on),
