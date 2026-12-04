@@ -66,7 +66,7 @@ class SignalWireTest(TembaTest):
             response = self.client.post(url, post_data)
             self.assertEqual(200, response.status_code)
             self.assertTrue(response.context["form"].non_field_errors())
-            self.assertFalse(Channel.objects.filter(is_active=True))
+            self.assertFalse(Channel.objects.filter(deleted_on=None))
 
         # success this time
         with patch("requests.get") as mock_get, patch("requests.post") as mock_post:
@@ -80,7 +80,7 @@ class SignalWireTest(TembaTest):
                 auth=("key123", "token123"),
             )
 
-        channel = Channel.objects.get(is_active=True)
+        channel = Channel.objects.get(deleted_on=None)
 
         self.assertEqual("https://temba.signalwire.com/api/laml", channel.config["base_url"])
         self.assertEqual("key123", channel.config["account_sid"])

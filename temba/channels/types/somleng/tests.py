@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.tests import TembaTest
 from temba.tests.twilio import MockRequestValidator, MockTwilioClient
@@ -15,7 +16,7 @@ class SomlengTypeTest(TembaTest):
         self.login(self.admin)
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
     @patch("twilio.rest.Client", MockTwilioClient)
     @patch("twilio.request_validator.RequestValidator", MockRequestValidator)
@@ -64,7 +65,7 @@ class SomlengTypeTest(TembaTest):
             max_concurrent_calls=30,
         )
         response = self.client.post(claim_url, form_data)
-        channel = self.org.channels.filter(is_active=True).first()
+        channel = self.org.channels.filter(deleted_on=None).first()
 
         self.assertRedirects(response, reverse("channels.channel_configuration", args=[channel.uuid]))
         self.assertEqual(channel.channel_type, "TW")
@@ -100,7 +101,7 @@ class SomlengTypeTest(TembaTest):
             },
         )
 
-        channel = self.org.channels.filter(is_active=True).first()
+        channel = self.org.channels.filter(deleted_on=None).first()
 
         self.assertRedirects(response, reverse("channels.channel_configuration", args=[channel.uuid]))
         self.assertEqual(channel.channel_type, "TW")
@@ -134,7 +135,7 @@ class SomlengTypeTest(TembaTest):
             },
         )
 
-        channel = self.org.channels.filter(is_active=True).first()
+        channel = self.org.channels.filter(deleted_on=None).first()
 
         self.assertRedirects(response, reverse("channels.channel_configuration", args=[channel.uuid]))
         self.assertEqual(channel.channel_type, "TW")

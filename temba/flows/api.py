@@ -30,7 +30,7 @@ class FlowsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
 
     def derive_queryset(self):
         org = self.request.org
-        base = Flow.objects.filter(org=org, is_active=True)
+        base = Flow.objects.filter(org=org, deleted_on=None)
 
         label_uuid = self.request.query_params.get("label")
         if label_uuid:

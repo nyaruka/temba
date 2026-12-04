@@ -606,14 +606,14 @@ class TriggerTest(TembaTest):
 
         # flow, channel and group are unaffected
         flow.refresh_from_db()
-        self.assertTrue(flow.is_active)
+        self.assertIsNone(flow.deleted_on)
         self.assertFalse(flow.is_archived)
 
         group.refresh_from_db()
-        self.assertTrue(group.is_active)
+        self.assertIsNone(group.deleted_on)
 
         channel.refresh_from_db()
-        self.assertTrue(channel.is_active)
+        self.assertIsNone(channel.deleted_on)
 
         # now do real delete
         trigger.delete()

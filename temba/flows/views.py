@@ -401,7 +401,7 @@ class FlowCRUDL(SmartCRUDL):
 
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
-            context["has_flows"] = self.request.org.flows.filter(is_active=True).count() > 0
+            context["has_flows"] = self.request.org.flows.filter(deleted_on=None).count() > 0
             return context
 
         def save(self, obj):
@@ -691,7 +691,7 @@ class FlowCRUDL(SmartCRUDL):
             return "folder=archived"
 
         def derive_queryset(self, *args, **kwargs):
-            return super().derive_queryset(*args, **kwargs).filter(is_active=True, is_archived=True)
+            return super().derive_queryset(*args, **kwargs).filter(deleted_on=None, is_archived=True)
 
     class List(BaseList):
         title = _("Active")
@@ -700,7 +700,7 @@ class FlowCRUDL(SmartCRUDL):
 
         def derive_queryset(self, *args, **kwargs):
             queryset = super().derive_queryset(*args, **kwargs)
-            queryset = queryset.filter(is_active=True, is_archived=False)
+            queryset = queryset.filter(deleted_on=None, is_archived=False)
             return queryset
 
     class Filter(BaseList, OrgObjPermsMixin):
@@ -935,7 +935,7 @@ class FlowCRUDL(SmartCRUDL):
             def __init__(self, org, *args, **kwargs):
                 super().__init__(org, *args, **kwargs)
 
-                self.fields["flows"].queryset = Flow.objects.filter(org=org, is_active=True)
+                self.fields["flows"].queryset = Flow.objects.filter(org=org, deleted_on=None)
 
         permission = "flows.flow_results"
         form_class = Form
@@ -958,7 +958,7 @@ class FlowCRUDL(SmartCRUDL):
                         except ValueError:
                             pass
 
-                flows = self.request.org.flows.filter(is_active=True)
+                flows = self.request.org.flows.filter(deleted_on=None)
                 initial["flows"] = flows.filter(uuid__in=uuids) if uuids else flows.filter(id__in=ids)
 
             return initial
@@ -1354,7 +1354,7 @@ class FlowCRUDL(SmartCRUDL):
 
             # if we have a whatsapp channel that requires a message template; exclude twilio whatsApp
             whatsapp_channel = flow.org.channels.filter(
-                role__contains=Channel.ROLE_SEND, schemes__contains=[URN.WHATSAPP_SCHEME], is_active=True
+                role__contains=Channel.ROLE_SEND, schemes__contains=[URN.WHATSAPP_SCHEME], deleted_on=None
             ).exclude(channel_type__in=["TWA"])
             if whatsapp_channel:
                 if not templates:
@@ -1437,7 +1437,7 @@ class FlowCRUDL(SmartCRUDL):
                 self.fields["flow"].queryset = org.flows.filter(
                     flow_type__in=(Flow.TYPE_MESSAGE, Flow.TYPE_VOICE, Flow.TYPE_BACKGROUND),
                     is_archived=False,
-                    is_active=True,
+                    deleted_on=None,
                 ).order_by(Lower("name"))
 
                 if contact:
@@ -1525,7 +1525,7 @@ class FlowCRUDL(SmartCRUDL):
         @cached_property
         def flow(self) -> Flow:
             flow_id = self.request.GET.get("flow", None)
-            return self.request.org.flows.filter(id=flow_id, is_active=True).first() if flow_id else None
+            return self.request.org.flows.filter(id=flow_id, deleted_on=None).first() if flow_id else None
 
         @cached_property
         def contact(self):
@@ -1715,7 +1715,7 @@ class FlowLabelCRUDL(SmartCRUDL):
                         except ValueError:
                             pass
 
-                flows = obj.org.flows.filter(is_active=True)
+                flows = obj.org.flows.filter(deleted_on=None)
                 flows = flows.filter(uuid__in=uuids) if uuids else flows.filter(id__in=ids)
                 if flows:
                     obj.toggle_label(flows, add=True)

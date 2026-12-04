@@ -411,7 +411,7 @@ class Connect(ClaimModalMixin, ChannelTypeMixin, OrgPermsMixin, SmartFormView):
         org = self.request.org
 
         last_twilio_channel = (
-            org.channels.filter(is_active=True, channel_type__in=["T", "TMS", "TWA"]).order_by("-created_on").first()
+            org.channels.filter(deleted_on=None, channel_type__in=["T", "TMS", "TWA"]).order_by("-created_on").first()
         )
 
         last_sid = last_twilio_channel.config.get(Channel.CONFIG_ACCOUNT_SID) if last_twilio_channel else None

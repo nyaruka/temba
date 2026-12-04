@@ -33,7 +33,7 @@ def check_android_channels():
             incident.end()
 
     not_recently_seen = (
-        Channel.objects.filter(channel_type=AndroidType.code, is_active=True, last_seen__lt=last_seen_cutoff)
+        Channel.objects.filter(channel_type=AndroidType.code, deleted_on=None, last_seen__lt=last_seen_cutoff)
         .exclude(org=None)
         .exclude(last_seen=None)
         .select_related("org")

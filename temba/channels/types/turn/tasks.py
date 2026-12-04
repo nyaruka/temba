@@ -18,7 +18,7 @@ def refresh_turn_whatsapp_tokens():
     with r.lock("refresh_turn_whatsapp_tokens", 1800):
         # only channels claimed with login credentials need new tokens generating - doing so invalidates the previous
         # token, so channels using an API token created by the user are left alone
-        for channel in Channel.objects.filter(is_active=True, channel_type="TRN").order_by("id"):
+        for channel in Channel.objects.filter(deleted_on=None, channel_type="TRN").order_by("id"):
             if not channel.config.get(Channel.CONFIG_USERNAME) or not channel.config.get(Channel.CONFIG_PASSWORD):
                 continue
 

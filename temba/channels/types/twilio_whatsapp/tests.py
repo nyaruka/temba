@@ -3,6 +3,7 @@ from unittest.mock import patch
 from twilio.base.exceptions import TwilioRestException
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.tests import TembaTest
@@ -29,7 +30,7 @@ class TwilioWhatsappTypeTest(TembaTest):
         claim_twilio = reverse("channels.types.twilio_whatsapp.claim")
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         # make sure twilio is on the claim page
         response = self.client.get(reverse("channels.channel_list"))
@@ -201,7 +202,7 @@ class TwilioWhatsappTypeTest(TembaTest):
         self.login(self.admin)
 
         claim_twilio = reverse("channels.types.twilio_whatsapp.claim")
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         self.add_twilio_session()
 
@@ -240,7 +241,7 @@ class TwilioWhatsappTypeTest(TembaTest):
         self.login(self.admin)
 
         claim_twilio = reverse("channels.types.twilio_whatsapp.claim")
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         self.add_twilio_session()
 

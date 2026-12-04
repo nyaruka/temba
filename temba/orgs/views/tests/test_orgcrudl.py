@@ -1072,7 +1072,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_urn_schemes(self):
         # remove existing channels
-        Channel.objects.all().update(is_active=False, org=None)
+        Channel.objects.all().update(deleted_on=timezone.now(), org=None)
 
         self.assertEqual(set(), self.org.get_schemes(Channel.ROLE_SEND))
         self.assertEqual(set(), self.org.get_schemes(Channel.ROLE_RECEIVE))

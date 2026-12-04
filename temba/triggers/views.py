@@ -94,7 +94,7 @@ class BaseTriggerForm(forms.ModelForm):
 
     def get_flow_choices(self):
         return self.org.flows.filter(
-            flow_type__in=self.trigger_type.allowed_flow_types, is_active=True, is_archived=False, is_system=False
+            flow_type__in=self.trigger_type.allowed_flow_types, deleted_on=None, is_archived=False, is_system=False
         )
 
     def get_group_choices(self):
@@ -151,7 +151,7 @@ class BaseChannelTriggerForm(BaseTriggerForm):
         self.fields["channel"].queryset = self.get_channel_choices().order_by(Upper("name"))
 
     def get_channel_choices(self):
-        qs = self.org.channels.filter(is_active=True)
+        qs = self.org.channels.filter(deleted_on=None)
         if self.trigger_type.allowed_channel_schemes:
             qs = qs.filter(schemes__overlap=list(self.trigger_type.allowed_channel_schemes))
         if self.trigger_type.allowed_channel_role:
@@ -250,7 +250,7 @@ class TriggerCRUDL(SmartCRUDL):
             add_section("trigger-schedule", "triggers.trigger_create_schedule", "trigger_schedule")
             add_section("trigger-inboundcall", "triggers.trigger_create_inbound_call", "trigger_inbound_call")
 
-            if self.request.org.channels.filter(is_active=True, channel_type=AndroidType.code).exists():
+            if self.request.org.channels.filter(deleted_on=None, channel_type=AndroidType.code).exists():
                 add_section("trigger-missedcall", "triggers.trigger_create_missed_call", "trigger_missed_call")
 
             if ContactURN.SCHEMES_SUPPORTING_NEW_CONVERSATION.intersection(org_schemes):

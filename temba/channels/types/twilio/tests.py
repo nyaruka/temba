@@ -3,6 +3,7 @@ from unittest.mock import patch
 from twilio.base.exceptions import TwilioRestException
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.contacts.models import URN
@@ -22,7 +23,7 @@ class TwilioTypeTest(TembaTest):
         claim_twilio = reverse("channels.types.twilio.claim")
 
         # remove any existing channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
 
         # make sure twilio is on the claim page
         response = self.client.get(reverse("channels.channel_list"))
@@ -325,19 +326,19 @@ class TwilioTypeTest(TembaTest):
             # now lets be successful
             mock_numbers.side_effect = None
             self.client.post(reverse("channels.channel_delete", args=[twilio_channel.uuid]))
-            self.assertIsNone(self.org.channels.filter(is_active=True).first())
+            self.assertIsNone(self.org.channels.filter(deleted_on=None).first())
             self.assertEqual(mock_numbers.call_args_list[-1][1], dict(voice_application_sid="", sms_application_sid=""))
 
             # deleting a channel other than by the user removing it, e.g. with its workspace, logs Twilio errors instead
-            twilio_channel.is_active = True
-            twilio_channel.save(update_fields=("is_active",))
+            twilio_channel.deleted_on = None
+            twilio_channel.save(update_fields=("deleted_on",))
             mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
 
             with self.assertLogs("temba.channels.models", level="ERROR"):
                 twilio_channel.soft_delete(self.admin)
 
             twilio_channel.refresh_from_db()
-            self.assertFalse(twilio_channel.is_active)
+            self.assertIsNotNone(twilio_channel.deleted_on)
 
     @patch("temba.channels.types.twilio.views.TwilioClient", MockTwilioClient)
     @patch("temba.channels.types.twilio.type.TwilioClient", MockTwilioClient)
@@ -425,7 +426,7 @@ class TwilioTypeTest(TembaTest):
             # deleting shouldn't blow up on auth failures
             twilio_channel.soft_delete(self.admin, interrupt=False)
             twilio_channel.refresh_from_db()
-            self.assertFalse(twilio_channel.is_active)
+            self.assertIsNotNone(twilio_channel.deleted_on)
 
     def test_get_error_ref_url(self):
         self.assertEqual("https://www.twilio.com/docs/api/errors/30006", TwilioType().get_error_ref_url(None, "30006"))

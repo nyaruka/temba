@@ -33,7 +33,7 @@ class Command(BaseCommand):
         current = Version(Flow.CURRENT_SPEC_VERSION)
         flow_ids = [
             flow_id
-            for flow_id, version_number in Flow.objects.filter(is_active=True, org__deleted_on=None)
+            for flow_id, version_number in Flow.objects.filter(deleted_on=None, org__deleted_on=None)
             .exclude(version_number=Flow.CURRENT_SPEC_VERSION)
             .order_by("org_id", "id")
             .values_list("id", "version_number")

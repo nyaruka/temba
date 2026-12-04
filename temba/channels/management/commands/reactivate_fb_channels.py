@@ -12,7 +12,7 @@ class Command(BaseCommand):  # pragma: no cover
 
     def handle(self, *args, **options):
         count = 0
-        for channel in Channel.objects.filter(is_active=True, channel_type="FB"):
+        for channel in Channel.objects.filter(deleted_on=None, channel_type="FB"):
             response = requests.post(
                 "https://graph.facebook.com/v3.3/me/subscribed_apps",
                 params={"access_token": channel.config[Channel.CONFIG_AUTH_TOKEN]},

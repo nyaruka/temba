@@ -44,7 +44,7 @@ class ZenviaSMSTypeTest(TembaTest):
                 response = self.client.post(url, post_data)
                 self.assertEqual(200, response.status_code)
                 self.assertTrue(response.context["form"].non_field_errors())
-                self.assertFalse(self.org.channels.filter(channel_type__in=("ZVS", "ZVW"), is_active=True))
+                self.assertFalse(self.org.channels.filter(channel_type__in=("ZVS", "ZVW"), deleted_on=None))
 
         with patch("requests.get") as mock_get:
             mock_get.return_value = MockResponse(200, "Success")
@@ -58,7 +58,7 @@ class ZenviaSMSTypeTest(TembaTest):
                 response = self.client.post(url, post_data)
                 self.assertEqual(200, response.status_code)
                 self.assertTrue(response.context["form"].non_field_errors())
-                self.assertFalse(self.org.channels.filter(channel_type__in=("ZVS", "ZVW"), is_active=True))
+                self.assertFalse(self.org.channels.filter(channel_type__in=("ZVS", "ZVW"), deleted_on=None))
 
                 self.assertEqual("12345", mock_post.call_args_list[0][1]["headers"]["X-API-TOKEN"])
 
@@ -73,7 +73,7 @@ class ZenviaSMSTypeTest(TembaTest):
                 self.client.post(url, post_data)
 
         # the channels which failed to activate were removed again
-        channel = Channel.objects.get(is_active=True)
+        channel = Channel.objects.get(deleted_on=None)
 
         self.assertEqual("US", channel.country)
         self.assertTrue(channel.uuid)
@@ -110,7 +110,7 @@ class ZenviaSMSTypeTest(TembaTest):
 
                 self.client.post(url, post_data)
 
-                channel = Channel.objects.filter(is_active=True).first()
+                channel = Channel.objects.filter(deleted_on=None).first()
 
                 self.assertEqual("12345", mock_post.call_args_list[0][1]["headers"]["X-API-TOKEN"])
 

@@ -290,7 +290,7 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
         trigger_def = {k: v for k, v in definition.items() if k in trigger_type.export_fields}
 
         flow_uuid = trigger_def["flow"]["uuid"]
-        flow = org.flows.get(uuid=flow_uuid, is_active=True)
+        flow = org.flows.get(uuid=flow_uuid, deleted_on=None)
 
         # flow types can't be checked before the flows in the same export are imported, and are checked before
         # resolving groups so that a skipped trigger doesn't leave behind groups that nothing uses
@@ -303,7 +303,7 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
 
         channel = None
         if "channel" in trigger_def and isinstance(trigger_def["channel"], dict):
-            channel = org.channels.filter(uuid=trigger_def["channel"]["uuid"], is_active=True).first()
+            channel = org.channels.filter(uuid=trigger_def["channel"]["uuid"], deleted_on=None).first()
 
         keywords = trigger_def.get("keywords")
         match_type = None
@@ -362,10 +362,9 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
             if not group:
                 group = ContactGroup.create_manual(org, user, spec["name"])  # pragma: needs cover
 
-            if not group.is_active:  # pragma: needs cover
-                group.is_active = True
+            if group.deleted_on:  # pragma: needs cover
                 group.deleted_on = None
-                group.save(update_fields=("is_active", "deleted_on", "modified_on"))
+                group.save(update_fields=("deleted_on", "modified_on"))
 
             groups.append(group)
 

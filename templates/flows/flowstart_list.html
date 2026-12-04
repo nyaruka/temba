@@ -31,7 +31,7 @@
         {% for obj in object_list %}
           <tr onclick="showStart(event, this)" data-endpoint="{% url 'flows.flowstart_read' obj.uuid %}" class="flowstart object-row select-row">
             <td>
-              {% if obj.flow.is_active %}
+              {% if not obj.flow.deleted_on %}
                 <a href="{% url 'flows.flow_editor' obj.flow.uuid %}" onclick="event.stopPropagation()"><temba-label type="flow" primary clickable>{{ obj.flow.name }}</temba-label></a>
               {% else %}
                 {% trans "A deleted flow" %}

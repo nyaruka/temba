@@ -122,6 +122,6 @@ def omnibox_deserialize(org, results: list) -> tuple:
     contact_uuids = [item["id"] for item in results if item["type"] == "contact"]
 
     return (
-        org.groups.filter(uuid__in=group_uuids, is_active=True),
+        org.groups.filter(uuid__in=group_uuids, deleted_on=None),
         org.contacts.filter(uuid__in=contact_uuids, deleted_on=None),
     )

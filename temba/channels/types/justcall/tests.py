@@ -32,7 +32,7 @@ class JustCallTypeTest(TembaTest):
             mock_post.return_value = MockResponse(400, '{ "message": "Failed try again later." }')
             response = self.client.post(url, post_data)
             self.assertContains(response, "Unable to add webhook to JustCall: Failed try again later.")
-            self.assertFalse(Channel.objects.filter(is_active=True))
+            self.assertFalse(Channel.objects.filter(deleted_on=None))
 
         with patch("requests.post") as mock_post:
             mock_post.side_effect = [
@@ -41,7 +41,7 @@ class JustCallTypeTest(TembaTest):
             ]
             response = self.client.post(url, post_data)
             self.assertContains(response, "Unable to add webhook to JustCall: Failed try again later.")
-            self.assertFalse(Channel.objects.filter(is_active=True))
+            self.assertFalse(Channel.objects.filter(deleted_on=None))
 
         # success this time
         with patch("requests.post") as mock_post:
@@ -49,7 +49,7 @@ class JustCallTypeTest(TembaTest):
             response = self.client.post(url, post_data)
             self.assertEqual(302, response.status_code)
 
-        channel = Channel.objects.get(is_active=True)
+        channel = Channel.objects.get(deleted_on=None)
 
         self.assertEqual("RW", channel.country)
         self.assertTrue(channel.uuid)

@@ -31,9 +31,9 @@ from temba import mailroom
 from temba.orgs.models import BaseTally, DependencyMixin, Org
 from temba.utils import dynamo, on_transaction_commit, redact
 from temba.utils.models import (
+    DeletedOnMixin,
     JSONAsTextField,
     LegacyIDMixin,
-    LegacyIsActiveMixin,
     OrgAsset,
     UUIDMixin,
     delete_in_batches,
@@ -260,7 +260,7 @@ def _get_default_channel_scheme():
     return ["tel"]
 
 
-class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
+class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
     """
     Notes:
         - we want to reuse keys as much as possible (2018-10-11)
@@ -394,7 +394,6 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
     role = models.CharField(max_length=4, default=DEFAULT_ROLE)
     tps = models.PositiveIntegerField(default=DEFAULT_TPS)
     is_enabled = models.BooleanField(default=True)
-    deleted_on = models.DateTimeField(null=True)
 
     # the latest state of each kind of sync, keyed by kind, e.g. "templates", which only mailroom writes
     sync_state = models.JSONField(default=dict)
@@ -990,9 +989,8 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
 
         # make the channel inactive
         self.modified_by = user
-        self.is_active = False
         self.deleted_on = timezone.now()
-        self.save(update_fields=("is_active", "deleted_on", "modified_by", "modified_on"))
+        self.save(update_fields=("deleted_on", "modified_by", "modified_on"))
 
         if interrupt:
             # delay mailroom call for 5 seconds, so mailroom assets cache expires
@@ -1206,11 +1204,6 @@ class Channel(LegacyIDMixin, OrgAsset, LegacyIsActiveMixin, DependencyMixin):
         ordering = ("-last_seen", "-pk")
 
         indexes = [
-            models.Index(
-                name="channels_android_last_seen",
-                fields=("last_seen",),
-                condition=Q(channel_type="A", is_active=True, last_seen__isnull=False),
-            ),
             models.Index(
                 name="channels_android_by_last_seen",
                 fields=("last_seen",),

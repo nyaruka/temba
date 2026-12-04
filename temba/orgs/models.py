@@ -66,7 +66,7 @@ class DependencyMixin:
     soft_dependent_types = {"flow"}
 
     def get_dependents(self):
-        return {"flow": self.dependent_flows.filter(is_active=True)}
+        return {"flow": self.dependent_flows.filter(deleted_on=None)}
 
     @classmethod
     def annotate_usage(cls, queryset):
@@ -575,7 +575,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
                 org__parent=self, org__status=Org.STATUS_SUSPENDED, org__status_reason=Org.RESTRICTED_PARENT
             )
             channel_ids = list(
-                Channel.objects.filter(Q(org=self) | suspended_children, is_active=True).values_list("id", flat=True)
+                Channel.objects.filter(Q(org=self) | suspended_children, deleted_on=None).values_list("id", flat=True)
             )
 
             def interrupt_channels():
@@ -811,7 +811,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         """
         from temba.channels.models import Channel, ChannelTally
 
-        channels = list(self.channels.filter(is_active=True))
+        channels = list(self.channels.filter(deleted_on=None))
         channel_counts = {}
         today = timezone.now().date()
         total_count = 0
@@ -855,7 +855,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         Gets a channel for this org which supports the given role and scheme
         """
 
-        channels = self.channels.filter(is_active=True, role__contains=role).order_by("-id")
+        channels = self.channels.filter(deleted_on=None, role__contains=role).order_by("-id")
 
         if scheme is not None:
             channels = channels.filter(schemes__contains=[scheme])
@@ -893,7 +893,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             return getattr(self, cache_attr)
 
         schemes = set()
-        for channel in self.channels.filter(is_active=True, role__contains=role):
+        for channel in self.channels.filter(deleted_on=None, role__contains=role):
             for scheme in channel.schemes:
                 schemes.add(scheme)
 
@@ -955,7 +955,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         # if that didn't work (not all timezones have a country) look for channels with countries
         codes = (
-            self.channels.filter(is_active=True)
+            self.channels.filter(deleted_on=None)
             .exclude(country=None)
             .order_by("country")
             .distinct("country")
@@ -1169,7 +1169,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             "flow_events__flow",
         )
 
-        all_flows = self.flows.filter(is_active=True).exclude(is_system=True)
+        all_flows = self.flows.filter(deleted_on=None).exclude(is_system=True)
 
         if include_campaigns:
             all_campaigns = (
@@ -1292,7 +1292,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         on_transaction_commit(lambda: logger.warning(f"soft deleted '{name}' (#{org_id})"))
 
         # and immediately delete our channels to halt messaging
-        for channel in self.channels.filter(is_active=True):
+        for channel in self.channels.filter(deleted_on=None):
             channel.soft_delete(user)
 
         # deactivate any user that belongs only to us
@@ -1658,7 +1658,7 @@ class DefinitionExport(ExportType):
     def get_flows(self, export):
         flow_ids = export.config.get("flow_ids")
 
-        return export.org.flows.filter(id__in=flow_ids, is_active=True)
+        return export.org.flows.filter(id__in=flow_ids, deleted_on=None)
 
     def get_campaigns(self, export):
         campigns_ids = export.config.get("campigns_ids")

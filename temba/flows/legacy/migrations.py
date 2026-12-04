@@ -43,10 +43,10 @@ def migrate_to_version_11_12(json_flow, flow=None):
                 channel_uuid = action.get("channel")
                 channel_name = action.get("name")
                 if channel_uuid is not None:
-                    channel = flow.org.channels.filter(is_active=True, uuid=channel_uuid).first()
+                    channel = flow.org.channels.filter(deleted_on=None, uuid=channel_uuid).first()
 
                 if channel is None and channel_name is not None:
-                    channel = flow.org.channels.filter(is_active=True, name=channel_name).first()
+                    channel = flow.org.channels.filter(deleted_on=None, name=channel_name).first()
 
                 if channel is None:
                     # skip this action it is invalid
@@ -266,7 +266,7 @@ def migrate_to_version_11_9(json_flow, flow=None):
         valid_flow_uuids = {
             str(flow_uuid)
             for flow_uuid in Flow.objects.filter(
-                uuid__in=detected_flows, is_active=True, is_archived=False
+                uuid__in=detected_flows, deleted_on=None, is_archived=False
             ).values_list("uuid", flat=True)
         }
         invalid_flow_uuids = detected_flows.difference(valid_flow_uuids)

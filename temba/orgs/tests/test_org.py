@@ -422,11 +422,11 @@ class OrgTest(TembaTest):
 
         child_channel = self.create_channel("T", "Child Twilio", "+250785551313", org=child)
         deleted = self.create_channel("T", "Old Twilio", "+250785551314")
-        deleted.is_active = False
-        deleted.save(update_fields=("is_active",))
+        deleted.deleted_on = timezone.now()
+        deleted.save(update_fields=("deleted_on",))
         self.create_channel("T", "Org2 Twilio", "+250785551315", org=self.org2)
 
-        org_channels = set(self.org.channels.filter(is_active=True).values_list("id", flat=True))
+        org_channels = set(self.org.channels.filter(deleted_on=None).values_list("id", flat=True))
 
         def interrupted():
             calls = mr_mocks.calls["channel_interrupt"]

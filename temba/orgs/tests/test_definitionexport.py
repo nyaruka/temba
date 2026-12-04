@@ -153,7 +153,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.assertFormError(
             response.context["form"], "file", "This file contains more flows than this workspace has room for."
         )
-        self.assertEqual(0, self.org.flows.filter(is_active=True).count())
+        self.assertEqual(0, self.org.flows.filter(deleted_on=None).count())
 
     def test_import_records_when_finished(self):
         long_ago = timezone.now() - timedelta(days=1)
@@ -483,7 +483,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         def assert_object_counts():
             self.assertEqual(
                 8,
-                Flow.objects.filter(org=self.org, is_active=True, is_archived=False, flow_type="M").count(),
+                Flow.objects.filter(org=self.org, deleted_on=None, is_archived=False, flow_type="M").count(),
             )
             self.assertEqual(1, Campaign.objects.filter(org=self.org, is_archived=False).count())
             self.assertEqual(
@@ -682,7 +682,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.org.import_app(exported, self.admin, site="https://app.rapidpro.io")
 
         # make sure we have the previously exported expiration
-        confirm_appointment = Flow.objects.get(name="Confirm Appointment", is_active=True)
+        confirm_appointment = Flow.objects.get(name="Confirm Appointment", deleted_on=None)
         self.assertEqual(60, confirm_appointment.expires_after_minutes)
 
         # should be unarchived
@@ -690,8 +690,8 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.assertFalse(register.is_archived)
 
         # now delete a flow
-        register.is_active = False
-        register.save(update_fields=("is_active",))
+        register.deleted_on = timezone.now()
+        register.save(update_fields=("deleted_on",))
 
         # default view shouldn't show deleted flows
         response = self.client.get(reverse("orgs.org_export"))

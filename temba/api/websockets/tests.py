@@ -314,11 +314,11 @@ class EndpointsTest(APITestMixin, TembaTest):
         assertForbidden("flow")  # too few segments
 
         # an inactive flow is denied
-        flow.is_active = False
-        flow.save(update_fields=("is_active",))
+        flow.deleted_on = timezone.now()
+        flow.save(update_fields=("deleted_on",))
         assertForbidden(f"flow:{flow.uuid}")
-        flow.is_active = True
-        flow.save(update_fields=("is_active",))
+        flow.deleted_on = None
+        flow.save(update_fields=("deleted_on",))
 
         # sub_refresh applies the same authorization, so revoked access expires on the next refresh
         response = self.post("api.websockets.sub_refresh", {"channel": f"flow:{flow.uuid}", "client": "conn-1"})

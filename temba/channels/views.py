@@ -125,7 +125,7 @@ def get_channel_type_popularity() -> dict[str, int]:
     """
 
     def count():
-        counts = Channel.objects.filter(is_active=True).values_list("channel_type").annotate(count=Count("id"))
+        counts = Channel.objects.filter(deleted_on=None).values_list("channel_type").annotate(count=Count("id"))
         return {code: num for code, num in counts}
 
     return cache.get_or_set(CHANNEL_TYPE_POPULARITY_CACHE_KEY, count, timeout=CHANNEL_TYPE_POPULARITY_CACHE_TTL)
@@ -182,7 +182,9 @@ class ClaimModalMixin:
 
             if last_id is not None:
                 channel = (
-                    org.channels.filter(id__gt=last_id, created_by=request.user, is_active=True).order_by("-id").first()
+                    org.channels.filter(id__gt=last_id, created_by=request.user, deleted_on=None)
+                    .order_by("-id")
+                    .first()
                 )
                 if channel:
                     success["X-Temba-Channel"] = str(channel.uuid)
@@ -216,7 +218,7 @@ class ClaimViewMixin(ClaimModalMixin, ChannelTypeMixin, OrgPermsMixin, Component
 
                 # don't add the same channel address twice
                 existing = Channel.objects.filter(
-                    is_active=True,
+                    deleted_on=None,
                     address=self.cleaned_data["address"],
                     schemes__overlap=list(self.channel_type.schemes),
                 ).first()
@@ -668,7 +670,7 @@ class ChannelCRUDL(SmartCRUDL):
             context["deleted_twilio"] = self.request.session.pop(self.DELETED_TWILIO_KEY, False)
 
             if self.can_claim:
-                has_channels = org.channels.filter(is_active=True).exists()
+                has_channels = org.channels.filter(deleted_on=None).exists()
                 context["claimable_types"] = get_claimable_types(org, self.request.user)
                 context["open_picker"] = (
                     not has_channels and not context["deleted_twilio"]
@@ -1086,7 +1088,7 @@ class ChannelCRUDL(SmartCRUDL):
         form_class = DomainForm
 
         def get_queryset(self):
-            return self.request.org.channels.filter(is_active=True, channel_type="FB")
+            return self.request.org.channels.filter(deleted_on=None, channel_type="FB")
 
         def execute_action(self):
             # curl -X POST -H "Content-Type: application/json" -d '{

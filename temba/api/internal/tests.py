@@ -803,7 +803,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.set_android_sync(phone, synced_on=timezone.now() - timedelta(hours=2))
 
         # prefetched health is the same as each channel's own, and takes the same few reads however many channels
-        channels = list(Channel.objects.filter(org=self.org, is_active=True))
+        channels = list(Channel.objects.filter(org=self.org, deleted_on=None))
         # two of which are only made when a channel looks to have gone quiet, or long enough ago to have stopped
         with self.assertNumQueries(8):
             Channel.prefetch_health(channels)
@@ -816,7 +816,7 @@ class EndpointsTest(APITestMixin, TembaTest):
             {str(h.value) for h in prefetched},
         )
         Channel.objects.filter(id__in=(recovering.id, quiet.id, silent.id, phone.id)).update(
-            is_active=False
+            deleted_on=timezone.now()
         )  # only needed here
 
         # an empty page has nothing to prefetch

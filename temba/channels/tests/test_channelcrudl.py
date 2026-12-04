@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.msgs.models import MsgSegment
 from temba.tests import CRUDLTestMixin, MockResponse, TembaTest
@@ -122,7 +123,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertTrue(response.context["open_picker"])
 
         # as does a workspace with no channels
-        self.org.channels.update(is_active=False)
+        self.org.channels.update(deleted_on=timezone.now())
         response = self.client.get(list_url)
         self.assertTrue(response.context["open_picker"])
         self.assertContains(response, "<temba-channel-picker")
@@ -187,7 +188,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
             mock_post.return_value = MockResponse(200, '{"ok": true, "result": "SUCCESS"}')
             response = self.client.post(claim_url, {"auth_token": "123:abc"}, **modal)
 
-        channel = self.org.channels.get(channel_type="TG", is_active=True, address="rapidbot")
+        channel = self.org.channels.get(channel_type="TG", deleted_on=None, address="rapidbot")
         self.assertEqual(200, response.status_code)
         self.assertEqual(reverse("channels.channel_list"), response["X-Temba-Success"])
         self.assertEqual(str(channel.uuid), response["X-Temba-Channel"])
@@ -697,8 +698,8 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("/channels/channel/", response["X-Temba-Success"])
 
         # reactivate
-        self.ex_channel.is_active = True
-        self.ex_channel.save(update_fields=("is_active",))
+        self.ex_channel.deleted_on = None
+        self.ex_channel.save(update_fields=("deleted_on",))
 
         # add a dependency and try again
         flow = self.create_flow("Color Flow")

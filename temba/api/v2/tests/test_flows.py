@@ -163,7 +163,7 @@ class FlowsEndpointTest(APITest):
         )
 
         # inactive flows are never returned
-        archived.is_active = False
-        archived.save(update_fields=("is_active",))
+        archived.deleted_on = timezone.now()
+        archived.save(update_fields=("deleted_on",))
 
         self.assertGet(endpoint_url, [self.editor], results=[color, survey])

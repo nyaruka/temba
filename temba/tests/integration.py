@@ -58,7 +58,7 @@ class Messenger:
             ExternalType.CONFIG_SEND_BODY: '{"text": "{{text}}"}',
         }
 
-        channel = org.channels.filter(channel_type=ExternalType.code, name=cls.CHANNEL_NAME, is_active=True).first()
+        channel = org.channels.filter(channel_type=ExternalType.code, name=cls.CHANNEL_NAME, deleted_on=None).first()
         if channel:
             channel.address = address
             channel.config = config

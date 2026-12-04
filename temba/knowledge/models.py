@@ -1566,7 +1566,7 @@ class HelpSite(CreatedByMixin, ModifiedByMixin):
         """
         from temba.channels.types.chip import ChipType
 
-        return org.channels.filter(channel_type=ChipType.code, is_active=True).order_by("name")
+        return org.channels.filter(channel_type=ChipType.code, deleted_on=None).order_by("name")
 
     @property
     def chat_channel(self):

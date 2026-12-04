@@ -108,8 +108,8 @@ class ContactGroupTest(TembaTest):
     def test_get_groups(self):
         manual = ContactGroup.create_manual(self.org, self.admin, "Static")
         deleted = ContactGroup.create_manual(self.org, self.admin, "Deleted")
-        deleted.is_active = False
-        deleted.save(update_fields=("is_active",))
+        deleted.deleted_on = timezone.now()
+        deleted.save(update_fields=("deleted_on",))
 
         open_tickets = self.org.groups.get(name="Open Tickets")
         females = ContactGroup.create_smart(self.org, self.admin, "Females", "gender=F")
@@ -373,7 +373,6 @@ class ContactGroupTest(TembaTest):
         group1.soft_delete(self.admin)
         group1.refresh_from_db()
 
-        self.assertFalse(group1.is_active)
         self.assertIsNotNone(group1.deleted_on)
         self.assertTrue(group1.name.startswith("deleted-"))
         self.assertEqual({group2}, set(bcast1.groups.all()))  # removed from scheduled broadcast
