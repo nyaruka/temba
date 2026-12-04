@@ -1,3 +1,6 @@
+## v26.3.259 (2026-12-04)
+ * Read deleted_on for channels, groups and flows and remove is_active from the models
+
 ## v26.3.258 (2026-12-03)
  * Add quiet state to channel health, including weekday-only channels, with translated strings
  * Add deleted_on to channels, groups and flows and write it on soft delete
