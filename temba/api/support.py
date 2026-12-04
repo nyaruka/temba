@@ -128,6 +128,16 @@ class APISessionAuthentication(SessionAuthentication):
     Session authentication as used by the editor, explorer
     """
 
+    def authenticate(self, request):
+        result = super().authenticate(request)
+
+        # as in the UI, users need two-factor authentication if the org requires it (see OrgMiddleware) - without it
+        # the session doesn't authenticate the request, which leaves a token sent with it to do so
+        if result and getattr(request._request, "needs_mfa", False):
+            return None
+
+        return result
+
 
 class OrgUserRateThrottle(ScopedRateThrottle):
     """

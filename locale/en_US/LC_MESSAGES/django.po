@@ -3347,6 +3347,21 @@ msgstr ""
 msgid "This event name has already been used."
 msgstr ""
 
+msgid "Require two-factor authentication"
+msgstr ""
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr ""
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Enable two-factor authentication on your own account before requiring it."
+msgstr ""
+
 msgid "State and district names will be searched against this country."
 msgstr ""
 
@@ -4057,6 +4072,13 @@ msgid "Logs"
 msgstr ""
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
+msgstr ""
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr ""
+
+msgid "Switch Workspace"
 msgstr ""
 
 msgid "Profile"
@@ -5753,6 +5775,9 @@ msgstr ""
 msgid "which is in the <b>%(timezone)s</b> timezone."
 msgstr ""
 
+msgid "Users need two-factor authentication to access it."
+msgstr ""
+
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."
 msgstr ""
 
@@ -5861,9 +5886,6 @@ msgstr ""
 
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
-msgstr ""
-
-msgid "Switch Workspace"
 msgstr ""
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."
