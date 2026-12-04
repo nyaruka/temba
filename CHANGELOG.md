@@ -1,3 +1,7 @@
+## v26.3.260 (2026-12-04)
+ * Drop is_active from channels, groups and flows
+ * Add cell tower icon for SMPP channel type
+
 ## v26.3.259 (2026-12-04)
  * Read deleted_on for channels, groups and flows and remove is_active from the models
 
