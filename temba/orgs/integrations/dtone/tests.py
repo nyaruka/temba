@@ -90,3 +90,11 @@ class DTOneClientTest(TembaTest):
             self.client.get_balances()
 
         self.assertEqual(str(error.exception), "Unauthorized")
+
+        # simulate error response that isn't JSON
+        mock_get.return_value = MockResponse(401, "<html>Unauthorized</html>")
+
+        with self.assertRaises(DTOneClient.Exception) as error:
+            self.client.get_balances()
+
+        self.assertEqual(str(error.exception), "HTTP 401")

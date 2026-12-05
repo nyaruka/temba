@@ -28,6 +28,11 @@ class DTOneClient:
     def _get(self, endpoint: str):
         response = requests.get(self.API_URL + endpoint, auth=(self.key, self.secret))
         if response.status_code // 100 != 2:
-            raise DTOneClient.Exception(response.json()["errors"])
+            try:
+                errors = response.json()["errors"]
+            except (ValueError, KeyError, TypeError):
+                errors = [{"message": f"HTTP {response.status_code}"}]
+
+            raise DTOneClient.Exception(errors)
 
         return response.json()
