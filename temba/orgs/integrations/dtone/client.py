@@ -30,7 +30,7 @@ class DTOneClient:
         if response.status_code // 100 != 2:
             try:
                 errors = response.json()["errors"]
-            except (ValueError, KeyError, TypeError):
+            except ValueError, KeyError, TypeError:
                 errors = [{"message": f"HTTP {response.status_code}"}]
 
             raise DTOneClient.Exception(errors)
