@@ -3,6 +3,8 @@ from datetime import timezone as tzone
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+from allauth.mfa.models import Authenticator
+
 from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.core import mail
@@ -187,7 +189,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             parent=self.org,
         )
 
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             response = self.client.get(workspace_url)
 
         self.assertEqual(6, len(response.context["formax"].sections))
@@ -1032,13 +1034,16 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
 
         response = self.client.get(edit_url)
         self.assertEqual(
-            ["name", "timezone", "date_format", "language", "loc"], list(response.context["form"].fields.keys())
+            ["name", "timezone", "date_format", "language", "require_mfa", "loc"],
+            list(response.context["form"].fields.keys()),
         )
 
         # language is only shown if there are multiple options
         with override_settings(LANGUAGES=(("en-us", "English"),)):
             response = self.client.get(edit_url)
-            self.assertEqual(["name", "timezone", "date_format", "loc"], list(response.context["form"].fields.keys()))
+            self.assertEqual(
+                ["name", "timezone", "date_format", "require_mfa", "loc"], list(response.context["form"].fields.keys())
+            )
 
         # try submitting with errors
         response = self.client.post(
@@ -1069,6 +1074,87 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("Africa/Nairobi", str(self.org.timezone))
         self.assertEqual("Y", self.org.date_format)
         self.assertEqual("es", self.org.language)
+        self.assertFalse(self.org.require_mfa)
+
+        # can't require MFA without having it yourself
+        data = {"name": "New Name", "timezone": "Africa/Nairobi", "date_format": "Y", "language": "es"}
+        response = self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.assertFormError(
+            response.context["form"], None, "Enable two-factor authentication on your own account before requiring it."
+        )
+
+        # nor can a member of one of the workspace's admin groups
+        group_admin = self.create_user("gad@textit.com")
+        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin])
+        self.login(group_admin, choose_org=self.org)
+
+        response = self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.assertFormError(
+            response.context["form"], None, "Enable two-factor authentication on your own account before requiring it."
+        )
+
+        # unless your email domain can only login with SSO, and that's how you logged in
+        with override_settings(SSO_ONLY_DOMAINS={"textit.com": "Use SSO"}):
+            self.login(self.admin)
+            response = self.client.post(edit_url, data | {"require_mfa": "on"})
+            self.assertFormError(
+                response.context["form"],
+                None,
+                "Enable two-factor authentication on your own account before requiring it.",
+            )
+
+            self.login_with_sso(self.admin)
+            self.client.post(edit_url, data | {"require_mfa": "on"})
+            self.org.refresh_from_db()
+            self.assertEqual({"require_mfa": True}, self.org.config)
+
+            # users on that domain aren't counted as not having it
+            response = self.client.get(edit_url)
+            self.assertEqual(
+                "Stops users accessing this workspace until they enable it on their account.",
+                response.context["form"].fields["require_mfa"].help_text,
+            )
+
+            # and turning it off again leaves nothing behind
+            self.client.post(edit_url, data)
+            self.org.refresh_from_db()
+            self.assertEqual({}, self.org.config)
+
+        # or you're staff servicing the workspace
+        self.customer_support.is_superuser = True
+        self.customer_support.save(update_fields=("is_superuser",))
+        self.login(self.customer_support, choose_org=self.org)
+
+        self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.require_mfa)
+
+        self.org.config = {}
+        self.org.save(update_fields=("config",))
+        self.login(self.admin)
+
+        # the form says how many users don't have it
+        response = self.client.get(edit_url)
+        self.assertEqual(
+            "Stops users accessing this workspace until they enable it on their account. "
+            "4 users haven't enabled it yet.",
+            response.context["form"].fields["require_mfa"].help_text,
+        )
+
+        Authenticator.objects.create(user=self.admin, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
+
+        self.client.post(edit_url, data | {"require_mfa": "on"})
+        self.org.refresh_from_db()
+        self.assertTrue(self.org.require_mfa)
+
+        # and the form shows it as on, as does its summary
+        response = self.client.get(edit_url, HTTP_X_FORMAX=True)
+        self.assertTrue(response.context["form"].initial["require_mfa"])
+        self.assertContains(response, "Users need two-factor authentication to access it.")
+
+        self.client.post(edit_url, data)
+        self.org.refresh_from_db()
+        self.assertFalse(self.org.require_mfa)
 
     def test_urn_schemes(self):
         # remove existing channels

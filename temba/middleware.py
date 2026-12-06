@@ -5,11 +5,13 @@ from io import IOBase
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import BadRequest
-from django.http import HttpResponseForbidden, HttpResponseNotFound
+from django.http import HttpResponseForbidden, HttpResponseNotFound, HttpResponseRedirect
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.crypto import constant_time_compare
 
 from temba.orgs.models import Org
+from temba.utils.views.mixins import StaffOnlyMixin
 
 
 class ExceptionMiddleware:
@@ -211,6 +213,50 @@ class OrgMiddleware:
             response[self.header_name] = str(request.org.uuid)
 
         return response
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """
+        Keeps users out of an org that requires two-factor authentication until they have it, by sending them to where
+        they set it up. This applies to every view that isn't exempt, so that one which does its own permission
+        checking is covered too.
+        """
+
+        org = request.org
+
+        # also for views that are exempt, as the account pages use it to say why the user is there
+        request.needs_mfa = bool(org) and not request.is_servicing and org.needs_mfa(request.user, request)
+
+        view = getattr(view_func, "view_class", view_func)
+        if not request.needs_mfa or self.is_mfa_exempt(request, view):
+            return None
+
+        return HttpResponseRedirect(reverse("mfa_index"))
+
+    @staticmethod
+    def is_mfa_exempt(request, view) -> bool:
+        """
+        Whether the given view can be used without the two-factor authentication that the request's org requires.
+        """
+        from temba.api.support import APISessionAuthentication
+
+        # the pages for accounts, which are where it's set up, and those that aren't specific to an org
+        if view.__module__.startswith(("allauth.", "django.", "temba.public.")):
+            return True
+
+        if getattr(view, "mfa_exempt", False):
+            return True
+
+        if isinstance(view, type):
+            # staff still need their own tools, which aren't specific to the org they're in
+            if request.user.is_staff and issubclass(view, StaffOnlyMixin):
+                return True
+
+            # API views authenticate after this, and check for themselves if that turns out to be by session
+            authentication_classes = getattr(view, "authentication_classes", ())
+            if any(issubclass(c, APISessionAuthentication) for c in authentication_classes):
+                return True
+
+        return False
 
     def determine_org(self, request) -> tuple[Org, bool]:
         """

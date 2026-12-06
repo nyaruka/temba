@@ -240,6 +240,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     )
 
     CONFIG_VERIFIED = "verified"
+    CONFIG_REQUIRE_MFA = "require_mfa"
     CONFIG_TWILIO_SID = "ACCOUNT_SID"
     CONFIG_TWILIO_TOKEN = "ACCOUNT_TOKEN"
     CONFIG_VONAGE_KEY = "NEXMO_KEY"
@@ -1111,6 +1112,22 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             return OrgMembership(org=self, user=user, role_code=OrgRole.ADMINISTRATOR.code)
 
         return self._membership_cache[user]
+
+    @property
+    def require_mfa(self) -> bool:
+        """
+        Whether users need two-factor authentication on their account to access this org.
+        """
+
+        return self.config.get(Org.CONFIG_REQUIRE_MFA, False)
+
+    def needs_mfa(self, user: User, request) -> bool:
+        """
+        Returns whether the given user has to enable two-factor authentication before they can access this org with the
+        given request. Users who can only login with SSO, and did, are left to their identity provider.
+        """
+
+        return self.require_mfa and not user.is_mfa_enabled and not user.is_sso_session(request)
 
     def has_group_admin(self, user: User) -> bool:
         """
