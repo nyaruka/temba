@@ -351,6 +351,23 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         self.assertFalse(response.context["can_start"])
         self.assertFalse(response.context["can_simulate"])
 
+    def test_update_dependencies_global_keys(self):
+        flow = self.create_flow("Test")
+        long_key = "immunization_campaigner_skills_tasks_pco"
+        self.assertGreater(len(long_key), Global.MAX_KEY_LEN)
+
+        flow.update_dependencies(
+            [
+                {"type": "global", "key": "org_name"},
+                {"type": "global", "key": long_key},
+                {"type": "global", "key": "Bad Key"},
+            ]
+        )
+
+        # valid key is created, invalid ones are skipped rather than raising
+        self.assertEqual(["org_name"], list(self.org.globals.values_list("key", flat=True)))
+        self.assertEqual(["org_name"], [g.key for g in flow.global_dependencies.all()])
+
     def test_save_revision(self):
         self.login(self.admin)
         self.client.post(

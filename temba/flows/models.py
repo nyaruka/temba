@@ -919,7 +919,8 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         if identifiers["global"]:
             org_globals = set(self.org.globals.filter(deleted_on=None).values_list("key", flat=True))
 
-            globals_to_create = set(identifiers["global"]).difference(org_globals)
+            # keys that couldn't be a valid global (e.g. too long) are left as unresolved dependencies
+            globals_to_create = {g for g in identifiers["global"] if Global.is_valid_key(g)}.difference(org_globals)
             for g in globals_to_create:
                 Global.get_or_create(self.org, self.modified_by, g, name="", value="")
 
