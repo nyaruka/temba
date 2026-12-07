@@ -1,3 +1,7 @@
+## v26.3.262 (2026-12-07)
+ * Pause the schedules of suspended workspaces
+ * Add deleted_on to triggers, campaign events and resthook subscribers and write it on soft delete
+
 ## v26.3.261 (2026-12-07)
  * Don't auto-create globals for invalid keys when updating flow dependencies
  * Let Code Review run on PRs opened by the Roost agents
