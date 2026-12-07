@@ -2,6 +2,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Case, Q, When
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from temba.channels.models import Channel
@@ -100,6 +101,7 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="triggers")
     trigger_type = models.CharField(max_length=1, default=TYPE_KEYWORD)
     is_archived = models.BooleanField(default=False)
+    deleted_on = models.DateTimeField(null=True)
     flow = models.ForeignKey(Flow, on_delete=models.PROTECT, related_name="triggers")
     priority = models.IntegerField()
 
@@ -471,8 +473,9 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
 
         self.schedule = None
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=("schedule", "is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("schedule", "is_active", "deleted_on", "modified_by", "modified_on"))
 
         if schedule:
             schedule.delete()
