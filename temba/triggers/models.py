@@ -203,7 +203,8 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, LegacyI
         self.is_archived = False
         self.save(update_fields=("modified_by", "modified_on", "is_archived"))
 
-        if self.schedule:
+        # a suspended org's schedules stay paused until it's reactivated
+        if self.schedule and self.org.status != self.org.STATUS_SUSPENDED:
             self.schedule.resume()
 
         # archive any conflicts

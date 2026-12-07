@@ -1,11 +1,13 @@
-from datetime import datetime, timezone as tzone
+from datetime import datetime, timedelta, timezone as tzone
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.utils import timezone
 
 from temba.msgs.models import Broadcast, Media
-from temba.tests import TembaTest
+from temba.orgs.models import Org
+from temba.tests import MigrationTest, TembaTest
+from temba.triggers.models import Trigger
 from temba.utils.compose import compose_deserialize_attachments
 
 from .models import Schedule
@@ -28,6 +30,104 @@ class ScheduleTest(TembaTest):
             sched.get_repeat_days_display(),
             ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         )
+
+    def test_pause_for_suspended_orgs(self):
+        self.org.features += [Org.FEATURE_CHILD_ORGS]
+        self.org.save(update_fields=("features",))
+        child = self.org.create_new(self.admin, "Child", tzone.utc, as_child=True)
+        staff_suspended = self.org.create_new(self.admin, "Staff Suspended", tzone.utc, as_child=True)
+
+        def create_schedule(org, repeat_period, next_fire):
+            sched = Schedule.create(org, timezone.now() + timedelta(days=1), repeat_period)
+            Schedule.objects.filter(id=sched.id).update(next_fire=next_fire)
+            return sched
+
+        three_days_ago = timezone.now() - timedelta(days=3)
+        tomorrow = timezone.now() + timedelta(days=1)
+        daily = create_schedule(self.org, Schedule.REPEAT_DAILY, three_days_ago)
+        missed_once = create_schedule(self.org, Schedule.REPEAT_NEVER, three_days_ago)
+        future_once = create_schedule(self.org, Schedule.REPEAT_NEVER, tomorrow)
+        child_daily = create_schedule(child, Schedule.REPEAT_DAILY, three_days_ago)
+        staff_daily = create_schedule(staff_suspended, Schedule.REPEAT_DAILY, three_days_ago)
+        other_org = create_schedule(self.org2, Schedule.REPEAT_DAILY, three_days_ago)
+
+        missed_bcast = self.create_broadcast(
+            self.admin, {"eng": {"text": "Hi"}}, contacts=[self.joe], schedule=missed_once
+        )
+
+        flow = self.create_flow("Test")
+        missed_trigger = Trigger.create(
+            self.org,
+            self.admin,
+            Trigger.TYPE_SCHEDULE,
+            flow,
+            schedule=create_schedule(self.org, Schedule.REPEAT_NEVER, three_days_ago),
+            contacts=[self.joe],
+        )
+        archived = Trigger.create(
+            self.org,
+            self.admin,
+            Trigger.TYPE_SCHEDULE,
+            flow,
+            schedule=create_schedule(self.org, Schedule.REPEAT_DAILY, three_days_ago),
+            groups=[self.create_group("Testers", contacts=[])],
+        )
+        archived.archive(self.admin)
+
+        def assert_paused(sched, paused: bool):
+            sched.refresh_from_db()
+            self.assertEqual(paused, sched.is_paused, f"unexpected is_paused for schedule #{sched.id}")
+
+        # a child suspended for its own reason isn't affected by its parent's status
+        staff_suspended.suspend(Org.RESTRICTED_STAFF)
+        assert_paused(staff_daily, True)
+
+        # a billing suspension cascades to children, so pauses their schedules too
+        self.org.restrict(Org.RESTRICTED_BILLING)
+        self.org.suspend()
+
+        for sched in (daily, missed_once, future_once, child_daily, missed_trigger.schedule, archived.schedule):
+            assert_paused(sched, True)
+        assert_paused(other_org, False)
+
+        # a schedule created in a suspended org starts paused
+        self.assertTrue(Schedule.create(self.org, timezone.now(), Schedule.REPEAT_DAILY).is_paused)
+
+        # restoring a trigger doesn't resume its schedule while the org is suspended
+        archived.restore(self.admin)
+        assert_paused(archived.schedule, True)
+        archived.archive(self.admin)
+
+        # reactivating resumes them, except those of an archived trigger or a child suspended for its own reason
+        self.org.reactivate()
+
+        for sched in (daily, future_once, child_daily):
+            assert_paused(sched, False)
+        assert_paused(archived.schedule, True)
+        assert_paused(staff_daily, True)
+
+        # skipping missed repeats
+        self.assertGreater(daily.next_fire, timezone.now())
+        self.assertGreater(child_daily.next_fire, timezone.now())
+        self.assertEqual(tomorrow, future_once.next_fire)
+
+        # and deleting missed one-offs along with their broadcast or trigger
+        self.assertFalse(Schedule.objects.filter(id__in=(missed_once.id, missed_trigger.schedule_id)).exists())
+        missed_bcast.refresh_from_db()
+        missed_trigger.refresh_from_db()
+        self.assertFalse(missed_bcast.is_active)
+        self.assertIsNone(missed_bcast.schedule)
+        self.assertFalse(missed_trigger.is_active)
+        self.assertIsNone(missed_trigger.schedule)
+
+        # restoring the trigger now resumes it too
+        archived.restore(self.admin)
+        assert_paused(archived.schedule, False)
+        self.assertGreater(archived.schedule.next_fire, timezone.now())
+
+        # restricting doesn't pause anything
+        self.org.restrict(Org.RESTRICTED_STAFF)
+        assert_paused(daily, False)
 
     def test_schedules(self):
         default_tz = ZoneInfo("Africa/Kigali")
@@ -297,3 +397,23 @@ class ScheduleTest(TembaTest):
 
         # next fire should fall at the right hour and minute
         self.assertIn("04:45:00+00:00", str(sched.next_fire))
+
+
+class PauseSuspendedTest(MigrationTest):
+    app = "schedules"
+    migrate_from = "0031_alter_schedule_id"
+    migrate_to = "0032_pause_suspended"
+
+    def setUpBeforeMigration(self, apps):
+        Org.objects.filter(id=self.org2.id).update(status=Org.STATUS_SUSPENDED, status_changed_on=timezone.now())
+
+        self.active = Schedule.create(self.org, timezone.now(), Schedule.REPEAT_DAILY)
+        self.suspended = Schedule.create(self.org2, timezone.now(), Schedule.REPEAT_DAILY)
+        Schedule.objects.filter(id=self.suspended.id).update(is_paused=False)
+
+    def test_migration(self):
+        self.active.refresh_from_db()
+        self.suspended.refresh_from_db()
+
+        self.assertFalse(self.active.is_paused)
+        self.assertTrue(self.suspended.is_paused)

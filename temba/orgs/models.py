@@ -612,6 +612,9 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         return self.status != Org.STATUS_ACTIVE and self.status_reason in Org.CASCADING_REASONS
 
     def _set_status(self, status: str, *, reason: str = None, suspends_on=None):
+        from temba.schedules.models import Schedule
+
+        was_suspended = self.status == Org.STATUS_SUSPENDED
         now = timezone.now()
         changes = dict(
             status=status,
@@ -640,6 +643,16 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
                 changed_children = list(children.select_for_update().order_by("id"))
                 if changed_children:
                     Org.objects.filter(id__in=[c.id for c in changed_children]).update(**child_changes)
+
+        # schedules of suspended orgs are paused rather than skipped when due, so they don't fill up the index of due
+        # schedules, and resumed once they stop being suspended (children still hold their previous status here)
+        if status == Org.STATUS_SUSPENDED:
+            Schedule.pause_for_orgs([self.id] + [c.id for c in changed_children])
+        else:
+            unsuspended = [self] if was_suspended else []
+            unsuspended += [c for c in changed_children if c.status == Org.STATUS_SUSPENDED]
+            if unsuspended:
+                Schedule.resume_for_orgs([o.id for o in unsuspended])
 
         org_status_changed.send(sender=Org, org=self, status=status)
 

@@ -78,7 +78,7 @@ class Schedule(models.Model):
     def create(cls, org, start_time, repeat_period, repeat_days_of_week=None, now=None):
         assert not repeat_days_of_week or set(repeat_days_of_week).issubset(cls.DAYS_OF_WEEK_OFFSET)
 
-        schedule = cls(org=org, repeat_period=repeat_period)
+        schedule = cls(org=org, repeat_period=repeat_period, is_paused=org.status == org.STATUS_SUSPENDED)
         schedule.update_schedule(start_time, repeat_period, repeat_days_of_week, now=now)
         return schedule
 
@@ -256,13 +256,59 @@ class Schedule(models.Model):
         """
         return Schedule.DAYS_OF_WEEK_OFFSET[d.weekday()]
 
+    @classmethod
+    def pause_for_orgs(cls, org_ids):
+        """
+        Pauses all schedules of the given orgs, e.g. because they've been suspended
+        """
+        cls.objects.filter(org_id__in=org_ids, is_paused=False).update(is_paused=True)
+
+    @classmethod
+    def resume_for_orgs(cls, org_ids):
+        """
+        Resumes the paused schedules of the given orgs, except those of archived triggers. Repeats missed while paused
+        are skipped rather than all fired at once, and one-offs whose time has passed are deleted along with their
+        broadcast or trigger, as they would have been had they fired, rather than sent late.
+        """
+        from temba.msgs.models import Broadcast
+        from temba.triggers.models import Trigger
+
+        now = timezone.now()
+        paused = cls.objects.filter(org_id__in=org_ids, is_paused=True).exclude(trigger__is_archived=True)
+        missed = paused.filter(next_fire__lt=now)
+
+        missed_once = list(missed.filter(repeat_period=cls.REPEAT_NEVER).values_list("id", flat=True))
+        if missed_once:
+            Broadcast.objects.filter(org_id__in=org_ids, schedule_id__in=missed_once).update(
+                is_active=False, schedule=None
+            )
+            Trigger.objects.filter(org_id__in=org_ids, schedule_id__in=missed_once).update(
+                is_active=False, schedule=None
+            )
+            cls.objects.filter(id__in=missed_once).delete()
+
+        missed_repeats = list(missed.exclude(repeat_period=cls.REPEAT_NEVER).select_related("org"))
+        for schedule in missed_repeats:
+            schedule.next_fire = schedule.calculate_next_fire(now)
+        cls.objects.bulk_update(missed_repeats, ["next_fire"])
+
+        paused.update(is_paused=False)
+
     def pause(self):
         self.is_paused = True
         self.save(update_fields=("is_paused",))
 
-    def resume(self):
+    def resume(self, now=None):
+        """
+        Resumes this schedule, skipping any repeats missed while it was paused so they don't all fire at once
+        """
+        now = now or timezone.now()
+
         self.is_paused = False
-        self.save(update_fields=("is_paused",))
+        if self.repeat_period != Schedule.REPEAT_NEVER and self.next_fire < now:
+            self.next_fire = self.calculate_next_fire(now)
+
+        self.save(update_fields=("is_paused", "next_fire"))
 
     def __repr__(self):  # pragma: no cover
         return f'<Schedule: id={self.id} repeat="{self.get_display()}" next={str(self.next_fire)}>'
