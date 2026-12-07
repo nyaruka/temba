@@ -1,3 +1,8 @@
+## v26.3.261 (2026-12-07)
+ * Don't auto-create globals for invalid keys when updating flow dependencies
+ * Let Code Review run on PRs opened by the Roost agents
+ * Handle non-JSON error responses from DTOne
+
 ## v26.3.260 (2026-12-04)
  * Drop is_active from channels, groups and flows
  * Add cell tower icon for SMPP channel type
