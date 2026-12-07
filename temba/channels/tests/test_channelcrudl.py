@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import urlencode
 
@@ -6,6 +7,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from temba.ivr.models import Call
 from temba.msgs.models import MsgSegment
 from temba.tests import CRUDLTestMixin, MockResponse, TembaTest
 from temba.utils.views.mixins import TEMBA_MENU_SELECTION
@@ -672,14 +674,56 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(1, len(response.context["logs"]))
         self.assertEqual("https://foo.bar/call3", response.context["logs"][0]["http_logs"][0]["url"])
 
-        # unless there's no call it could have been part of
-        other_contact = self.create_contact("Jim", phone="+12067799192")
-        orphan_msg = self.create_outgoing_msg(other_contact, "Press one", channel=self.channel, voice=True, status="W")
-        orphan_logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", orphan_msg.uuid])
-        response = self.assertReadFetch(orphan_logs_url, [self.admin], context_object=self.channel)
-        self.assertEqual(orphan_msg, response.context["msg"])
-        self.assertIsNone(response.context["call"])
+        def assert_owner(msg, call):
+            url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", msg.uuid])
+            response = self.requestView(url, self.admin)
+            self.assertEqual(call, response.context["call"])
+            self.assertEqual(None if call else msg, response.context["msg"])
+            return response
+
+        # as are those of what the contact said or keyed in
+        assert_owner(self.create_incoming_msg(contact, "1", channel=self.channel, voice=True), call2)
+
+        # unless the message has logs of its own
+        own_log = self.create_channel_log(self.channel, ChannelLog.LOG_TYPE_MSG_SEND)
+        response = assert_owner(
+            self.create_outgoing_msg(contact, "Hi", channel=self.channel, voice=True, status="W", logs=[own_log]), None
+        )
+        self.assertEqual([str(own_log.uuid)], [l["uuid"] for l in response.context["logs"]])
+
+        # or there's no call it could have been part of.. because the contact has had none
+        jim = self.create_contact("Jim", phone="+12067799192")
+        response = assert_owner(self.create_outgoing_msg(jim, "Hi", channel=self.channel, voice=True, status="W"), None)
         self.assertEqual([], response.context["logs"])
+
+        # or theirs was on a different channel
+        other_channel = self.create_channel("T", "Other Voice", "+12065551313")
+        Call.objects.filter(id=self.create_incoming_call(flow, jim).id).update(channel=other_channel)
+        assert_owner(self.create_outgoing_msg(jim, "Hi", channel=self.channel, voice=True, status="W"), None)
+
+        # or started after the message
+        early_msg = self.create_outgoing_msg(
+            jim, "Hi", channel=self.channel, voice=True, status="W", created_on=timezone.now() - timedelta(hours=1)
+        )
+        jim_call = self.create_incoming_call(flow, jim)
+        assert_owner(early_msg, None)
+
+        # or had ended before it
+        jim_call.ended_on = timezone.now()
+        jim_call.save(update_fields=("ended_on",))
+        late_msg = self.create_outgoing_msg(jim, "Hi", channel=self.channel, voice=True, status="W")
+        assert_owner(late_msg, None)
+
+        # which doesn't rule out a call that's being retried, as that still has when its last attempt ended
+        jim_call.status = Call.STATUS_IN_PROGRESS
+        jim_call.save(update_fields=("status",))
+        assert_owner(late_msg, jim_call)
+
+        # and a call that ended after the message is the one it was part of
+        jim_call.status = Call.STATUS_COMPLETED
+        jim_call.ended_on = timezone.now()
+        jim_call.save(update_fields=("status", "ended_on"))
+        assert_owner(late_msg, jim_call)
 
         # can't view the logs of a call in a different workspace
         call2.org = self.org2

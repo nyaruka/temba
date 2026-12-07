@@ -17,7 +17,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.http.response import HttpResponseRedirectBase
 from django.shortcuts import get_object_or_404
@@ -1331,22 +1331,31 @@ class ChannelCRUDL(SmartCRUDL):
                 msg = get_object_or_404(Msg, uuid=UUID(self.kwargs["refid"]), org=self.request.org)
 
                 # a message spoken or keyed in during a call has no logs of its own, they're the call's
-                if msg.msg_type == Msg.TYPE_VOICE:
-                    call = (
-                        Call.objects.filter(
-                            org=self.request.org,
-                            channel=msg.channel,
-                            contact=msg.contact,
-                            created_on__lte=msg.created_on,
-                        )
-                        .order_by("-created_on")
-                        .first()
-                    )
-                    return call or msg
+                if msg.msg_type == Msg.TYPE_VOICE and not msg.log_uuids:
+                    return self.get_call_of(msg) or msg
                 return msg
             elif self.kwargs["reftype"] == "call":
                 return get_object_or_404(Call, uuid=UUID(self.kwargs["refid"]), org=self.request.org)
             return None
+
+        def get_call_of(self, msg: Msg) -> Call | None:
+            """
+            Gets the call a voice message was part of. Messages don't record their call, so it's the latest one with
+            the contact on the channel that had started and not yet ended when the message was created.
+            """
+            return (
+                Call.objects.filter(
+                    org=self.request.org, channel=msg.channel, contact=msg.contact, created_on__lte=msg.created_on
+                )
+                .filter(
+                    # a call being retried still has the time its last attempt ended
+                    Q(ended_on=None)
+                    | Q(ended_on__gte=msg.created_on)
+                    | Q(status__in=(Call.STATUS_WIRED, Call.STATUS_IN_PROGRESS))
+                )
+                .order_by("-created_on")
+                .first()
+            )
 
         def get_logs_and_urn(self) -> tuple:
             if self.owner:
