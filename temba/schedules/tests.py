@@ -35,6 +35,7 @@ class ScheduleTest(TembaTest):
         self.org.features += [Org.FEATURE_CHILD_ORGS]
         self.org.save(update_fields=("features",))
         child = self.org.create_new(self.admin, "Child", tzone.utc, as_child=True)
+        staff_suspended = self.org.create_new(self.admin, "Staff Suspended", tzone.utc, as_child=True)
 
         def create_schedule(org, repeat_period, next_fire):
             sched = Schedule.create(org, timezone.now() + timedelta(days=1), repeat_period)
@@ -42,18 +43,34 @@ class ScheduleTest(TembaTest):
             return sched
 
         three_days_ago = timezone.now() - timedelta(days=3)
+        tomorrow = timezone.now() + timedelta(days=1)
         daily = create_schedule(self.org, Schedule.REPEAT_DAILY, three_days_ago)
-        once = create_schedule(self.org, Schedule.REPEAT_NEVER, three_days_ago)
+        missed_once = create_schedule(self.org, Schedule.REPEAT_NEVER, three_days_ago)
+        future_once = create_schedule(self.org, Schedule.REPEAT_NEVER, tomorrow)
         child_daily = create_schedule(child, Schedule.REPEAT_DAILY, three_days_ago)
+        staff_daily = create_schedule(staff_suspended, Schedule.REPEAT_DAILY, three_days_ago)
         other_org = create_schedule(self.org2, Schedule.REPEAT_DAILY, three_days_ago)
 
+        missed_bcast = self.create_broadcast(
+            self.admin, {"eng": {"text": "Hi"}}, contacts=[self.joe], schedule=missed_once
+        )
+
         flow = self.create_flow("Test")
+        missed_trigger = Trigger.create(
+            self.org,
+            self.admin,
+            Trigger.TYPE_SCHEDULE,
+            flow,
+            schedule=create_schedule(self.org, Schedule.REPEAT_NEVER, three_days_ago),
+            contacts=[self.joe],
+        )
         archived = Trigger.create(
             self.org,
             self.admin,
             Trigger.TYPE_SCHEDULE,
             flow,
             schedule=create_schedule(self.org, Schedule.REPEAT_DAILY, three_days_ago),
+            groups=[self.create_group("Testers", contacts=[])],
         )
         archived.archive(self.admin)
 
@@ -61,11 +78,15 @@ class ScheduleTest(TembaTest):
             sched.refresh_from_db()
             self.assertEqual(paused, sched.is_paused, f"unexpected is_paused for schedule #{sched.id}")
 
+        # a child suspended for its own reason isn't affected by its parent's status
+        staff_suspended.suspend(Org.RESTRICTED_STAFF)
+        assert_paused(staff_daily, True)
+
         # a billing suspension cascades to children, so pauses their schedules too
         self.org.restrict(Org.RESTRICTED_BILLING)
         self.org.suspend()
 
-        for sched in (daily, once, child_daily, archived.schedule):
+        for sched in (daily, missed_once, future_once, child_daily, missed_trigger.schedule, archived.schedule):
             assert_paused(sched, True)
         assert_paused(other_org, False)
 
@@ -77,18 +98,29 @@ class ScheduleTest(TembaTest):
         assert_paused(archived.schedule, True)
         archived.archive(self.admin)
 
-        # reactivating resumes them, except that of an archived trigger, skipping missed repeats but not one-offs
+        # reactivating resumes them, except those of an archived trigger or a child suspended for its own reason
         self.org.reactivate()
 
-        for sched in (daily, once, child_daily):
+        for sched in (daily, future_once, child_daily):
             assert_paused(sched, False)
         assert_paused(archived.schedule, True)
+        assert_paused(staff_daily, True)
 
+        # skipping missed repeats
         self.assertGreater(daily.next_fire, timezone.now())
         self.assertGreater(child_daily.next_fire, timezone.now())
-        self.assertEqual(three_days_ago, once.next_fire)
+        self.assertEqual(tomorrow, future_once.next_fire)
 
-        # and restoring the trigger now resumes it too
+        # and deleting missed one-offs along with their broadcast or trigger
+        self.assertFalse(Schedule.objects.filter(id__in=(missed_once.id, missed_trigger.schedule_id)).exists())
+        missed_bcast.refresh_from_db()
+        missed_trigger.refresh_from_db()
+        self.assertFalse(missed_bcast.is_active)
+        self.assertIsNone(missed_bcast.schedule)
+        self.assertFalse(missed_trigger.is_active)
+        self.assertIsNone(missed_trigger.schedule)
+
+        # restoring the trigger now resumes it too
         archived.restore(self.admin)
         assert_paused(archived.schedule, False)
         self.assertGreater(archived.schedule.next_fire, timezone.now())
