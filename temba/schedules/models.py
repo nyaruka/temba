@@ -78,7 +78,7 @@ class Schedule(models.Model):
     def create(cls, org, start_time, repeat_period, repeat_days_of_week=None, now=None):
         assert not repeat_days_of_week or set(repeat_days_of_week).issubset(cls.DAYS_OF_WEEK_OFFSET)
 
-        schedule = cls(org=org, repeat_period=repeat_period)
+        schedule = cls(org=org, repeat_period=repeat_period, is_paused=org.status == org.STATUS_SUSPENDED)
         schedule.update_schedule(start_time, repeat_period, repeat_days_of_week, now=now)
         return schedule
 
@@ -256,13 +256,39 @@ class Schedule(models.Model):
         """
         return Schedule.DAYS_OF_WEEK_OFFSET[d.weekday()]
 
+    @classmethod
+    def pause_for_orgs(cls, org_ids):
+        """
+        Pauses all schedules of the given orgs, e.g. because they've been suspended
+        """
+        cls.objects.filter(org_id__in=org_ids, is_paused=False).update(is_paused=True)
+
+    @classmethod
+    def resume_for_orgs(cls, org_ids):
+        """
+        Resumes the paused schedules of the given orgs, except those of archived triggers
+        """
+        now = timezone.now()
+        paused = cls.objects.filter(org_id__in=org_ids, is_paused=True).exclude(trigger__is_archived=True)
+
+        for schedule in paused.select_related("org"):
+            schedule.resume(now=now)
+
     def pause(self):
         self.is_paused = True
         self.save(update_fields=("is_paused",))
 
-    def resume(self):
+    def resume(self, now=None):
+        """
+        Resumes this schedule, skipping any repeats missed while it was paused so they don't all fire at once
+        """
+        now = now or timezone.now()
+
         self.is_paused = False
-        self.save(update_fields=("is_paused",))
+        if self.repeat_period != Schedule.REPEAT_NEVER and self.next_fire < now:
+            self.next_fire = self.calculate_next_fire(now)
+
+        self.save(update_fields=("is_paused", "next_fire"))
 
     def __repr__(self):  # pragma: no cover
         return f'<Schedule: id={self.id} repeat="{self.get_display()}" next={str(self.next_fire)}>'
