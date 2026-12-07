@@ -274,6 +274,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertEqual(Campaign.objects.filter(id=campaign.id).exclude(deleted_on=None).count(), 1)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=False).count(), 3)
+        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign).exclude(deleted_on=None).count(), 3)
 
     def test_list(self):
         list_url = reverse("campaigns.campaign_list")

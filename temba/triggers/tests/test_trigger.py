@@ -600,6 +600,7 @@ class TriggerTest(TembaTest):
 
         trigger.refresh_from_db()
         self.assertFalse(trigger.is_active)
+        self.assertIsNotNone(trigger.deleted_on)
         self.assertIsNone(trigger.schedule)
 
         self.assertEqual(0, Schedule.objects.count())

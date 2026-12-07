@@ -169,14 +169,16 @@ class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     )
 
     target_url = models.URLField(help_text=_("The URL that we will call when our ruleset is reached"))
+    deleted_on = models.DateTimeField(null=True)
 
     def as_json(self):  # pragma: needs cover
         return dict(id=self.id, resthook=self.resthook.slug, target_url=self.target_url, created_on=self.created_on)
 
     def soft_delete(self, user):
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=["is_active", "modified_on", "modified_by"])
+        self.save(update_fields=["is_active", "deleted_on", "modified_on", "modified_by"])
 
         # update our parent as well
         self.resthook.modified_by = user

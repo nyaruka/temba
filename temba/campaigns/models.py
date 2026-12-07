@@ -360,6 +360,7 @@ class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
     event_type = models.CharField(max_length=1, choices=TYPE_CHOICES, default=TYPE_FLOW)
     status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_READY)
     fire_version = models.IntegerField(default=0)  # updated when the scheduling values below are changed
+    deleted_on = models.DateTimeField(null=True)
 
     # the schedule: a datetime field and an offset
     relative_to = models.ForeignKey(ContactField, on_delete=models.PROTECT, related_name="campaign_events")
@@ -613,9 +614,9 @@ class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
         """
 
         self.is_active = False
+        self.deleted_on = timezone.now()
         self.modified_by = user
-        self.modified_on = timezone.now()
-        self.save(update_fields=("is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("is_active", "deleted_on", "modified_by", "modified_on"))
 
         self.delete_fire_counts()
 
