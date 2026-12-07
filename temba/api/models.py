@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.models import Org, OrgRole
 from temba.utils import audit
-from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, LegacyIsActiveMixin, ModifiedByMixin
+from temba.utils.models import CreatedByMixin, DeletedOnMixin, JSONAsTextField, ModifiedByMixin
 from temba.utils.text import generate_secret
 
 logger = logging.getLogger(__name__)
@@ -142,7 +142,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
     def soft_delete(self, user):
         # soft delete any active subscribers
-        for s in self.subscribers.filter(is_active=True):
+        for s in self.subscribers.filter(deleted_on=None):
             s.soft_delete(user)
 
         # then ourselves
@@ -159,7 +159,7 @@ class Resthook(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         return str(self.slug)
 
 
-class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
+class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     Represents a subscriber on a specific resthook within one of our flows.
     """
@@ -169,16 +169,14 @@ class ResthookSubscriber(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
     )
 
     target_url = models.URLField(help_text=_("The URL that we will call when our ruleset is reached"))
-    deleted_on = models.DateTimeField(null=True)
 
     def as_json(self):  # pragma: needs cover
         return dict(id=self.id, resthook=self.resthook.slug, target_url=self.target_url, created_on=self.created_on)
 
     def soft_delete(self, user):
-        self.is_active = False
         self.deleted_on = timezone.now()
         self.modified_by = user
-        self.save(update_fields=["is_active", "deleted_on", "modified_on", "modified_by"])
+        self.save(update_fields=["deleted_on", "modified_on", "modified_by"])
 
         # update our parent as well
         self.resthook.modified_by = user

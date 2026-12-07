@@ -866,11 +866,11 @@ class CampaignEventsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEn
     pagination_class = CreatedOnCursorPagination
 
     def derive_queryset(self):
-        return self.model.objects.filter(campaign__org=self.request.org, is_active=True)
+        return self.model.objects.filter(campaign__org=self.request.org, deleted_on=None)
 
     def filter_queryset(self, queryset):
         params = self.request.query_params
-        queryset = queryset.filter(is_active=True)
+        queryset = queryset.filter(deleted_on=None)
         org = self.request.org
 
         # filter by UUID (optional)
@@ -1579,7 +1579,7 @@ class FieldsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
             )
             .annotate(
                 campaignevent_count=SubqueryCount(
-                    CampaignEvent.objects.filter(relative_to__id=OuterRef("id"), is_active=True)
+                    CampaignEvent.objects.filter(relative_to__id=OuterRef("id"), deleted_on=None)
                 )
             )
         )
@@ -2001,7 +2001,7 @@ class GroupsEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, BaseEndpoint):
 
     def perform_destroy(self, instance):
         # if there are still dependencies, give up
-        if instance.triggers.filter(is_active=True, is_archived=False).exists():
+        if instance.triggers.filter(deleted_on=None, is_archived=False).exists():
             raise InvalidQueryError("Group is being used by triggers which must be archived first.")
 
         if instance.campaigns.filter(deleted_on=None).exists():
@@ -2689,7 +2689,7 @@ class ResthookSubscribersEndpoint(ListAPIMixin, WriteAPIMixin, DeleteAPIMixin, B
     lookup_params = {"id": "id"}
 
     def get_queryset(self):
-        return self.model.objects.filter(resthook__org=self.request.org, is_active=True)
+        return self.model.objects.filter(resthook__org=self.request.org, deleted_on=None)
 
     def filter_queryset(self, queryset):
         params = self.request.query_params

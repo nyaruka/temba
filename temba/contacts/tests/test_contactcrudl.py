@@ -1393,8 +1393,8 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
             translations={"eng": {"text": "Inactive"}},
             base_language="eng",
         )
-        inactive.is_active = False
-        inactive.save(update_fields=("is_active",))
+        inactive.deleted_on = timezone.now()
+        inactive.save(update_fields=("deleted_on",))
 
         # an event on a field whose value is so early that the event time isn't representable -> omitted
         due = self.create_field("due", "Due On", value_type=ContactField.TYPE_DATETIME)

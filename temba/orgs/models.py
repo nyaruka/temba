@@ -1176,7 +1176,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         campaign_prefetches = (
             Prefetch(
                 "events",
-                queryset=CampaignEvent.objects.filter(event_type=CampaignEvent.TYPE_FLOW, is_active=True),
+                queryset=CampaignEvent.objects.filter(event_type=CampaignEvent.TYPE_FLOW, deleted_on=None),
                 to_attr="flow_events",
             ),
             "flow_events__flow",
@@ -1220,7 +1220,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
                         deps.update(campaigns_by_group[d])
 
         if include_triggers:
-            all_triggers = self.triggers.filter(is_archived=False, is_active=True).select_related("flow")
+            all_triggers = self.triggers.filter(is_archived=False, deleted_on=None).select_related("flow")
             for trigger in all_triggers:
                 dependencies[trigger] = {trigger.flow}
 
@@ -1687,7 +1687,7 @@ class DefinitionExport(ExportType):
 
         # add triggers for the selected flows
         for flow in flows:
-            components.update(flow.triggers.filter(is_active=True, is_archived=False))
+            components.update(flow.triggers.filter(deleted_on=None, is_archived=False))
 
         export_defs = org.export_definitions(f"https://{org.get_brand_domain()}", components)
 

@@ -23,7 +23,7 @@ class TriggersEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
 
     def derive_queryset(self):
         org = self.request.org
-        base = Trigger.objects.filter(org=org, is_active=True)
+        base = Trigger.objects.filter(org=org, deleted_on=None)
 
         # `archived` is resolved before the type folders so a future Folder member with a colliding name can't
         # silently change this query's shape

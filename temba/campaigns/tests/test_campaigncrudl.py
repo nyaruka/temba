@@ -237,7 +237,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # should have called mailroom reschedule the campaign's event
         self.assertEqual(
-            [call(self.org, campaign.events.filter(is_active=True).get())], mr_mocks.calls["campaign_schedule"]
+            [call(self.org, campaign.events.filter(deleted_on=None).get())], mr_mocks.calls["campaign_schedule"]
         )
 
         # can't update archived campaign
@@ -257,7 +257,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         self.assertEqual(Campaign.objects.filter(id=campaign.id, deleted_on=None).count(), 1)
-        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=True).count(), 3)
+        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, deleted_on=None).count(), 3)
 
         delete_url = reverse("campaigns.campaign_delete", args=[campaign.uuid])
 
@@ -270,10 +270,10 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=campaign)
 
         self.assertEqual(Campaign.objects.filter(id=campaign.id, deleted_on=None).count(), 0)
-        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=True).count(), 0)
+        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, deleted_on=None).count(), 0)
 
         self.assertEqual(Campaign.objects.filter(id=campaign.id).exclude(deleted_on=None).count(), 1)
-        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, is_active=False).count(), 3)
+        self.assertEqual(CampaignEvent.objects.filter(campaign=campaign, deleted_on__isnull=False).count(), 3)
         self.assertEqual(CampaignEvent.objects.filter(campaign=campaign).exclude(deleted_on=None).count(), 3)
 
     def test_list(self):

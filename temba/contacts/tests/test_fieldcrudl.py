@@ -430,8 +430,8 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
             flow=flow,
             delivery_hour=20,
         )
-        inactive_campaignevent.is_active = False
-        inactive_campaignevent.save(update_fields=("is_active",))
+        inactive_campaignevent.deleted_on = timezone.now()
+        inactive_campaignevent.save(update_fields=("deleted_on",))
 
         usages_url = reverse("contacts.contactfield_usages", args=[field.key])
 
@@ -499,7 +499,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # and that the campaign event is gone
         campaign_event.refresh_from_db()
-        self.assertFalse(campaign_event.is_active)
+        self.assertIsNotNone(campaign_event.deleted_on)
 
         # a field with hard dependents can't be deleted
         response = self.assertDeleteFetch(delete_age_url, [self.admin])

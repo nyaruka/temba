@@ -290,7 +290,7 @@ class CampaignEventField(TembaModelField):
     model = CampaignEvent
 
     def get_queryset(self):
-        return self.model.objects.filter(campaign__org=self.context["org"], is_active=True)
+        return self.model.objects.filter(campaign__org=self.context["org"], deleted_on=None)
 
 
 class ChannelField(TembaModelField):

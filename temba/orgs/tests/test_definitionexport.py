@@ -213,7 +213,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         self.import_file("flows/survey_campaign.json")
 
         campaign = Campaign.objects.filter(deleted_on=None).last()
-        event = campaign.events.filter(is_active=True).last()
+        event = campaign.events.filter(deleted_on=None).last()
 
         # create a contact and place her into our campaign
         sally = self.create_contact("Sally", phone="+12345", fields={"survey_start": "10-05-2025 12:30:10"})
@@ -224,7 +224,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
 
         # get our latest campaign and event
         new_campaign = Campaign.objects.filter(deleted_on=None).last()
-        new_event = campaign.events.filter(is_active=True).last()
+        new_event = campaign.events.filter(deleted_on=None).last()
 
         # same campaign, modified by the import, but new event
         self.assertEqual(campaign.id, new_campaign.id)
@@ -487,10 +487,10 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
             )
             self.assertEqual(1, Campaign.objects.filter(org=self.org, is_archived=False).count())
             self.assertEqual(
-                4, CampaignEvent.objects.filter(campaign__org=self.org, event_type="F", is_active=True).count()
+                4, CampaignEvent.objects.filter(campaign__org=self.org, event_type="F", deleted_on=None).count()
             )
             self.assertEqual(
-                2, CampaignEvent.objects.filter(campaign__org=self.org, event_type="M", is_active=True).count()
+                2, CampaignEvent.objects.filter(campaign__org=self.org, event_type="M", deleted_on=None).count()
             )
             self.assertEqual(2, Trigger.objects.filter(org=self.org, trigger_type="K", is_archived=False).count())
             self.assertEqual(1, Trigger.objects.filter(org=self.org, trigger_type="C", is_archived=False).count())

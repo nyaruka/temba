@@ -908,7 +908,7 @@ class OrgTest(TembaTest):
         self.assertIsNotNone(mother_reg.deleted_on)
 
         subscriber.refresh_from_db()
-        self.assertFalse(subscriber.is_active)
+        self.assertIsNotNone(subscriber.deleted_on)
 
         # no more resthooks!
         response = self.client.get(resthook_url)

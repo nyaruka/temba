@@ -443,7 +443,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("flows.flow_update", args=[flow.uuid])
 
         def assert_triggers(expected: list):
-            actual = list(flow.triggers.filter(trigger_type="K", is_active=True).values("keywords", "is_archived"))
+            actual = list(flow.triggers.filter(trigger_type="K", deleted_on=None).values("keywords", "is_archived"))
             self.assertCountEqual(actual, expected)
 
         self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])

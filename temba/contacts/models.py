@@ -484,7 +484,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
             if value_type and existing.value_type != value_type:
                 # no changing away from datetime if we have campaign events
                 is_date = existing.value_type == ContactField.TYPE_DATETIME
-                if is_date and existing.campaign_events.filter(is_active=True).exists():
+                if is_date and existing.campaign_events.filter(deleted_on=None).exists():
                     raise ValueError(f"Cannot change type for field '{key}' while it is used in campaigns.")
 
                 existing.value_type = value_type
@@ -545,7 +545,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     def get_dependents(self):
         dependents = super().get_dependents()
         dependents["group"] = self.dependent_groups.filter(deleted_on=None)
-        dependents["campaign_event"] = self.campaign_events.filter(is_active=True)
+        dependents["campaign_event"] = self.campaign_events.filter(deleted_on=None)
         return dependents
 
     def get_access(self, user) -> str:
@@ -724,7 +724,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
         results = []
         for campaign in campaigns:
             for event in campaign.events.all():
-                if not event.is_active:
+                if event.deleted_on:
                     continue
 
                 field = event.relative_to
@@ -1805,7 +1805,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin,
     def get_dependents(self):
         dependents = super().get_dependents()
         dependents["campaign"] = self.campaigns.filter(deleted_on=None)
-        dependents["trigger"] = self.triggers.filter(is_active=True)
+        dependents["trigger"] = self.triggers.filter(deleted_on=None)
         return dependents
 
     def soft_delete(self, user, immediate: bool = False):
@@ -1819,7 +1819,7 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin,
 
         self.query_fields.clear()
 
-        for trigger in self.triggers.filter(is_active=True):
+        for trigger in self.triggers.filter(deleted_on=None):
             trigger.soft_delete(user)
 
         super().soft_delete(user)

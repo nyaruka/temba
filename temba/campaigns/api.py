@@ -43,7 +43,7 @@ class CampaignsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
             order = Lower("name").desc() if desc else Lower("name").asc()
         elif key == "events":
             # annotate so the database can order by the count of active events
-            qs = qs.annotate(sort_count=Count("events", filter=Q(events__is_active=True)))
+            qs = qs.annotate(sort_count=Count("events", filter=Q(events__deleted_on=None)))
             order = "-sort_count" if desc else "sort_count"
         elif key == "contacts":
             # the group's member count is the sum of its unsquashed count rows

@@ -1005,7 +1005,7 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
                 logger.error(f"Unable to sync a deleted android channel: {str(e)}", exc_info=True)
 
         # any triggers associated with our channel get archived and soft deleted
-        for trigger in self.triggers.filter(is_active=True):
+        for trigger in self.triggers.filter(deleted_on=None):
             try:
                 trigger.archive(user)
             except Exception as e:
