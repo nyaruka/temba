@@ -1328,7 +1328,22 @@ class ChannelCRUDL(SmartCRUDL):
         @cached_property
         def owner(self) -> Msg | Call | None:
             if self.kwargs["reftype"] == "msg":
-                return get_object_or_404(Msg, uuid=UUID(self.kwargs["refid"]), org=self.request.org)
+                msg = get_object_or_404(Msg, uuid=UUID(self.kwargs["refid"]), org=self.request.org)
+
+                # a message spoken or keyed in during a call has no logs of its own, they're the call's
+                if msg.msg_type == Msg.TYPE_VOICE:
+                    call = (
+                        Call.objects.filter(
+                            org=self.request.org,
+                            channel=msg.channel,
+                            contact=msg.contact,
+                            created_on__lte=msg.created_on,
+                        )
+                        .order_by("-created_on")
+                        .first()
+                    )
+                    return call or msg
+                return msg
             elif self.kwargs["reftype"] == "call":
                 return get_object_or_404(Call, uuid=UUID(self.kwargs["refid"]), org=self.request.org)
             return None

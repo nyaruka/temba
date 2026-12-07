@@ -663,6 +663,24 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("https://foo.bar/call1", response.context["logs"][0]["http_logs"][0]["url"])
         self.assertEqual("https://foo.bar/call2", response.context["logs"][1]["http_logs"][0]["url"])
 
+        # a message from during a call has no logs of its own, so its logs are those of the call
+        ivr_msg = self.create_outgoing_msg(contact, "Press one", channel=self.channel, voice=True, status="W")
+        ivr_msg_logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", ivr_msg.uuid])
+        response = self.assertReadFetch(ivr_msg_logs_url, [self.admin], context_object=self.channel)
+        self.assertEqual(call2, response.context["call"])
+        self.assertIsNone(response.context["msg"])
+        self.assertEqual(1, len(response.context["logs"]))
+        self.assertEqual("https://foo.bar/call3", response.context["logs"][0]["http_logs"][0]["url"])
+
+        # unless there's no call it could have been part of
+        other_contact = self.create_contact("Jim", phone="+12067799192")
+        orphan_msg = self.create_outgoing_msg(other_contact, "Press one", channel=self.channel, voice=True, status="W")
+        orphan_logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", orphan_msg.uuid])
+        response = self.assertReadFetch(orphan_logs_url, [self.admin], context_object=self.channel)
+        self.assertEqual(orphan_msg, response.context["msg"])
+        self.assertIsNone(response.context["call"])
+        self.assertEqual([], response.context["logs"])
+
         # can't view the logs of a call in a different workspace
         call2.org = self.org2
         call2.save(update_fields=("org",))
