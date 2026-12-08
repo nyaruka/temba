@@ -10,9 +10,7 @@ from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from smartmin.views import SmartTemplateView
 
-from django.conf import settings
 from django.db.models import OuterRef, Prefetch, Q
-from django.utils.module_loading import import_string
 from django.utils.translation import gettext_lazy as _
 
 from temba.archives.models import Archive
@@ -164,7 +162,6 @@ class BaseEndpoint(BaseAPIView):
     authentication_classes = (APISessionAuthentication, APITokenAuthentication, APIBasicAuthentication)
     permission_classes = (SSLPermission, APIPermission)
     renderer_classes = (DocumentationRenderer, JSONRenderer)
-    throttle_classes = (import_string(settings.API_THROTTLE_CLASS),)
     throttle_scope = "v2"
 
 

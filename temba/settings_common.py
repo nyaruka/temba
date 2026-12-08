@@ -886,6 +886,7 @@ CELERY_BEAT_SCHEDULE = {
 # -----------------------------------------------------------------------------------
 
 REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_CLASSES": ["temba.api.support.OrgUserRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "v2": "3600/hour",
         "v2.contacts": "3600/hour",
@@ -898,9 +899,6 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "temba.api.support.temba_exception_handler",
 }
 REST_HANDLE_EXCEPTIONS = not TESTING
-
-# lets a deployment change how API usage is counted, e.g. with a subclass that stores it differently
-API_THROTTLE_CLASS = "temba.api.support.OrgUserRateThrottle"
 
 # -----------------------------------------------------------------------------------
 # Compression
