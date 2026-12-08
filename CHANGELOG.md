@@ -1,3 +1,7 @@
+## v26.3.264 (2026-12-08)
+ * Link call events in the history to the call's channel logs instead of voice messages
+ * Drop is_active from triggers, campaign events and resthook subscribers and re-add scheduled trigger constraint on deleted_on
+
 ## v26.3.263 (2026-12-08)
  * Switch readers to deleted_on and remove is_active from the model for triggers, campaign events and resthook subscribers
 
