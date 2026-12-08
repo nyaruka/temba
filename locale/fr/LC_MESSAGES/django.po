@@ -3370,6 +3370,22 @@ msgstr "par ex. nouvelle-inscription"
 msgid "This event name has already been used."
 msgstr "Ce nom d'événement a déjà été utilisé."
 
+msgid "Require two-factor authentication"
+msgstr "Exiger l'authentification à deux facteurs"
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr "Empêche les utilisateurs d'accéder à cet espace de travail tant qu'ils ne l'ont pas activée sur leur compte."
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] "%(count)d utilisateur ne l'a pas encore activée."
+msgstr[1] "%(count)d utilisateurs ne l'ont pas encore activée."
+msgstr[2] "%(count)d utilisateurs ne l'ont pas encore activée."
+
+msgid "Enable two-factor authentication on your own account before requiring it."
+msgstr "Activez l'authentification à deux facteurs sur votre propre compte avant de l'exiger."
+
 msgid "State and district names will be searched against this country."
 msgstr "Les noms d'états et de districts seront recherchés dans ce pays."
 
@@ -4082,6 +4098,13 @@ msgstr "Journaux"
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
 msgstr "Vous n'êtes membre d'aucun espace de travail et vous avez besoin d'une invitation pour continuer."
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s exige l'authentification à deux facteurs. Activez-la sur votre compte pour continuer."
+
+msgid "Switch Workspace"
+msgstr "Changer d'espace de travail"
 
 msgid "Profile"
 msgstr "Profil"
@@ -5791,6 +5814,9 @@ msgstr "Votre espace de travail est <b>%(org)s</b>"
 msgid "which is in the <b>%(timezone)s</b> timezone."
 msgstr "qui se situe dans le fuseau horaire <b>%(timezone)s</b> ."
 
+msgid "Users need two-factor authentication to access it."
+msgstr "Les utilisateurs ont besoin de l'authentification à deux facteurs pour y accéder."
+
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."
 msgstr "Sélectionnez tous les éléments ci-dessous que vous souhaitez inclure dans votre exportation. Nous les avons regroupés en fonction des flux et des campagnes qui fonctionnent les uns avec les autres. Tous les déclencheurs associés seront automatiquement inclus dans l'exportation."
 
@@ -5900,9 +5926,6 @@ msgstr "Espace de travail différent"
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
 msgstr "La page que vous demandez appartient à un autre de vos espaces de travail, <b>%(org)s</b>. Pour la consulter, vous devrez basculer vers cet espace de travail."
-
-msgid "Switch Workspace"
-msgstr "Changer d'espace de travail"
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."
 msgstr "Si vous disposez d'un fichier d'export avec des flux et / ou des campagnes, sélectionnez-le ci-dessous pour l'importer dans votre espace de travail."

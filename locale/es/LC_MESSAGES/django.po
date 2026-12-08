@@ -3370,6 +3370,22 @@ msgstr "p. ej. nuevo-registro"
 msgid "This event name has already been used."
 msgstr "Este nombre de evento ya está en uso."
 
+msgid "Require two-factor authentication"
+msgstr "Requerir autenticación de dos factores"
+
+msgid "Stops users accessing this workspace until they enable it on their account."
+msgstr "Impide que los usuarios accedan a este workspace hasta que la activen en su cuenta."
+
+#, python-format
+msgid "%(count)d user hasn't enabled it yet."
+msgid_plural "%(count)d users haven't enabled it yet."
+msgstr[0] "%(count)d usuario aún no la ha activado."
+msgstr[1] "%(count)d usuarios aún no la han activado."
+msgstr[2] "%(count)d usuarios aún no la han activado."
+
+msgid "Enable two-factor authentication on your own account before requiring it."
+msgstr "Active la autenticación de dos factores en su propia cuenta antes de requerirla."
+
 msgid "State and district names will be searched against this country."
 msgstr "Los nombres de estados y distritos se buscarán en este país."
 
@@ -4082,6 +4098,13 @@ msgstr "Registros"
 
 msgid "You are not a member of any workspaces and need an invitation to continue."
 msgstr "No es miembro de ningún workspace y necesita una invitación para continuar."
+
+#, python-format
+msgid "%(org)s requires two-factor authentication. Enable it on your account to continue."
+msgstr "%(org)s requiere autenticación de dos factores. Actívela en su cuenta para continuar."
+
+msgid "Switch Workspace"
+msgstr "Cambiar de workspace"
 
 msgid "Profile"
 msgstr "Perfil"
@@ -5791,6 +5814,9 @@ msgstr "Su workspace es <b> %(org)s </b>"
 msgid "which is in the <b>%(timezone)s</b> timezone."
 msgstr "que se encuentra en la zona horaria <b> %(timezone)s </b>."
 
+msgid "Users need two-factor authentication to access it."
+msgstr "Los usuarios necesitan autenticación de dos factores para acceder a él."
+
 msgid "Select all of the items below that you would like to include in your export. We've grouped them together based on which flows and campaigns work with each other. Any related triggers will automatically be included in the export."
 msgstr "Seleccione todos los elementos a continuación que le gustaría incluir en su exportación. Los hemos agrupado según los flujos y campañas que funcionan entre sí. Todos los activadores relacionados se incluirán automáticamente en la exportación."
 
@@ -5900,9 +5926,6 @@ msgstr "Workspace diferente"
 #, python-format
 msgid "The page you are requesting belongs to one of your other workspaces, <b>%(org)s</b>. To see it, you will need to switch to that workspace."
 msgstr "La página que está solicitando pertenece a otro de sus workspaces, <b>%(org)s</b>. Para verla, deberá cambiar a ese workspace."
-
-msgid "Switch Workspace"
-msgstr "Cambiar de workspace"
 
 msgid "If you have an export file with flows and or campaigns, select it below to import it into your workspace."
 msgstr "Si tiene un archivo de exportación con flujos o campañas, selecciónelo a continuación para importarlo a su workspace."

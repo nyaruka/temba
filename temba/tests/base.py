@@ -174,6 +174,17 @@ class TembaTest(SmartminTest):
             session.update({"org_id": choose_org.id})
             session.save()
 
+    def login_with_sso(self, user, *, choose_org=None):
+        """
+        Logs in the given user with a session that records them as having logged in with SSO
+        """
+        self.login(user, choose_org=choose_org)
+
+        session = self.client.session
+        session["account_authentication_methods"] = [{"method": "socialaccount", "at": 0, "provider": "google"}]
+        session["account_authentication_methods_user"] = str(user.pk)
+        session.save()
+
     def load_json(self, path: str, substitutions=None) -> dict:
         """
         Loads a JSON test file from a path relative to the test data directory

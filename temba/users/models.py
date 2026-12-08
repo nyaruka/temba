@@ -17,6 +17,14 @@ from temba.utils.models.base import LegacyIDMixin, UUIDMixin
 from temba.utils.uuid import uuid4
 
 
+def get_sso_only_message(email: str):
+    """
+    Returns the error for an email address whose domain requires SSO, or None.
+    """
+    domain = email.rsplit("@", 1)[-1].lower() if email else ""
+    return {d.lower(): m for d, m in settings.SSO_ONLY_DOMAINS.items()}.get(domain)
+
+
 class UserManager(AuthUserManager):
     @classmethod
     def normalize_email(cls, email: str) -> str:
@@ -173,6 +181,27 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
         self.emailaddress_set.update_or_create(
             email=self.email, defaults={"email": self.email, "primary": True, "verified": verified}
         )
+
+    @property
+    def is_sso_only(self) -> bool:
+        """
+        Returns whether this user's email domain is one that can only login with SSO.
+        """
+
+        return bool(get_sso_only_message(self.email))
+
+    def is_sso_session(self, request) -> bool:
+        """
+        Returns whether this user can only login with SSO, and that is how they logged into the given request's
+        session. Their email domain alone isn't enough, as a session can predate its domain becoming SSO only or the
+        user changing to an address on it.
+        """
+        from allauth.account.internal.flows.login import get_authentication_records
+
+        if not self.is_sso_only:
+            return False
+
+        return any(r.get("method") == "socialaccount" for r in get_authentication_records(request, self))
 
     @property
     def is_mfa_enabled(self) -> bool:

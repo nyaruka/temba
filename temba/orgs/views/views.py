@@ -30,7 +30,7 @@ from django.utils import timezone
 from django.utils.encoding import DjangoUnicodeDecodeError, force_str
 from django.utils.functional import cached_property
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 from temba.api.models import Resthook
 from temba.campaigns.models import Campaign
@@ -345,6 +345,7 @@ class UserCRUDL(SmartCRUDL):
                 fields = ("first_name", "last_name", "avatar", "language")
 
         form_class = Form
+        mfa_exempt = True  # part of the account pages where two-factor authentication is set up
         success_url = "@orgs.user_edit"
         success_message = _("Your profile has been updated successfully.")
         submit_button_name = _("Save")
@@ -1070,6 +1071,7 @@ class OrgCRUDL(SmartCRUDL):
         form_class = SwitchForm
         fields = ("other_org", "next")
         title = _("Switch Workspaces")
+        mfa_exempt = True  # so that users can leave for a workspace that doesn't require it
 
         def pre_process(self, request, *args, **kwargs):
             # make sure the other_org is valid
@@ -1138,6 +1140,7 @@ class OrgCRUDL(SmartCRUDL):
         form_class = Form
         fields = ("organization",)
         title = _("Select your Workspace")
+        mfa_exempt = True  # so that users can leave for a workspace that doesn't require it
         submit_button_name = _("Submit")
 
         def pre_process(self, request, *args, **kwargs):
@@ -1153,12 +1156,15 @@ class OrgCRUDL(SmartCRUDL):
                         return HttpResponseRedirect(f"{reverse('staff.org_list')}?filter=active")
 
                 else:
-                    # grab the most recent org membership
-                    membership = (
+                    # grab the most recent org membership, preferring orgs which don't require two-factor
+                    # authentication that the user doesn't have, as they'd only be sent away from one that does
+                    memberships = list(
                         OrgMembership.objects.filter(user=user, org__in=user_orgs)
+                        .select_related("org")
                         .order_by(F("last_seen_on").desc(nulls_last=True), "-id")
-                        .first()
                     )
+                    accessible = [m for m in memberships if not m.org.needs_mfa(user, request)]
+                    membership = (accessible or memberships or [None])[0]
 
                     if membership:
                         org = membership.org
@@ -1439,6 +1445,50 @@ class OrgCRUDL(SmartCRUDL):
         class Form(forms.ModelForm):
             name = forms.CharField(max_length=128, label=_("Name"), widget=InputWidget())
             timezone = TimeZoneFormField(label=_("Timezone"), widget=SelectWidget(attrs={"searchable": True}))
+            require_mfa = forms.BooleanField(
+                required=False,
+                label=_("Require two-factor authentication"),
+                help_text=_("Stops users accessing this workspace until they enable it on their account."),
+                widget=CheckboxWidget(),
+            )
+
+            def __init__(self, request, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+
+                self.request = request
+
+                # say how many users this would keep out, leaving out those whose email domain can only login with SSO
+                org = self.instance
+                missing = User.objects.filter(is_active=True, is_system=False, authenticator__isnull=True)
+                missing = missing.filter(Q(orgmembership__org=org) | Q(groups__admin_orgs=org))
+                for domain in settings.SSO_ONLY_DOMAINS:
+                    missing = missing.exclude(email__iendswith=f"@{domain}")
+
+                num_missing = missing.distinct().count()
+                if num_missing:
+                    field = self.fields["require_mfa"]
+                    field.help_text = "%s %s" % (
+                        field.help_text,
+                        ngettext(
+                            "%(count)d user hasn't enabled it yet.",
+                            "%(count)d users haven't enabled it yet.",
+                            num_missing,
+                        )
+                        % {"count": num_missing},
+                    )
+
+            def clean(self):
+                cleaned_data = super().clean()
+
+                # don't let users lock themselves out - as a form error because a checkbox only shows its own on hover
+                user = self.request.user
+                is_member = self.instance.get_user_role(user) is not None
+                if cleaned_data.get("require_mfa") and is_member:
+                    if not (user.is_mfa_enabled or user.is_sso_session(self.request)):
+                        raise forms.ValidationError(
+                            _("Enable two-factor authentication on your own account before requiring it.")
+                        )
+                return cleaned_data
 
             class Meta:
                 model = Org
@@ -1447,8 +1497,28 @@ class OrgCRUDL(SmartCRUDL):
 
         form_class = Form
 
+        def get_form_kwargs(self):
+            kwargs = super().get_form_kwargs()
+            kwargs["request"] = self.request
+            return kwargs
+
         def derive_exclude(self):
             return ["language"] if len(settings.LANGUAGES) == 1 else []
+
+        def derive_initial(self):
+            initial = super().derive_initial()
+            initial["require_mfa"] = self.object.require_mfa
+            return initial
+
+        def pre_save(self, obj):
+            obj = super().pre_save(obj)
+
+            # as a new dict so that it's seen as changed
+            config = {k: v for k, v in obj.config.items() if k != Org.CONFIG_REQUIRE_MFA}
+            if self.form.cleaned_data["require_mfa"]:
+                config[Org.CONFIG_REQUIRE_MFA] = True
+            obj.config = config
+            return obj
 
     class Locations(FormaxSectionMixin, InferOrgMixin, OrgPermsMixin, ScopedUpdateMixin, SmartUpdateView):
         class CountryForm(forms.ModelForm):
