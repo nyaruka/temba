@@ -1,3 +1,6 @@
+## v26.3.263 (2026-12-08)
+ * Switch readers to deleted_on and remove is_active from the model for triggers, campaign events and resthook subscribers
+
 ## v26.3.262 (2026-12-07)
  * Pause the schedules of suspended workspaces
  * Add deleted_on to triggers, campaign events and resthook subscribers and write it on soft delete
