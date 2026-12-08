@@ -1,3 +1,7 @@
+## v26.3.265 (2026-12-08)
+ * Link voice messages in the history to the channel logs of their call
+ * Set the API throttle class with DRF's DEFAULT_THROTTLE_CLASSES
+
 ## v26.3.264 (2026-12-08)
  * Link call events in the history to the call's channel logs instead of voice messages
  * Drop is_active from triggers, campaign events and resthook subscribers and re-add scheduled trigger constraint on deleted_on
