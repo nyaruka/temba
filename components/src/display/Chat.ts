@@ -113,6 +113,8 @@ export interface ContactEvent {
 export interface MsgEvent extends ContactEvent {
   msg: Msg;
   optin?: ObjectReference;
+  /** The call a voice message was spoken or keyed in during. */
+  call_uuid?: string;
   _status?: {
     created_on: string;
     status: 'wired' | 'sent' | 'delivered' | 'read' | 'errored' | 'failed';
@@ -2111,16 +2113,21 @@ export class Chat extends RapidElement {
 
     const isDeleted = message._deleted;
 
-    // a deleted message has its channel logs deleted too, and a voice message
-    // has none of its own (they're its call's), so neither gets a log link
-    const logsURL =
+    // a deleted message has its channel logs deleted too, so no log link, and
+    // a voice message has none of its own, so it links to its call's - unless
+    // it's from before voice messages recorded their call
+    const canShowLogs =
       !isDeleted &&
-      event.type !== 'ivr_created' &&
       this.showMessageLogsAfter &&
       message.created_on >= this.showMessageLogsAfter &&
-      message.msg.channel
-        ? `/channels/channel/logs/${message.msg.channel.uuid}/msg/${event.uuid}/`
-        : null;
+      message.msg.channel;
+    const logsURL = !canShowLogs
+      ? null
+      : message.call_uuid
+        ? `/channels/channel/logs/${message.msg.channel.uuid}/call/${message.call_uuid}/`
+        : event.type !== 'ivr_created'
+          ? `/channels/channel/logs/${message.msg.channel.uuid}/msg/${event.uuid}/`
+          : null;
 
     const deletedByText = isDeleted
       ? message._deleted.by_contact

@@ -316,7 +316,30 @@ describe('temba-chat channel logs', () => {
     );
   });
 
-  it("doesn't link to the channel log for a voice message", async () => {
+  it('links a voice message to the channel log of its call', async () => {
+    for (const event of [
+      withChannel(sent('msg-1', 'press one')),
+      withChannel(received('msg-1', '1'))
+    ]) {
+      const chat = await createChat();
+      chat.showMessageLogsAfter = new Date(0);
+
+      if (event.type === 'msg_created') {
+        event.type = 'ivr_created';
+      }
+      event.call_uuid = 'call-1';
+      chat.loadMessages([event]);
+
+      const link = await getLogLink(chat);
+      assert.isNotNull(link, event.type);
+      assert.equal(
+        link.getAttribute('href'),
+        '/channels/channel/logs/channel-1/call/call-1/'
+      );
+    }
+  });
+
+  it("doesn't link to the channel log for a voice message with no call", async () => {
     const chat = await createChat();
     chat.showMessageLogsAfter = new Date(0);
 
