@@ -1,0 +1,16 @@
+from django.db import migrations
+
+# anything that cleared is_active without setting deleted_on is caught up before the column goes
+SQL = """
+UPDATE triggers_trigger SET deleted_on = modified_on WHERE NOT is_active AND deleted_on IS NULL;
+ALTER TABLE triggers_trigger DROP COLUMN is_active;
+"""
+
+
+class Migration(migrations.Migration):
+    dependencies = [("triggers", "0053_remove_trigger_is_active")]
+
+    operations = [
+        migrations.RunSQL("SET LOCAL lock_timeout = '5s'"),
+        migrations.RunSQL(SQL),
+    ]
