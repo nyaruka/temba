@@ -1,45 +1,23 @@
-from django.db import migrations, models
-
-ADD_CONSTRAINT_SQL = """
-ALTER TABLE triggers_trigger ADD CONSTRAINT triggers_scheduled_trigger_has_schedule CHECK (
-    NOT (trigger_type = 'S') OR schedule_id IS NOT NULL OR deleted_on IS NOT NULL
-) NOT VALID"""
+from django.db import migrations
 
 
 class Migration(migrations.Migration):
     dependencies = [("triggers", "0052_backfill_trigger_deleted_on")]
 
-    # catches up anything soft deleted without deleted_on since the backfill, so the scheduled trigger constraint can
-    # be rebuilt on deleted_on, and is_active is only removed from the model state, with a database default so this
-    # release can still insert rows. The constraint is validated by the next migration, outside of this lock.
+    # catches up anything soft deleted without deleted_on since the backfill, and is_active is only removed from the
+    # model state, with a database default so this release can still insert rows. The scheduled trigger constraint is
+    # dropped as it's on is_active, which this release no longer writes. It's re-added on deleted_on once the previous
+    # release, which can still clear a trigger's schedule without setting deleted_on, is gone.
     operations = [
         migrations.RunSQL("SET LOCAL lock_timeout = '5s'"),
         migrations.RunSQL(
             "UPDATE triggers_trigger SET deleted_on = modified_on WHERE NOT is_active AND deleted_on IS NULL"
         ),
+        migrations.RemoveConstraint(model_name="trigger", name="triggers_scheduled_trigger_has_schedule"),
         migrations.SeparateDatabaseAndState(
-            state_operations=[
-                migrations.RemoveConstraint(model_name="trigger", name="triggers_scheduled_trigger_has_schedule"),
-                migrations.AddConstraint(
-                    model_name="trigger",
-                    constraint=models.CheckConstraint(
-                        condition=models.Q(
-                            models.Q(("trigger_type", "S"), _negated=True),
-                            ("schedule__isnull", False),
-                            ("deleted_on__isnull", False),
-                            _connector="OR",
-                        ),
-                        name="triggers_scheduled_trigger_has_schedule",
-                    ),
-                ),
-                migrations.RemoveField(model_name="trigger", name="is_active"),
-            ],
+            state_operations=[migrations.RemoveField(model_name="trigger", name="is_active")],
             database_operations=[
-                migrations.RunSQL(
-                    "ALTER TABLE triggers_trigger DROP CONSTRAINT triggers_scheduled_trigger_has_schedule"
-                ),
-                migrations.RunSQL(ADD_CONSTRAINT_SQL),
-                migrations.RunSQL("ALTER TABLE triggers_trigger ALTER COLUMN is_active SET DEFAULT TRUE"),
+                migrations.RunSQL("ALTER TABLE triggers_trigger ALTER COLUMN is_active SET DEFAULT TRUE")
             ],
         ),
     ]

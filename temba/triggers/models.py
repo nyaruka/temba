@@ -485,11 +485,3 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
     class Meta:
         verbose_name = _("Trigger")
         verbose_name_plural = _("Triggers")
-
-        constraints = [
-            # ensure that scheduled triggers have a schedule
-            models.CheckConstraint(
-                condition=~Q(trigger_type="S") | Q(schedule__isnull=False) | Q(deleted_on__isnull=False),
-                name="triggers_scheduled_trigger_has_schedule",
-            ),
-        ]
