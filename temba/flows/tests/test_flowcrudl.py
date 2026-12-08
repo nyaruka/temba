@@ -450,7 +450,16 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         )
         update_url = reverse("flows.flow_update", args=[flow.uuid])
 
-        self.assertUpdateFetch(update_url, [self.admin], form_fields={"keyword_triggers": []})
+        self.assertUpdateFetch(
+            update_url,
+            [self.admin],
+            form_fields={
+                "name": "Test",
+                "keyword_triggers": [],
+                "expires_after_minutes": 4320,
+                "ignore_triggers": False,
+            },
+        )
         self.assertUpdateSubmit(
             update_url,
             self.admin,
