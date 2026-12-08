@@ -121,7 +121,7 @@ const renderEntityPill = (
   if (opts.href && opts.sheetTitle) {
     return html`<a
       href=${opts.href}
-      aria-label=${opts.sheetTitle}
+      data-sheet-title=${opts.sheetTitle}
       @click=${openLinkInSheet}
       style=${linkStyle}
       >${pill}</a

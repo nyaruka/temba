@@ -26,7 +26,9 @@ describe('renderCallEvent', () => {
       expect(link.getAttribute('href')).to.equal(
         '/channels/channel/logs/channel-1/call/call-1/'
       );
-      expect(link.getAttribute('aria-label')).to.equal('Channel log');
+      // the pill's own text stays its accessible name
+      expect(link.hasAttribute('aria-label')).to.be.false;
+      expect(link.dataset.sheetTitle).to.equal('Channel log');
     }
   });
 

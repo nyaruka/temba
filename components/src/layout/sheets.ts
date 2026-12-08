@@ -26,7 +26,8 @@ const getSharedSheet = (): Sheet => {
 /**
  * A click handler for a link to a view which opens in a sheet elsewhere, e.g.
  * a message's channel logs, to open it in one over the page. The view gives
- * its own header and icon, and the link's label stands in until it loads.
+ * its own header and icon, and the link's `data-sheet-title`, or failing that
+ * its label, stands in until it loads.
  *
  * The click is the link's alone - it goes no further, so that neither a row
  * the link is in nor the page takes it as its own to navigate with. One asking
@@ -42,6 +43,6 @@ export const openLinkInSheet = (event: MouseEvent): void => {
   event.preventDefault();
   getSharedSheet().showTitled(
     link.getAttribute('href'),
-    link.getAttribute('aria-label') || ''
+    link.dataset.sheetTitle || link.getAttribute('aria-label') || ''
   );
 };
