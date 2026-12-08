@@ -296,6 +296,9 @@ class BroadcastCRUDL(SmartCRUDL):
         modal_header_bg = "#8e5ea7"
         modal_header_text = "#fff"
 
+        def get_queryset(self):
+            return super().get_queryset().filter(schedule__isnull=False)
+
         def derive_readonly_servicing(self):
             return self.request.POST.get("update-current_step") == "schedule"
 

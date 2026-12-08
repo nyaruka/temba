@@ -260,6 +260,15 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
         )
         self.assertEqual(403, response.status_code)
 
+    def test_update_unscheduled(self):
+        broadcast = self.create_broadcast(self.admin, {"eng": {"text": "Hello"}}, contacts=[self.joe])
+        update_url = reverse("msgs.broadcast_update", args=[broadcast.uuid])
+        self.login(self.admin)
+
+        response = self.client.post(update_url, {"update-current_step": "schedule", "wizard_goto_step": "schedule"})
+
+        self.assertEqual(404, response.status_code)
+
     def test_update(self):
         language = self.org.flow_languages[0]
         updated_text = {language: {"text": "Updated broadcast"}}
