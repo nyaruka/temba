@@ -245,6 +245,7 @@
 's4cd6a179bc317596': `Canal añadido`,
 's4da18bec52bf5648': `Tu canal de Android no está conectado`,
 's4dce693da0c0c7f7': `Importes de saldo`,
+'s4e585eeea351a038': `contiene`,
 's4fa8414c37c75316': `Sin difusiones`,
 's4fd78d90908a11f0': `Seguir`,
 's4fe4be083a6a7b13': `3 minutos`,

@@ -438,6 +438,36 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("Ticket", flow.name)
         self.assertEqual(10, flow.expires_after_minutes)
 
+    def test_update_flow_with_phrase_trigger(self):
+        flow = self.create_flow("Test")
+        phrase_trigger = Trigger.create(
+            self.org,
+            self.admin,
+            Trigger.TYPE_KEYWORD,
+            flow,
+            keywords=["talk to sales", "sales"],
+            match_type=Trigger.MATCH_PHRASE,
+        )
+        update_url = reverse("flows.flow_update", args=[flow.uuid])
+
+        self.assertUpdateFetch(update_url, [self.admin], form_fields={"keyword_triggers": []})
+        self.assertUpdateSubmit(
+            update_url,
+            self.admin,
+            {"name": "Renamed", "keyword_triggers": ["help"], "expires_after_minutes": 10},
+        )
+        flow.refresh_from_db()
+        self.assertUpdateSubmit(
+            update_url,
+            self.admin,
+            {"name": "Renamed", "keyword_triggers": ["sales"], "expires_after_minutes": 10},
+            form_errors={"keyword_triggers": '"sales" is already used by a phrase trigger for this flow.'},
+            object_unchanged=flow,
+        )
+        phrase_trigger.refresh_from_db()
+        self.assertFalse(phrase_trigger.is_archived)
+        self.assertEqual(["talk to sales", "sales"], phrase_trigger.keywords)
+
     def test_update_messaging_flow(self):
         flow = self.create_flow("Test")
         update_url = reverse("flows.flow_update", args=[flow.uuid])
