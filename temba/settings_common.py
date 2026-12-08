@@ -899,6 +899,9 @@ REST_FRAMEWORK = {
 }
 REST_HANDLE_EXCEPTIONS = not TESTING
 
+# lets a deployment change how API usage is counted, e.g. with a subclass that stores it differently
+API_THROTTLE_CLASS = "temba.api.support.OrgUserRateThrottle"
+
 # -----------------------------------------------------------------------------------
 # Compression
 # -----------------------------------------------------------------------------------
