@@ -41,7 +41,6 @@ from ..support import (
     InvalidQueryError,
     LabelMsgUUIDCursorPagination,
     ModifiedOnCursorPagination,
-    OrgUserRateThrottle,
     UUIDCursorPagination,
     record_deprecated,
 )
@@ -163,7 +162,6 @@ class BaseEndpoint(BaseAPIView):
     authentication_classes = (APISessionAuthentication, APITokenAuthentication, APIBasicAuthentication)
     permission_classes = (SSLPermission, APIPermission)
     renderer_classes = (DocumentationRenderer, JSONRenderer)
-    throttle_classes = (OrgUserRateThrottle,)
     throttle_scope = "v2"
 
 

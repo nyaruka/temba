@@ -886,6 +886,7 @@ CELERY_BEAT_SCHEDULE = {
 # -----------------------------------------------------------------------------------
 
 REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_CLASSES": ["temba.api.support.OrgUserRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {
         "v2": "3600/hour",
         "v2.contacts": "3600/hour",
