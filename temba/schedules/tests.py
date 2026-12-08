@@ -117,7 +117,7 @@ class ScheduleTest(TembaTest):
         missed_trigger.refresh_from_db()
         self.assertFalse(missed_bcast.is_active)
         self.assertIsNone(missed_bcast.schedule)
-        self.assertFalse(missed_trigger.is_active)
+        self.assertIsNotNone(missed_trigger.deleted_on)
         self.assertIsNone(missed_trigger.schedule)
 
         # restoring the trigger now resumes it too

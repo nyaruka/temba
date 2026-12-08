@@ -354,7 +354,7 @@ class CampaignEventCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         self.assertEqual(response.status_code, 302)
-        event = CampaignEvent.objects.get(is_active=True, offset=-3)
+        event = CampaignEvent.objects.get(deleted_on=None, offset=-3)
 
         self.assertEqual(-3, event.offset)
         self.assertEqual(13, event.delivery_hour)

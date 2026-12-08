@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.channels.models import Channel
 from temba.contacts.omnibox import omnibox_serialize
@@ -461,7 +462,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             self.admin,
             {"channel": channel1.id, "flow": flow1.id},
             new_obj_query=Trigger.objects.filter(
-                trigger_type=Trigger.TYPE_NEW_CONVERSATION, is_active=True, is_archived=False, channel=channel1
+                trigger_type=Trigger.TYPE_NEW_CONVERSATION, deleted_on=None, is_archived=False, channel=channel1
             ),
             success_status=200,
         )
@@ -481,7 +482,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             self.admin,
             {"channel": channel2.id, "flow": flow1.id},
             new_obj_query=Trigger.objects.filter(
-                trigger_type=Trigger.TYPE_NEW_CONVERSATION, is_active=True, is_archived=False, channel=channel2
+                trigger_type=Trigger.TYPE_NEW_CONVERSATION, deleted_on=None, is_archived=False, channel=channel2
             ),
             success_status=200,
         )
@@ -978,7 +979,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             flow1,
             keywords=["inactive"],
             match_type=Trigger.MATCH_ONLY_WORD,
-            is_active=False,
+            deleted_on=timezone.now(),
         )
         Trigger.create(
             self.org2, self.admin, Trigger.TYPE_KEYWORD, flow3, keywords=["other"], match_type=Trigger.MATCH_ONLY_WORD
@@ -1099,7 +1100,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             flow,
             keywords=["inactive"],
             match_type=Trigger.MATCH_ONLY_WORD,
-            is_active=False,
+            deleted_on=timezone.now(),
         )
         Trigger.create(
             self.org2,
@@ -1217,17 +1218,16 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             flow,
             keywords=["simon"],
             match_type=Trigger.MATCH_ONLY_WORD,
-            is_active=True,
         )
 
         def archived_keywords() -> set:
-            return {t.keywords[0] for t in Trigger.objects.filter(org=self.org, is_active=True, is_archived=True)}
+            return {t.keywords[0] for t in Trigger.objects.filter(org=self.org, deleted_on=None, is_archived=True)}
 
         # cannot bulk delete an active trigger
         self.client.post(archived_url, {"action": "delete", "objects": str(trigger7.uuid)})
 
         trigger7.refresh_from_db()
-        self.assertTrue(trigger7.is_active)
+        self.assertIsNone(trigger7.deleted_on)
 
         # cannot bulk delete a mix of active and archived triggers
         self.client.post(
@@ -1238,7 +1238,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             <= archived_keywords()
         )
         trigger7.refresh_from_db()
-        self.assertTrue(trigger7.is_active)
+        self.assertIsNone(trigger7.deleted_on)
 
         # can bulk delete archived triggers
         self.client.post(archived_url, {"action": "delete", "objects": [str(trigger3.uuid), str(trigger4.uuid)]})
@@ -1254,7 +1254,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # check that the active trigger is unaffected by the bulk "delete all"
         trigger7.refresh_from_db()
-        self.assertTrue(trigger7.is_active)
+        self.assertIsNone(trigger7.deleted_on)
 
     def test_archived_restore_limit(self):
         flow = self.create_flow("Test")

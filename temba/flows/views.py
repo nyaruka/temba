@@ -579,7 +579,7 @@ class FlowCRUDL(SmartCRUDL):
             existing_keywords = set()
 
             # update existing keyword triggers for this flow, archiving any that are no longer valid
-            for trigger in flow.triggers.filter(trigger_type=Trigger.TYPE_KEYWORD, is_archived=False, is_active=True):
+            for trigger in flow.triggers.filter(trigger_type=Trigger.TYPE_KEYWORD, is_archived=False, deleted_on=None):
                 if set(trigger.keywords).issubset(new_keywords):
                     existing_keywords.update(trigger.keywords)
                 else:
@@ -597,7 +597,7 @@ class FlowCRUDL(SmartCRUDL):
                     groups=None,
                     exclude_groups=None,
                     is_archived=True,
-                    is_active=True,
+                    deleted_on=None,
                 ).first()
 
                 if archived:
@@ -1618,7 +1618,7 @@ class FlowCRUDL(SmartCRUDL):
 
         def _can_archive(self, flow) -> bool:
             return not CampaignEvent.objects.filter(
-                is_active=True, flow=flow, campaign__org=flow.org, campaign__is_archived=False
+                deleted_on=None, flow=flow, campaign__org=flow.org, campaign__is_archived=False
             ).exists()
 
     class Assets(OrgPermsMixin, SmartTemplateView):

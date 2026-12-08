@@ -290,7 +290,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
             schedule=schedule1,
         )
         self.assertEqual(1, group3.triggers.count())
-        self.assertEqual(trigger1, group3.triggers.get(is_active=True, keywords=trigger1.keywords))
+        self.assertEqual(trigger1, group3.triggers.get(deleted_on=None, keywords=trigger1.keywords))
 
         # create a group which is used by a flow (soft), a trigger (soft), and a campaign (hard dependency)
         group4 = self.create_group("Group 4", contacts=[])
@@ -359,7 +359,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # check that the trigger is deleted
         trigger1.refresh_from_db()
-        self.assertFalse(trigger1.is_active)
+        self.assertIsNotNone(trigger1.deleted_on)
 
         # a group with hard dependents can't be deleted
         response = self.assertDeleteFetch(delete_group4_url, [self.admin])
@@ -376,7 +376,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # check that the trigger is not deleted
         trigger2.refresh_from_db()
-        self.assertTrue(trigger2.is_active)
+        self.assertIsNone(trigger2.deleted_on)
 
         # check that the campaign is not deleted
         campaign1.refresh_from_db()

@@ -1036,7 +1036,7 @@ class ContactFieldWriteSerializer(WriteSerializer):
         return value
 
     def validate_type(self, value):
-        if self.instance and self.instance.campaign_events.filter(is_active=True).exists() and value != "datetime":
+        if self.instance and self.instance.campaign_events.filter(deleted_on=None).exists() and value != "datetime":
             raise serializers.ValidationError("Can't change type of date field being used by campaign events.")
 
         return self.TYPES.get(value, self.VALUE_TYPES.get(value))
@@ -1777,7 +1777,7 @@ class ResthookSubscriberWriteSerializer(WriteSerializer):
 
         # make sure this combination doesn't already exist
         if ResthookSubscriber.objects.filter(
-            resthook=resthook, target_url=target_url, is_active=True
+            resthook=resthook, target_url=target_url, deleted_on=None
         ):  # pragma: needs cover
             raise serializers.ValidationError("URL is already subscribed to this event.")
 

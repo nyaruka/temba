@@ -116,7 +116,6 @@ class ResthooksEndpointTest(APITest):
 
         # subscriber should no longer be active
         hook2_subscriber.refresh_from_db()
-        self.assertFalse(hook2_subscriber.is_active)
         self.assertIsNotNone(hook2_subscriber.deleted_on)
 
         # try to delete without providing id

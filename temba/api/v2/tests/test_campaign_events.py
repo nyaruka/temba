@@ -387,7 +387,7 @@ class CampaignEventsEndpointTest(APITest):
         # delete an event by UUID
         self.assertDelete(endpoint_url + f"?uuid={event1.uuid}", self.editor)
 
-        self.assertFalse(CampaignEvent.objects.filter(id=event1.id, is_active=True).exists())
+        self.assertFalse(CampaignEvent.objects.filter(id=event1.id, deleted_on=None).exists())
 
         # can't make changes to events on archived campaigns
         campaign1.archive(self.admin)

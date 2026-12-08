@@ -896,7 +896,7 @@ class ContactFieldForm(UniqueNameMixin, forms.ModelForm):
 
         if self.instance and self.instance.id:
             if (
-                self.instance.campaign_events.filter(is_active=True).exists()
+                self.instance.campaign_events.filter(deleted_on=None).exists()
                 and value_type != ContactField.TYPE_DATETIME
             ):
                 raise forms.ValidationError(_("Can't change type of date field being used by campaign events."))

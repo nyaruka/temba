@@ -3,6 +3,7 @@ from unittest.mock import call, patch
 from django_valkey import get_valkey_connection
 
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.campaigns.models import Campaign, CampaignEvent
 from temba.contacts.models import ContactField, ContactGroup
@@ -277,8 +278,8 @@ class FlowTest(TembaTest, CRUDLTestMixin):
         flow.is_archived = False
         flow.save(update_fields=("is_archived",))
 
-        campaign_event.is_active = False
-        campaign_event.save(update_fields=("is_active",))
+        campaign_event.deleted_on = timezone.now()
+        campaign_event.save(update_fields=("deleted_on",))
 
         # can archive if the campaign is not archived with no active event
         Flow.apply_action_archive(self.admin, Flow.objects.filter(pk=flow.pk))
@@ -863,7 +864,7 @@ class FlowTest(TembaTest, CRUDLTestMixin):
 
         # our campaign event and trigger should no longer be active
         event1.refresh_from_db()
-        self.assertFalse(event1.is_active)
+        self.assertIsNotNone(event1.deleted_on)
 
         trigger.refresh_from_db()
-        self.assertFalse(trigger.is_active)
+        self.assertIsNotNone(trigger.deleted_on)

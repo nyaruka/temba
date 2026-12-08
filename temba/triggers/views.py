@@ -45,7 +45,7 @@ class Folder(Enum):
         return self.name.lower()
 
     def get_count(self, org) -> int:
-        return org.triggers.filter(trigger_type__in=self.types, is_active=True, is_archived=False).count()
+        return org.triggers.filter(trigger_type__in=self.types, deleted_on=None, is_archived=False).count()
 
     @classmethod
     def from_slug(cls, slug: str):
@@ -196,7 +196,7 @@ class TriggerCRUDL(SmartCRUDL):
             org = self.request.org
             menu = []
 
-            org_triggers = org.triggers.filter(is_active=True)
+            org_triggers = org.triggers.filter(deleted_on=None)
             menu.append(
                 self.create_menu_item(
                     name=_("Active"),
@@ -359,7 +359,7 @@ class TriggerCRUDL(SmartCRUDL):
         submit_button_name = _("Save")
 
         def get_queryset(self):
-            return Trigger.objects.filter(is_active=True)
+            return Trigger.objects.filter(deleted_on=None)
 
         def get_form_class(self):
             return self.object.type.form
@@ -460,7 +460,7 @@ class TriggerCRUDL(SmartCRUDL):
         def pre_process(self, request, *args, **kwargs):
             # if they have no triggers and no search performed, send them to create page. Counted directly rather
             # than via get_queryset, which is empty on a preview GET.
-            obj_count = request.org.triggers.filter(is_active=True).count()
+            obj_count = request.org.triggers.filter(deleted_on=None).count()
             if obj_count == 0 and not request.GET.get("search", ""):
                 return HttpResponseRedirect(reverse("triggers.trigger_create"))
 

@@ -250,7 +250,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         flow.refresh_from_db()
         self.assertTrue(flow.has_issues)
         self.assertNotIn(channel1, flow.channel_dependencies.all())
-        self.assertEqual(0, channel1.triggers.filter(is_active=True).count())
+        self.assertEqual(0, channel1.triggers.filter(deleted_on=None).count())
         self.assertEqual(0, channel1.incidents.filter(ended_on=None).count())
         self.assertEqual(0, channel1.template_translations.count())
 
@@ -259,7 +259,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
 
         # other channel should be unaffected
         self.assertEqual(1, channel2.msgs.filter(status="E").count())
-        self.assertEqual(1, channel2.triggers.filter(is_active=True).count())
+        self.assertEqual(1, channel2.triggers.filter(deleted_on=None).count())
         self.assertEqual(1, channel2.incidents.filter(ended_on=None).count())
         self.assertEqual(1, channel2.template_translations.count())
 
@@ -317,14 +317,14 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         with patch("requests.post") as mock_post:
             mock_post.return_value = MockResponse(200, json.dumps({"success": True}))
             Trigger.create(self.org, self.admin, Trigger.TYPE_NEW_CONVERSATION, flow, channel=channel)
-            self.assertEqual(1, channel.triggers.filter(is_active=True).count())
+            self.assertEqual(1, channel.triggers.filter(deleted_on=None).count())
 
         with patch("requests.delete") as mock_delete:
             mock_delete.return_value = MockResponse(400, "error")
 
             channel.soft_delete(self.admin)
-            self.assertEqual(0, channel.triggers.filter(is_active=True).count())
-            self.assertEqual(1, channel.triggers.filter(is_active=False).count())
+            self.assertEqual(0, channel.triggers.filter(deleted_on=None).count())
+            self.assertEqual(1, channel.triggers.filter(deleted_on__isnull=False).count())
             self.assertIsNotNone(channel.deleted_on)
 
     @mock_mailroom

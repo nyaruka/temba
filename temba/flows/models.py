@@ -348,7 +348,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
 
         # single query to get IDs of all flows used by active campaigns
         campaign_flow_ids = set(
-            CampaignEvent.objects.filter(is_active=True, flow__in=flows, campaign__is_archived=False).values_list(
+            CampaignEvent.objects.filter(deleted_on=None, flow__in=flows, campaign__is_archived=False).values_list(
                 "flow_id", flat=True
             )
         )
@@ -549,7 +549,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         self.save(update_fields=("is_archived", "modified_by", "modified_on"))
 
         # archive our triggers as well
-        for trigger in self.triggers.filter(is_active=True):
+        for trigger in self.triggers.filter(deleted_on=None):
             trigger.archive(user)
 
         if interrupt_sessions:
@@ -946,8 +946,8 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
 
     def get_dependents(self):
         dependents = super().get_dependents()
-        dependents["campaign_event"] = self.campaign_events.filter(is_active=True)
-        dependents["trigger"] = self.triggers.filter(is_active=True)
+        dependents["campaign_event"] = self.campaign_events.filter(deleted_on=None)
+        dependents["trigger"] = self.triggers.filter(deleted_on=None)
         return dependents
 
     def get_engagement_timeline(self) -> dict:
@@ -1016,11 +1016,11 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
 
         # soft delete any campaign events that depend on this flow
-        for event in CampaignEvent.objects.filter(flow=self, is_active=True):
+        for event in CampaignEvent.objects.filter(flow=self, deleted_on=None):
             event.soft_delete(user)
 
         # soft delete any triggers that depend on this flow
-        for trigger in self.triggers.filter(is_active=True):
+        for trigger in self.triggers.filter(deleted_on=None):
             trigger.soft_delete(user)
 
         self.channel_dependencies.clear()

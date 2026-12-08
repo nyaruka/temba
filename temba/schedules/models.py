@@ -283,7 +283,7 @@ class Schedule(models.Model):
                 is_active=False, schedule=None
             )
             Trigger.objects.filter(org_id__in=org_ids, schedule_id__in=missed_once).update(
-                is_active=False, schedule=None
+                deleted_on=now, modified_on=now, schedule=None
             )
             cls.objects.filter(id__in=missed_once).delete()
 
