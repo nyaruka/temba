@@ -2111,9 +2111,11 @@ export class Chat extends RapidElement {
 
     const isDeleted = message._deleted;
 
-    // a deleted message has its channel logs deleted too, so no log link
+    // a deleted message has its channel logs deleted too, and a voice message
+    // has none of its own (they're its call's), so neither gets a log link
     const logsURL =
       !isDeleted &&
+      event.type !== 'ivr_created' &&
       this.showMessageLogsAfter &&
       message.created_on >= this.showMessageLogsAfter &&
       message.msg.channel
