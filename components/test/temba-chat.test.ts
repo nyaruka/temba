@@ -316,6 +316,17 @@ describe('temba-chat channel logs', () => {
     );
   });
 
+  it("doesn't link to the channel log for a voice message", async () => {
+    const chat = await createChat();
+    chat.showMessageLogsAfter = new Date(0);
+
+    const event = withChannel(sent('msg-1', 'press one'));
+    event.type = 'ivr_created';
+    chat.loadMessages([event]);
+
+    assert.isNull(await getLogLink(chat));
+  });
+
   it("doesn't link to the channel log for a deleted message", async () => {
     const chat = await createChat();
     chat.showMessageLogsAfter = new Date(0);

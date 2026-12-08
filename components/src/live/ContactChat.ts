@@ -1677,7 +1677,7 @@ export class ContactChat extends ContactStoreElement {
 
   public prerender(event: ContactEvent) {
     // use the unified renderEvent function with isSimulation = false
-    const rendered = renderEvent(event, false);
+    const rendered = renderEvent(event, false, this.showMessageLogsAfter);
 
     if (rendered) {
       event._rendered = {

@@ -38,6 +38,7 @@ export interface CallEvent extends ContactEvent {
   call?: {
     uuid: string;
     urn: string;
+    channel?: ObjectReference;
   };
 }
 
