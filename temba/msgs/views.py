@@ -410,6 +410,9 @@ class BroadcastCRUDL(SmartCRUDL):
         fields = ("uuid",)
         submit_button_name = _("Delete")
 
+        def get_queryset(self, **kwargs):
+            return super().get_queryset(**kwargs).filter(schedule__isnull=False)
+
         def post(self, request, *args, **kwargs):
             self.get_object().soft_delete(self.request.user)
 
