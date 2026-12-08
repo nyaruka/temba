@@ -1,3 +1,8 @@
+## v26.3.266 (2026-12-08)
+ * Let workspace admins require two-factor authentication
+ * Restrict broadcast edits to scheduled broadcasts
+ * Guard scheduled broadcast deletion against missing schedules
+
 ## v26.3.265 (2026-12-08)
  * Link voice messages in the history to the channel logs of their call
  * Set the API throttle class with DRF's DEFAULT_THROTTLE_CLASSES
