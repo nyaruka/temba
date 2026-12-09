@@ -1,3 +1,7 @@
+## v26.3.268 (2026-12-09)
+ * Add a status column type to content lists
+ * Add warn and off dots to dashboard rows
+
 ## v26.3.267 (2026-12-09)
  * Use a GitHub App token for CLA signatures
  * Replace Invitation.is_active with a status and keep finished invitations for 30 days
