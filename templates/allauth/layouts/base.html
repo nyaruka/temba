@@ -214,6 +214,10 @@
                   <a href="{{ profile_url_ }}">{% trans "Profile" %}</a>
                 </li>
               {% endif %}
+              {% url 'orgs.user_notifications' as notifications_url_ %}
+              <li class="{% if request.path == notifications_url_ %}active{% endif %}">
+                <a href="{{ notifications_url_ }}">{% trans "Notifications" %}</a>
+              </li>
               {% url 'account_email' as email_url_ %}
               {% if email_url_ %}
                 <li class="{% if request.path == email_url_ %}active{% endif %}">

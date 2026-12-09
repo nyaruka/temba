@@ -16,6 +16,12 @@
           You'll no longer get notification emails for the {{ org }} workspace. You'll still see notifications when you log in.
         {% endblocktrans %}
       </p>
+      <p class="mt-4">
+        {% url 'orgs.user_notifications' as notifications_url_ %}
+        {% blocktrans trimmed with url=notifications_url_ %}
+          To turn them back on, go to <a href="{{ url }}">your notification settings</a>.
+        {% endblocktrans %}
+      </p>
     {% else %}
       <div class="page-title mb-4">{% trans "Unsubscribe from notification emails" %}</div>
       <p class="mb-4">

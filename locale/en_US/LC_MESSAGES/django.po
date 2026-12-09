@@ -3236,6 +3236,9 @@ msgstr ""
 msgid "Your profile has been updated successfully."
 msgstr ""
 
+msgid "Notifications"
+msgstr ""
+
 msgid "Your invitation link is invalid. Please contact your workspace administrator."
 msgstr ""
 
@@ -3276,9 +3279,6 @@ msgid "Tickets"
 msgstr ""
 
 msgid "Knowledge Base"
-msgstr ""
-
-msgid "Notifications"
 msgstr ""
 
 msgid "Settings"
@@ -5641,6 +5641,10 @@ msgstr ""
 msgid "You'll no longer get notification emails for the %(org)s workspace. You'll still see notifications when you log in."
 msgstr ""
 
+#, python-format
+msgid "To turn them back on, go to <a href=\"%(url)s\">your notification settings</a>."
+msgstr ""
+
 msgid "Unsubscribe from notification emails"
 msgstr ""
 
@@ -5913,6 +5917,24 @@ msgid "2FA"
 msgstr ""
 
 msgid "No users"
+msgstr ""
+
+msgid "Email Notifications"
+msgstr ""
+
+msgid "Notification emails aren't sent until your email address is verified."
+msgstr ""
+
+msgid "Verify Email"
+msgstr ""
+
+msgid "Notifications always show when you log in. Emails that need urgent attention are sent whatever these settings."
+msgstr ""
+
+msgid "The change couldn't be saved. Please try again."
+msgstr ""
+
+msgid "You aren't a member of any workspaces."
 msgstr ""
 
 #, python-format

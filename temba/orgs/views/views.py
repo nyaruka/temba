@@ -23,7 +23,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import F, Prefetch, Q
 from django.db.models.functions import Lower
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -36,6 +36,7 @@ from temba.api.models import Resthook
 from temba.campaigns.models import Campaign
 from temba.flows.models import Flow
 from temba.formax import FormaxMixin, FormaxSectionMixin
+from temba.notifications.models import Notification
 from temba.tickets.models import Team
 from temba.utils import audit, json, languages, on_transaction_commit, str_to_bool
 from temba.utils.email import parse_smtp_url
@@ -49,6 +50,7 @@ from temba.utils.fields import (
 )
 from temba.utils.text import generate_secret
 from temba.utils.timezones import TimeZoneFormField
+from temba.utils.uuid import is_uuid
 from temba.utils.views.mixins import (
     ComponentFormMixin,
     ContextMenuMixin,
@@ -117,7 +119,7 @@ class IntegrationFormaxView(FormaxSectionMixin, ComponentFormMixin, OrgPermsMixi
 
 class UserCRUDL(SmartCRUDL):
     model = User
-    actions = ("list", "team", "update", "delete", "edit")
+    actions = ("list", "team", "update", "delete", "edit", "notifications")
 
     class List(RequireFeatureMixin, SpaMixin, BaseListView):
         require_feature = Org.FEATURE_USERS
@@ -366,6 +368,46 @@ class UserCRUDL(SmartCRUDL):
             initial["language"] = self.object.language
             initial["avatar"] = self.object.avatar
             return initial
+
+    class Notifications(SmartTemplateView):
+        """
+        Lets a user see and change whether they get notification emails for each workspace they're a member of
+        """
+
+        mfa_exempt = True  # part of the account pages where two-factor authentication is set up
+        title = _("Notifications")
+
+        def has_permission(self, request, *args, **kwargs):
+            return self.request.user.is_authenticated
+
+        def get_memberships(self):
+            return (
+                OrgMembership.objects.filter(user=self.request.user, org__deleted_on=None)
+                .select_related("org")
+                .order_by(Lower("org__name"))
+            )
+
+        def get_context_data(self, **kwargs):
+            context = super().get_context_data(**kwargs)
+            context["memberships"] = self.get_memberships()
+            context["is_verified"] = self.request.user.is_verified()
+            return context
+
+        def post(self, request, *args, **kwargs):
+            org_uuid = request.POST.get("org", "")
+            if not is_uuid(org_uuid):
+                raise Http404()
+
+            membership = get_object_or_404(self.get_memberships(), org__uuid=org_uuid)
+            enabled = str_to_bool(request.POST.get("email_notifications"))
+
+            if enabled and not membership.email_notifications:
+                membership.email_notifications = True
+                membership.save(update_fields=("email_notifications",))
+            elif not enabled and membership.email_notifications:
+                Notification.unsubscribe(membership)
+
+            return JsonResponse({"email_notifications": membership.email_notifications})
 
 
 class InvitationMixin:

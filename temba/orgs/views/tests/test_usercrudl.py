@@ -1,7 +1,11 @@
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from temba.orgs.models import Org, OrgRole
+from temba.contacts.models import ContactExport
+from temba.notifications.models import Notification
+from temba.notifications.types.builtin import ExportFinishedNotificationType
+from temba.orgs.models import Org, OrgMembership, OrgRole
 from temba.tests import CRUDLTestMixin, TembaTest
 from temba.tickets.models import Team
 
@@ -317,3 +321,84 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
             self.admin.refresh_from_db()
             self.assertEqual("Andy", self.admin.first_name)
             self.assertEqual("en-us", self.admin.language)
+
+    def test_notifications(self):
+        notifications_url = reverse("orgs.user_notifications")
+
+        self.assertRequestDisallowed(notifications_url, [None])
+
+        self.org2.add_user(self.admin, OrgRole.EDITOR)
+        deleted = Org.objects.create(
+            name="Deleted", timezone="Africa/Kigali", created_by=self.admin, modified_by=self.admin
+        )
+        deleted.add_user(self.admin, OrgRole.ADMINISTRATOR)
+        deleted.deleted_on = timezone.now()
+        deleted.save(update_fields=("deleted_on",))
+
+        membership = OrgMembership.objects.get(org=self.org, user=self.admin)
+        membership.email_notifications = False
+        membership.save(update_fields=("email_notifications",))
+
+        # lists their workspaces by name, except deleted ones, with whether each sends them emails
+        self.login(self.admin)
+        response = self.client.get(notifications_url)
+        self.assertEqual(
+            [membership, OrgMembership.objects.get(org=self.org2, user=self.admin)],
+            list(response.context["memberships"]),
+        )
+        self.assertContains(response, f'data-org="{self.org.uuid}"')
+        self.assertContains(response, "Email Notifications")
+        self.assertNotContains(response, "aren't sent until your email address is verified")
+
+        # warned when their email isn't verified, since then nothing is emailed anyway
+        self.admin.set_verified(False)
+        response = self.client.get(notifications_url)
+        self.assertContains(response, "aren't sent until your email address is verified")
+
+        # turn emails back on
+        response = self.client.post(notifications_url, {"org": str(self.org.uuid), "email_notifications": "true"})
+        self.assertEqual({"email_notifications": True}, response.json())
+
+        membership.refresh_from_db()
+        self.assertTrue(membership.email_notifications)
+
+        # turning them off cancels any waiting to be sent
+        export = ContactExport.create(self.org, self.admin)
+        ExportFinishedNotificationType.create(export)
+        notification = self.admin.notifications.get(export=export)
+        notification.email_status = Notification.EMAIL_STATUS_PENDING
+        notification.save(update_fields=("email_status",))
+
+        response = self.client.post(notifications_url, {"org": str(self.org.uuid), "email_notifications": "false"})
+        self.assertEqual({"email_notifications": False}, response.json())
+
+        membership.refresh_from_db()
+        self.assertFalse(membership.email_notifications)
+        notification.refresh_from_db()
+        self.assertEqual(Notification.EMAIL_STATUS_NONE, notification.email_status)
+
+        # other memberships unaffected
+        self.assertTrue(OrgMembership.objects.get(org=self.org2, user=self.admin).email_notifications)
+
+        # can't change workspaces they're not a member of, or deleted ones
+        for org in (self.org2, deleted):
+            OrgMembership.objects.filter(org=org, user=self.admin).update(email_notifications=True)
+        OrgMembership.objects.filter(org=self.org2, user=self.admin).delete()
+
+        for org in (self.org2, deleted):
+            response = self.client.post(notifications_url, {"org": str(org.uuid), "email_notifications": "false"})
+            self.assertEqual(404, response.status_code)
+
+        self.assertTrue(OrgMembership.objects.get(org=deleted, user=self.admin).email_notifications)
+
+        response = self.client.post(notifications_url, {"email_notifications": "false"})
+        self.assertEqual(404, response.status_code)
+
+        response = self.client.post(notifications_url, {"org": "abc", "email_notifications": "false"})
+        self.assertEqual(404, response.status_code)
+
+        # a user with no workspaces
+        user = self.create_user("nobody@textit.com")
+        self.login(user)
+        response = self.client.get(notifications_url)
+        self.assertContains(response, "You aren't a member of any workspaces.")

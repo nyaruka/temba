@@ -1,0 +1,71 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+
+{% block head-title %}
+  {% trans "Notifications" %}
+{% endblock head-title %}
+{% block content %}
+  <h1>{% trans "Email Notifications" %}</h1>
+  {% if not is_verified %}
+    <div class="mb-4">
+      <temba-alert level="warning">
+        {% trans "Notification emails aren't sent until your email address is verified." %}
+        {% url 'account_email' as email_url_ %}
+        <a href="{{ email_url_ }}">{% trans "Verify Email" %}</a>
+      </temba-alert>
+    </div>
+  {% endif %}
+  {% if memberships %}
+    <p class="help-text mb-4">
+      {% trans "Notifications always show when you log in. Emails that need urgent attention are sent whatever these settings." %}
+    </p>
+    <div id="email-notifications">
+      {% for membership in memberships %}
+        <div class="py-1">
+          <temba-toggle label="{{ membership.org.name }}" data-org="{{ membership.org.uuid }}" {% if membership.email_notifications %}checked{% endif %}> </temba-toggle>
+        </div>
+      {% endfor %}
+    </div>
+    <p id="email-notifications-error" class="mt-4 text-error" hidden>
+      {% trans "The change couldn't be saved. Please try again." %}
+    </p>
+  {% else %}
+    <p>{% trans "You aren't a member of any workspaces." %}</p>
+  {% endif %}
+{% endblock content %}
+{% block extra-script %}
+  {{ block.super }}
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      document.querySelectorAll("#email-notifications temba-toggle").forEach(function(toggle) {
+        toggle.addEventListener("change", function() {
+          // reverting a failed save fires change again, which mustn't post the old value back
+          if (toggle.reverting) {
+            toggle.reverting = false;
+            return;
+          }
+
+          var error = document.getElementById("email-notifications-error");
+          error.hidden = true;
+
+          var body = new FormData();
+          body.append("org", toggle.dataset.org);
+          body.append("email_notifications", toggle.checked ? "true" : "false");
+
+          fetchAjax("{% url 'orgs.user_notifications' %}", {
+            method: "POST",
+            body: body
+          }).then(function(response) {
+            if (!response.ok) {
+              throw new Error(response.status);
+            }
+          }).catch(function() {
+            toggle.reverting = true;
+            toggle.checked = !toggle.checked;
+            error.hidden = false;
+          });
+        });
+      });
+    });
+  </script>
+{% endblock extra-script %}
