@@ -105,6 +105,25 @@ describe('temba-content-list', () => {
     expect(statuses[2]).to.be.null;
   });
 
+  it('draws a sparkline column as a sparkline of each series', async () => {
+    const list = (await getList({
+      endpoint: '/test/assets/content-list/sparklines.json'
+    })) as ContentList;
+    list.columns = [
+      { key: 'name', label: 'Name' },
+      { key: 'activity', label: 'Activity', sparkline: true }
+    ];
+    await list.updateComplete;
+
+    const rows = Array.from(list.shadowRoot!.querySelectorAll('tr.row'));
+    const sparklines = rows.map((r) => r.querySelector('svg.sparkline'));
+
+    expect(sparklines[0]).to.not.be.null;
+
+    // a series of nothing but zeros is left blank
+    expect(sparklines[1]).to.be.null;
+  });
+
   it('rebuilds its column labels when the locale lands', async () => {
     // The workspace locale arrives long after the lists are constructed,
     // so the labels a list resolved before then have to be rebuilt -
