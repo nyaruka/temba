@@ -3144,6 +3144,12 @@ msgstr "Essa medida não está disponível"
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr "Se essa organização anonimiza o número de telefone dos contatos"
 
+msgid "Accepted"
+msgstr "Aceito"
+
+msgid "Revoked"
+msgstr "Revogado"
+
 #, python-format
 msgid "[%(name)s] Invitation to join workspace"
 msgstr "[%(name)s] Convite para entrar na área de trabalho"
@@ -5775,8 +5781,8 @@ msgid "Cancel Invitation"
 msgstr "Cancelar convite"
 
 #, python-format
-msgid "These are pending invitations to join your workspace. Invitations expire after %(days)s days."
-msgstr "Estes são os convites pendentes para entrar na sua área de trabalho. Os convites expiram após %(days)s dias."
+msgid "These are invitations to join your workspace. Pending invitations expire after %(days)s days, and are removed from this list %(retain)s days after being accepted, revoked or expiring."
+msgstr "Estes são os convites para entrar na sua área de trabalho. Os convites pendentes expiram após %(days)s dias e são removidos desta lista %(retain)s dias depois de serem aceitos, revogados ou expirarem."
 
 msgid "Sent On"
 msgstr "Enviado em"

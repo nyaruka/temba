@@ -43,7 +43,6 @@ from temba.utils.models import (
     CreatedByMixin,
     DeletedOnMixin,
     LegacyIDMixin,
-    LegacyIsActiveMixin,
     ModifiedByMixin,
     UUIDMixin,
     delete_in_batches,
@@ -1568,16 +1567,31 @@ class OrgImport(CreatedByMixin):
             self.save(update_fields=("status", "modified_on"))
 
 
-class Invitation(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
+class Invitation(CreatedByMixin, ModifiedByMixin):
     """
     An invitation to an e-mail address to join an org as a specific role.
     """
+
+    STATUS_PENDING = "P"
+    STATUS_ACCEPTED = "A"
+    STATUS_REVOKED = "R"
+    STATUS_EXPIRED = "E"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, _("Pending")),
+        (STATUS_ACCEPTED, _("Accepted")),
+        (STATUS_REVOKED, _("Revoked")),
+        (STATUS_EXPIRED, _("Expired")),
+    )
+
+    # how long invitations are kept, and shown to admins, once they're no longer pending
+    RETAIN_FOR = timedelta(days=30)
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="invitations")
     email = models.EmailField()
     secret = models.CharField(max_length=64, unique=True)
     role_code = models.CharField(max_length=1, choices=OrgRole.choices(), default=OrgRole.EDITOR.code)
     team = models.ForeignKey("tickets.Team", on_delete=models.PROTECT, null=True, related_name="invitations")
+    status = models.CharField(max_length=1, choices=STATUS_CHOICES, default=STATUS_PENDING)
 
     @classmethod
     def create(cls, org, user, email: str, role: OrgRole, *, team=None):
@@ -1624,16 +1638,21 @@ class Invitation(CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
 
         InvitationAcceptedNotificationType.create(self, user)
 
-        self._deactivate()
+        self._finish(self.STATUS_ACCEPTED)
 
-    def revoke(self, user=None):
-        self._deactivate(user)
+    def revoke(self, user):
+        self._finish(self.STATUS_REVOKED, user)
 
-    def _deactivate(self, user=None):
-        self.is_active = False
+    def expire(self):
+        self._finish(self.STATUS_EXPIRED)
+
+    def _finish(self, status: str, user=None):
+        assert self.status == self.STATUS_PENDING
+
+        self.status = status
         self.modified_on = timezone.now()
         self.modified_by = user or self.modified_by
-        self.save(update_fields=("is_active", "modified_by", "modified_on"))
+        self.save(update_fields=("status", "modified_by", "modified_on"))
 
 
 class ExportType:

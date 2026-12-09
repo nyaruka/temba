@@ -3140,6 +3140,12 @@ msgstr "Este slug no está disponible"
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr "Si esta organización anonimiza los números de teléfonos de sus contactos "
 
+msgid "Accepted"
+msgstr "Aceptada"
+
+msgid "Revoked"
+msgstr "Revocada"
+
 #, python-format
 msgid "[%(name)s] Invitation to join workspace"
 msgstr "[%(name)s] Invitación para unirse al workspace"
@@ -5771,8 +5777,8 @@ msgid "Cancel Invitation"
 msgstr "Cancelar invitación"
 
 #, python-format
-msgid "These are pending invitations to join your workspace. Invitations expire after %(days)s days."
-msgstr "Estas son invitaciones pendientes para unirse a su workspace. Las invitaciones caducan después de %(days)s días."
+msgid "These are invitations to join your workspace. Pending invitations expire after %(days)s days, and are removed from this list %(retain)s days after being accepted, revoked or expiring."
+msgstr "Estas son invitaciones para unirse a su workspace. Las invitaciones pendientes caducan después de %(days)s días y se eliminan de esta lista %(retain)s días después de ser aceptadas, revocadas o caducar."
 
 msgid "Sent On"
 msgstr "Enviado el"

@@ -42,7 +42,7 @@ class InviteAdapterMixin:
         # if we are working with an invite, mark it as accepted
         secret = request.session.pop("invite_secret", None)
         if secret:
-            invite = Invitation.objects.filter(secret=secret, is_active=True).first()
+            invite = Invitation.objects.filter(secret=secret, status=Invitation.STATUS_PENDING).first()
             if invite:
                 # this can happen if a SSO with a different email address is used
                 if user.email != User.objects.normalize_email(invite.email):  # pragma: no cover
@@ -72,7 +72,7 @@ class InviteAdapterMixin:
     def get_invite(self, request):
         secret = self.get_invite_secret(request)
 
-        return Invitation.objects.filter(secret=secret, is_active=True).first() if secret else None
+        return Invitation.objects.filter(secret=secret, status=Invitation.STATUS_PENDING).first() if secret else None
 
     def is_open_for_signup(self, request, sociallogin=None):
         # only users with a valid invite can create accounts, and with SSO only for the email the invite was sent to

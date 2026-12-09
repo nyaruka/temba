@@ -19,7 +19,7 @@ from temba import mailroom
 from temba.channels.models import ChannelLog
 from temba.contacts.models import URN, ContactURN
 from temba.msgs.models import Msg
-from temba.orgs.models import Org, OrgRole
+from temba.orgs.models import Invitation, Org, OrgRole
 from temba.orgs.views.base import (
     BaseCreateModal,
     BaseDeleteModal,
@@ -208,7 +208,7 @@ class TeamCRUDL(SmartCRUDL):
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
             context["has_agents"] = self.object.get_users().exists()
-            context["has_invitations"] = self.object.invitations.filter(is_active=True).exists()
+            context["has_invitations"] = self.object.invitations.filter(status=Invitation.STATUS_PENDING).exists()
             return context
 
     class List(RequireFeatureMixin, SpaMixin, ContextMenuMixin, BaseListView):

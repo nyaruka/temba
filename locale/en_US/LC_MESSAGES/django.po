@@ -3117,6 +3117,12 @@ msgstr ""
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr ""
 
+msgid "Accepted"
+msgstr ""
+
+msgid "Revoked"
+msgstr ""
+
 #, python-format
 msgid "[%(name)s] Invitation to join workspace"
 msgstr ""
@@ -5732,7 +5738,7 @@ msgid "Cancel Invitation"
 msgstr ""
 
 #, python-format
-msgid "These are pending invitations to join your workspace. Invitations expire after %(days)s days."
+msgid "These are invitations to join your workspace. Pending invitations expire after %(days)s days, and are removed from this list %(retain)s days after being accepted, revoked or expiring."
 msgstr ""
 
 msgid "Sent On"
