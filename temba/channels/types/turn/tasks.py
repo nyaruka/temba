@@ -22,7 +22,9 @@ def refresh_turn_whatsapp_tokens():
                 url = channel.config[Channel.CONFIG_BASE_URL] + "/v1/users/login"
 
                 resp = requests.post(
-                    url, auth=(channel.config[Channel.CONFIG_USERNAME], channel.config[Channel.CONFIG_PASSWORD])
+                    url,
+                    auth=(channel.config[Channel.CONFIG_USERNAME], channel.config[Channel.CONFIG_PASSWORD]),
+                    timeout=10,
                 )
 
                 if resp.status_code != 200:

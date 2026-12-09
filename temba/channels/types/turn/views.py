@@ -54,6 +54,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
                 resp = requests.post(
                     "https://whatsapp.turn.io/v1/users/login",
                     auth=(self.cleaned_data["username"], self.cleaned_data["password"]),
+                    timeout=10,
                 )
 
                 if resp.status_code != 200:
