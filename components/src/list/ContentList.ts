@@ -2410,7 +2410,9 @@ export class ContentList<T = any> extends RapidElement {
     if (value == null) return '';
     if (column.status) return this.renderStatusLight(value);
     if (column.sparkline) {
-      return value.some((v: number) => v > 0) ? renderSparkline(value) : '';
+      return Array.isArray(value) && value.some((v: number) => v > 0)
+        ? renderSparkline(value)
+        : '';
     }
     return String(value);
   }
