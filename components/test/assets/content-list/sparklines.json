@@ -1,0 +1,7 @@
+{
+  "count": 2,
+  "results": [
+    { "uuid": "s-001", "name": "Alpha", "activity": [0, 3, 1, 5] },
+    { "uuid": "s-002", "name": "Beta", "activity": [0, 0, 0, 0] }
+  ]
+}

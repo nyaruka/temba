@@ -21,6 +21,7 @@ import {
 import { detailDialogStyles } from '../styles/detailDialog';
 import { DetailDialogContent, renderDetailDialog } from './detailDialog';
 import { renderSearchAction, renderSearchbar } from './pageChrome';
+import { renderSparkline, sparklineStyles } from './sparkline';
 
 /** A single column in the list. Subclasses typically define a static
  * set via {@link ContentList.columns}; consumers may also set it as
@@ -79,6 +80,9 @@ export interface ContentListColumn {
   /** Whether the column's values are {@link ContentListStatus}es, drawn
    * by {@link ContentList.renderStatusLight}. */
   status?: boolean;
+  /** Whether the column's values are series of numbers, drawn as
+   * sparklines. A series of nothing but zeros is left blank. */
+  sparkline?: boolean;
 }
 
 /** Whether a row's thing is working, e.g. a channel's health: a word in a
@@ -172,6 +176,7 @@ export class ContentList<T = any> extends RapidElement {
   static get styles() {
     return css`
       ${designTokens}
+      ${sparklineStyles}
 
       :host {
         /* Flex column so the panel fills the host's height — when
@@ -2404,6 +2409,11 @@ export class ContentList<T = any> extends RapidElement {
     const value = (item as any)?.[column.key];
     if (value == null) return '';
     if (column.status) return this.renderStatusLight(value);
+    if (column.sparkline) {
+      return Array.isArray(value) && value.some((v: number) => v > 0)
+        ? renderSparkline(value)
+        : '';
+    }
     return String(value);
   }
 

@@ -3,7 +3,7 @@ import { msg } from '@lit/localize';
 import { property } from 'lit/decorators.js';
 import { ContentList, ContentListColumn } from './ContentList';
 import { formatCount } from '../utils';
-import { renderSparkline, sparklineStyles } from './sparkline';
+import { renderSparkline } from './sparkline';
 import { channelLogoStyles, renderChannelLogo } from '../channels/ChannelLogo';
 
 /** A channel as served by the internal channels endpoint */
@@ -48,7 +48,6 @@ export class ChannelList extends ContentList<ChannelItem> {
   static get styles() {
     return css`
       ${ContentList.styles}
-      ${sparklineStyles}
       ${channelLogoStyles}
       .channel-name {
         display: flex;

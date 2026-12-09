@@ -6,7 +6,7 @@ import { CustomEventType, Flow, ObjectReference } from '../interfaces';
 import { getStore, StoreAsset, StoreAssetChangedEvent } from '../store/Store';
 import { RealtimeSubscription } from '../live/Realtime';
 import { formatCount } from '../utils';
-import { renderSparkline, sparklineStyles } from './sparkline';
+import { renderSparkline } from './sparkline';
 
 /**
  * Flow CRUDL list — drop-in replacement for the rapidpro
@@ -21,7 +21,6 @@ export class FlowList extends ContentList<Flow> {
   static get styles() {
     return css`
       ${ContentList.styles}
-      ${sparklineStyles}
       /* The name cell is a flex row (name text, issue icon, label
          chips) that fills the grow column. When space runs out the
          text spans ellipsize — the flex items shrink instead of the
