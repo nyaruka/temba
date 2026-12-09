@@ -34,7 +34,7 @@ class DropInvitationIsActiveTest(MigrationTest):
         # finished by the previous release while the last one was deploying
         self.missed_accepted = create("EDITOR@textit.com", "P", is_active=False)
         self.missed_expired = create("expired@textit.com", "P", is_active=False, lasted_days=30)
-        self.missed_revoked = create("other@textit.com", "P", is_active=False)
+        self.missed_revoked = create(self.admin2.email, "P", is_active=False)  # member of another workspace only
 
     def test_migration(self):
         def status(inv):
