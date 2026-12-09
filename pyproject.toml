@@ -64,6 +64,7 @@ dev = [
     "ruff>=0.15.6",
     "djangofmt>=1.0.0",
     "tblib>=3.0",
+    "httpx2>=2.18.1",
 ]
 
 [tool.code_check]

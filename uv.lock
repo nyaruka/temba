@@ -1652,6 +1652,7 @@ dependencies = [
 dev = [
     { name = "coverage" },
     { name = "djangofmt" },
+    { name = "httpx2" },
     { name = "responses" },
     { name = "ruff" },
     { name = "tblib" },
@@ -1708,6 +1709,7 @@ requires-dist = [
 dev = [
     { name = "coverage", extras = ["toml"], specifier = ">=7.5.4" },
     { name = "djangofmt", specifier = ">=1.0.0" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "responses", specifier = ">=0.25.3" },
     { name = "ruff", specifier = ">=0.15.6" },
     { name = "tblib", specifier = ">=3.0" },
