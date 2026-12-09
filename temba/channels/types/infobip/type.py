@@ -23,28 +23,11 @@ class InfobipType(ChannelType):
     ) % {"link": '<a target="_blank" href="https://www.infobip.com/">Infobip</a>'}
     claim_view = ClaimView
 
+    # inbound messages and delivery reports both arrive at the receive URL, which needs more explaining than a list
+    # of endpoints, so the steps are in config_steps.html
     config_ui = ConfigUI(
         blurb=_(
-            "To finish configuring this channel, you'll need to set the following callback URLs on the Infobip "
-            "website under your account."
+            "To finish configuring this channel, you'll need to set up webhooks on your Infobip account so that it "
+            "sends this channel the messages your number receives, and reports on the messages it sends."
         ),
-        endpoints=[
-            ConfigUI.Endpoint(
-                courier="receive",
-                label=_("Received URL"),
-                help=_(
-                    "This endpoint should be called with a POST by Infobip when new messages are received to your number. "
-                    "You can set the receive URL on your Infobip account in the customer portal."
-                ),
-            ),
-            ConfigUI.Endpoint(
-                courier="delivered",
-                label=_("Delivered URL"),
-                help=_(
-                    "This endpoint should be called with a POST by Infobip when a message has been to the final recipient. "
-                    "(delivery reports) The callback webhook will be sent with the outgoing message, but you can set the delivery "
-                    "callback URL on your Infobip account in the customer portal."
-                ),
-            ),
-        ],
     )
