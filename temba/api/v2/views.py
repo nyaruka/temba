@@ -2425,7 +2425,8 @@ class MessagesEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
             queryset = queryset.filter(id=msg_id)
 
         # filter by broadcast (optional, deprecated)
-        if broadcast_id := params.get("broadcast"):
+        if params.get("broadcast"):
+            broadcast_id = self.get_int_param("broadcast")
             record_deprecated(org, "messages#filter:broadcast")
             queryset = queryset.filter(broadcast_id=broadcast_id)
 
