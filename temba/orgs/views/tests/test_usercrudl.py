@@ -394,6 +394,9 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.client.post(notifications_url, {"email_notifications": "false"})
         self.assertEqual(404, response.status_code)
 
+        response = self.client.post(notifications_url, {"org": "abc", "email_notifications": "false"})
+        self.assertEqual(404, response.status_code)
+
         # a user with no workspaces
         user = self.create_user("nobody@textit.com")
         self.login(user)

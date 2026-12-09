@@ -23,7 +23,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db.models import F, Prefetch, Q
 from django.db.models.functions import Lower
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -50,6 +50,7 @@ from temba.utils.fields import (
 )
 from temba.utils.text import generate_secret
 from temba.utils.timezones import TimeZoneFormField
+from temba.utils.uuid import is_uuid
 from temba.utils.views.mixins import (
     ComponentFormMixin,
     ContextMenuMixin,
@@ -393,7 +394,11 @@ class UserCRUDL(SmartCRUDL):
             return context
 
         def post(self, request, *args, **kwargs):
-            membership = get_object_or_404(self.get_memberships(), org__uuid=request.POST.get("org"))
+            org_uuid = request.POST.get("org", "")
+            if not is_uuid(org_uuid):
+                raise Http404()
+
+            membership = get_object_or_404(self.get_memberships(), org__uuid=org_uuid)
             enabled = str_to_bool(request.POST.get("email_notifications"))
 
             if enabled and not membership.email_notifications:
