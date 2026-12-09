@@ -21,7 +21,7 @@
     </p>
     <div id="email-notifications">
       {% for membership in memberships %}
-        <div class="py-2">
+        <div class="py-1">
           <temba-toggle label="{{ membership.org.name }}" data-org="{{ membership.org.uuid }}" {% if membership.email_notifications %}checked{% endif %}> </temba-toggle>
         </div>
       {% endfor %}
