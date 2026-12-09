@@ -1,3 +1,6 @@
+## v26.3.269 (2026-12-09)
+ * Drop Invitation.is_active and the status database default
+
 ## v26.3.268 (2026-12-09)
  * Add a status column type to content lists
  * Add warn and off dots to dashboard rows
