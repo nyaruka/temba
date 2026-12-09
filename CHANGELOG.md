@@ -1,3 +1,6 @@
+## v26.3.271 (2026-12-09)
+ * Let users manage notification emails per workspace from their account settings
+
 ## v26.3.270 (2026-12-09)
  * Add a sparkline column type to content lists, leaving the cell empty for a value that isn't a series
 
