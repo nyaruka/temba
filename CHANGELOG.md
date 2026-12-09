@@ -1,3 +1,6 @@
+## v26.3.270 (2026-12-09)
+ * Add a sparkline column type to content lists, leaving the cell empty for a value that isn't a series
+
 ## v26.3.269 (2026-12-09)
  * Drop Invitation.is_active and the status database default
 
