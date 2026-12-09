@@ -1,7 +1,7 @@
 from django.db import migrations, models
 
 # is_active doesn't record why an invitation finished, so it's inferred: accepted if the invitee is now a member,
-# expired if it lasted the validity period, otherwise revoked
+# expired if it lasted the validity period (INVITATION_VALIDITY when this was written), otherwise revoked
 BACKFILL_SQL = """
 UPDATE orgs_invitation i SET status = CASE
     WHEN EXISTS (
@@ -30,12 +30,14 @@ class Migration(migrations.Migration):
                 max_length=1,
             ),
         ),
-        migrations.RunSQL("ALTER TABLE orgs_invitation ALTER COLUMN status SET DEFAULT 'P'"),
-        migrations.RunSQL(BACKFILL_SQL),
+        migrations.RunSQL("ALTER TABLE orgs_invitation ALTER COLUMN status SET DEFAULT 'P'", migrations.RunSQL.noop),
+        migrations.RunSQL(BACKFILL_SQL, migrations.RunSQL.noop),
         migrations.SeparateDatabaseAndState(
             state_operations=[migrations.RemoveField(model_name="invitation", name="is_active")],
             database_operations=[
-                migrations.RunSQL("ALTER TABLE orgs_invitation ALTER COLUMN is_active SET DEFAULT TRUE")
+                migrations.RunSQL(
+                    "ALTER TABLE orgs_invitation ALTER COLUMN is_active SET DEFAULT TRUE", migrations.RunSQL.noop
+                )
             ],
         ),
     ]
