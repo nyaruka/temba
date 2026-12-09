@@ -5,16 +5,10 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from temba.contacts.models import URN
-from temba.utils.fields import InputWidget, SelectWidget
+from temba.utils.fields import SelectWidget
 
 from ...models import Channel
-from ...views import ALL_COUNTRIES, ClaimViewMixin, UpdateChannelForm
-
-BASE_URL = "https://whatsapp.turn.io"
-
-API_TOKEN_HELP = _(
-    "Created in the Turn.io settings under API & Webhooks, with an expiry date after which the channel stops working."
-)
+from ...views import ALL_COUNTRIES, ClaimViewMixin
 
 
 class ClaimView(ClaimViewMixin, SmartFormView):
@@ -23,7 +17,8 @@ class ClaimView(ClaimViewMixin, SmartFormView):
         country = forms.ChoiceField(
             widget=SelectWidget(attrs={"searchable": True}), choices=ALL_COUNTRIES, label=_("Country")
         )
-        api_token = forms.CharField(max_length=256, label=_("API Token"), help_text=API_TOKEN_HELP)
+        username = forms.CharField(max_length=32, label=_("Username"))
+        password = forms.CharField(max_length=64, label=_("Password"))
 
         access_token = forms.CharField(
             max_length=256, label=_("Access Token"), help_text=_("Used to sync WhatsApp templates.")
@@ -42,7 +37,9 @@ class ClaimView(ClaimViewMixin, SmartFormView):
 
         def clean(self):
             # the checks below need all of these, and missing ones already have their own errors
-            if not all(self.cleaned_data.get(f) for f in ("country", "address", "api_token", "access_token")):
+            if not all(
+                self.cleaned_data.get(f) for f in ("country", "address", "username", "password", "access_token")
+            ):
                 return self.cleaned_data
 
             # first check that our phone number looks sane
@@ -53,11 +50,22 @@ class ClaimView(ClaimViewMixin, SmartFormView):
                 return self.cleaned_data
             self.cleaned_data["address"] = normalized
 
-            # check the token before trying to create a channel with it
-            config = {Channel.CONFIG_BASE_URL: BASE_URL, Channel.CONFIG_AUTH_TOKEN: self.cleaned_data["api_token"]}
-            if not self.channel_type.check_credentials(config):
-                self.add_error("api_token", _("Unable to access Turn.io with this token."))
-                return self.cleaned_data
+            try:
+                resp = requests.post(
+                    "https://whatsapp.turn.io/v1/users/login",
+                    auth=(self.cleaned_data["username"], self.cleaned_data["password"]),
+                    timeout=10,
+                )
+
+                if resp.status_code != 200:
+                    raise Exception("Received non-200 response: %d", resp.status_code)
+
+                self.cleaned_data["auth_token"] = resp.json()["users"][0]["token"]
+
+            except Exception:
+                raise forms.ValidationError(
+                    _("Unable to check WhatsApp enterprise account, please check username and password")
+                )
 
             # check we can access their messages templates
             from .type import TEMPLATE_LIST_URL
@@ -83,8 +91,10 @@ class ClaimView(ClaimViewMixin, SmartFormView):
 
         data = form.cleaned_data
         config = {
-            Channel.CONFIG_BASE_URL: BASE_URL,
-            Channel.CONFIG_AUTH_TOKEN: data["api_token"],
+            Channel.CONFIG_BASE_URL: "https://whatsapp.turn.io",
+            Channel.CONFIG_USERNAME: data["username"],
+            Channel.CONFIG_PASSWORD: data["password"],
+            Channel.CONFIG_AUTH_TOKEN: data["auth_token"],
             CONFIG_FB_BUSINESS_ID: data["address"].lstrip("+"),
             CONFIG_FB_ACCESS_TOKEN: data["access_token"],
             CONFIG_FB_NAMESPACE: data["namespace"],
@@ -106,45 +116,3 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             return self.form_invalid(form)
 
         return super().form_valid(form)
-
-
-class UpdateForm(UpdateChannelForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self.add_config_field(
-            Channel.CONFIG_AUTH_TOKEN,
-            forms.CharField(
-                max_length=256,
-                label=_("API Token"),
-                help_text=_("Replaces the token the channel is using, which is kept if this is blank."),
-                widget=InputWidget(),
-                required=False,
-            ),
-            default="",
-        )
-
-        # the current token isn't shown - one generated from login credentials can be replaced by a refresh while the
-        # form is open, and submitting it back unchanged would then look like a new token
-        self.fields[Channel.CONFIG_AUTH_TOKEN].initial = ""
-
-    def get_config_values(self):
-        values = super().get_config_values()
-        if not values.get(Channel.CONFIG_AUTH_TOKEN):
-            values.pop(Channel.CONFIG_AUTH_TOKEN, None)
-        return values
-
-    def save(self, commit=True):
-        token = self.cleaned_data[Channel.CONFIG_AUTH_TOKEN]
-
-        # a channel given a new token no longer needs the login credentials that were used to generate tokens for it,
-        # and keeping them would have its token replaced, and so invalidated, by the next refresh
-        if token and token != self.instance.config.get(Channel.CONFIG_AUTH_TOKEN):
-            self.instance.config.pop(Channel.CONFIG_USERNAME, None)
-            self.instance.config.pop(Channel.CONFIG_PASSWORD, None)
-
-        return super().save(commit=commit)
-
-    class Meta(UpdateChannelForm.Meta):
-        fields = ("name", "address", "is_enabled")
-        readonly = ("address",)
