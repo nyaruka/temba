@@ -1,5 +1,6 @@
 from unittest.mock import Mock, patch
 
+import httpx2
 import openai
 
 from django.urls import reverse
@@ -22,7 +23,9 @@ class OpenAITypeTest(TembaTest, CRUDLTestMixin):
 
         # test with bad api key
         mock_client.return_value.models.list.side_effect = openai.AuthenticationError(
-            "Invalid API Key", response=Mock(request=None), body=None
+            "Invalid API Key",
+            response=httpx2.Response(401, request=httpx2.Request("GET", "https://api.openai.com")),
+            body=None,
         )
         response = self.process_wizard("connect", connect_url, {"credentials": {"api_key": "bad_key"}})
         self.assertContains(response, "Invalid API Key")
