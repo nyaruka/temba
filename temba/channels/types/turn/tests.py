@@ -233,6 +233,11 @@ class TurnTypeTest(CRUDLTestMixin, TembaTest):
             },
         )
 
+        # the access token, password and basic auth value are redacted from logs
+        self.assertEqual(
+            ("token123", "tembapasswd", "dGVtYmE6dGVtYmFwYXNzd2Q="), channel.type.get_redact_values(channel)
+        )
+
         # and fetching new tokens
         with patch("requests.post") as mock_post:
             mock_post.return_value = MockResponse(
