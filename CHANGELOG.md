@@ -1,3 +1,7 @@
+## v26.3.267 (2026-12-09)
+ * Use a GitHub App token for CLA signatures
+ * Replace Invitation.is_active with a status and keep finished invitations for 30 days
+
 ## v26.3.266 (2026-12-08)
  * Let workspace admins require two-factor authentication
  * Restrict broadcast edits to scheduled broadcasts
