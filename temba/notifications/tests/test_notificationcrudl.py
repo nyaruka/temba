@@ -56,6 +56,7 @@ class NotificationCRUDLTest(TembaTest, CRUDLTestMixin):
         client = self.client_class(enforce_csrf_checks=True)
         response = client.post(unsubscribe_url, {"List-Unsubscribe": "One-Click"})
         self.assertContains(response, "You'll no longer get notification emails for the Nyaruka workspace.")
+        self.assertContains(response, reverse("orgs.user_notifications"))
 
         membership.refresh_from_db()
         self.assertFalse(membership.email_notifications)

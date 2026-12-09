@@ -3263,6 +3263,9 @@ msgstr "Idioma do website"
 msgid "Your profile has been updated successfully."
 msgstr "Seu perfil foi atualizado com sucesso."
 
+msgid "Notifications"
+msgstr "Notificações"
+
 msgid "Your invitation link is invalid. Please contact your workspace administrator."
 msgstr "Seu link de convite é inválido. Por favor entre em contato com o seu administrador da área de trabalho."
 
@@ -3304,9 +3307,6 @@ msgstr "Tickets"
 
 msgid "Knowledge Base"
 msgstr "Base de conhecimento"
-
-msgid "Notifications"
-msgstr "Notificações"
 
 msgid "Settings"
 msgstr "Configurações"
@@ -5684,6 +5684,10 @@ msgstr "Inscrição cancelada"
 msgid "You'll no longer get notification emails for the %(org)s workspace. You'll still see notifications when you log in."
 msgstr "Você não receberá mais e-mails de notificação da área de trabalho %(org)s. Você continuará vendo as notificações ao entrar."
 
+#, python-format
+msgid "To turn them back on, go to <a href=\"%(url)s\">your notification settings</a>."
+msgstr "Para reativá-los, acesse <a href=\"%(url)s\">suas configurações de notificação</a>."
+
 msgid "Unsubscribe from notification emails"
 msgstr "Cancelar inscrição nos e-mails de notificação"
 
@@ -5957,6 +5961,24 @@ msgstr "2FA"
 
 msgid "No users"
 msgstr "Nenhum usuário"
+
+msgid "Email Notifications"
+msgstr "Notificações por e-mail"
+
+msgid "Notification emails aren't sent until your email address is verified."
+msgstr "Os e-mails de notificação não são enviados até que seu endereço de e-mail seja verificado."
+
+msgid "Verify Email"
+msgstr "Verificar e-mail"
+
+msgid "Notifications always show when you log in. Emails that need urgent attention are sent whatever these settings."
+msgstr "As notificações sempre aparecem quando você faz login. E-mails que precisam de atenção urgente são enviados independentemente destas configurações."
+
+msgid "The change couldn't be saved. Please try again."
+msgstr "Não foi possível salvar a alteração. Tente novamente."
+
+msgid "You aren't a member of any workspaces."
+msgstr "Você não é membro de nenhuma área de trabalho."
 
 #, python-format
 msgid "To use an Android phone with your %(brand)s workspace to send messages you need to download the %(brand)s relayer app"
