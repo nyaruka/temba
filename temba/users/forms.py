@@ -17,7 +17,7 @@ class InviteFormMixin:
     @cached_property
     def invite(self):
         if self.secret:
-            return Invitation.objects.filter(secret=self.secret, is_active=True).first()
+            return Invitation.objects.filter(secret=self.secret, status=Invitation.STATUS_PENDING).first()
         return None
 
 

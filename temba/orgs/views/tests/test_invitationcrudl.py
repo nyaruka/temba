@@ -31,6 +31,12 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.assertListFetch(list_url, [self.admin], context_objects=[inv2, inv1])
         self.assertContains(response, "(All Topics)")
 
+        # finished invitations are still listed, with their status
+        inv1.revoke(self.admin)
+
+        response = self.assertListFetch(list_url, [self.admin], context_objects=[inv2, inv1])
+        self.assertContains(response, "Revoked")
+
     def test_create(self):
         create_url = reverse("orgs.invitation_create")
 
@@ -131,7 +137,13 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
             response, "You are about to cancel the invitation sent to <b>bob@textit.com</b>. Are you sure?"
         )
 
-        response = self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=inv1)
+        response = self.requestView(delete_url, self.admin, post_data={})
 
         self.assertRedirect(response, reverse("orgs.invitation_list"))
-        self.assertEqual({inv2}, set(self.org.invitations.filter(is_active=True)))
+        inv1.refresh_from_db()
+        self.assertEqual(Invitation.STATUS_REVOKED, inv1.status)
+        self.assertEqual({inv2}, set(self.org.invitations.filter(status=Invitation.STATUS_PENDING)))
+
+        # can't revoke an invitation that's no longer pending
+        response = self.requestView(delete_url, self.admin, post_data={})
+        self.assertEqual(404, response.status_code)

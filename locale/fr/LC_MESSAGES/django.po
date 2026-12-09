@@ -3140,6 +3140,12 @@ msgstr "Ce bloc n'est pas disponible"
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr "Si cette organisation anonymise les numéros de téléphone de contacts en son sein"
 
+msgid "Accepted"
+msgstr "Acceptée"
+
+msgid "Revoked"
+msgstr "Révoquée"
+
 #, python-format
 msgid "[%(name)s] Invitation to join workspace"
 msgstr "[%(name)s] Invitation à rejoindre l'espace de travail"
@@ -5771,8 +5777,8 @@ msgid "Cancel Invitation"
 msgstr "Annuler l'invitation"
 
 #, python-format
-msgid "These are pending invitations to join your workspace. Invitations expire after %(days)s days."
-msgstr "Voici les invitations en attente à rejoindre votre espace de travail. Les invitations expirent au bout de %(days)s jours."
+msgid "These are invitations to join your workspace. Pending invitations expire after %(days)s days, and are removed from this list %(retain)s days after being accepted, revoked or expiring."
+msgstr "Voici les invitations à rejoindre votre espace de travail. Les invitations en attente expirent après %(days)s jours et sont retirées de cette liste %(retain)s jours après avoir été acceptées, révoquées ou avoir expiré."
 
 msgid "Sent On"
 msgstr "Envoyé le"

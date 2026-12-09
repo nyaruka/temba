@@ -371,7 +371,7 @@ class UserCRUDL(SmartCRUDL):
 class InvitationMixin:
     @cached_property
     def invitation(self, **kwargs):
-        return Invitation.objects.filter(secret=self.kwargs["secret"], is_active=True).first()
+        return Invitation.objects.filter(secret=self.kwargs["secret"], status=Invitation.STATUS_PENDING).first()
 
     @classmethod
     def derive_url_pattern(cls, path, action):
@@ -499,7 +499,7 @@ class OrgCRUDL(SmartCRUDL):
                             name=_("Invitations"),
                             icon="invitations",
                             href="orgs.invitation_list",
-                            count=org.invitations.filter(is_active=True).count(),
+                            count=org.invitations.filter(status=Invitation.STATUS_PENDING).count(),
                         )
                     )
                     if Org.FEATURE_TEAMS in org.features:
@@ -1674,6 +1674,7 @@ class InvitationCRUDL(SmartCRUDL):
         def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
             context["validity_days"] = settings.INVITATION_VALIDITY.days
+            context["retain_days"] = Invitation.RETAIN_FOR.days
             context["has_teams"] = Org.FEATURE_TEAMS in self.request.org.features
             return context
 
@@ -1700,7 +1701,7 @@ class InvitationCRUDL(SmartCRUDL):
                 if self.org.users.filter(email__iexact=email).exists():
                     raise ValidationError(_("User is already a member of this workspace."))
 
-                if self.org.invitations.filter(email__iexact=email, is_active=True).exists():
+                if self.org.invitations.filter(email__iexact=email, status=Invitation.STATUS_PENDING).exists():
                     raise ValidationError(_("User has already been invited to this workspace."))
 
                 return email
@@ -1744,6 +1745,9 @@ class InvitationCRUDL(SmartCRUDL):
         require_feature = Org.FEATURE_USERS
         cancel_url = "@orgs.invitation_list"
         redirect_url = "@orgs.invitation_list"
+
+        def get_queryset(self, **kwargs):
+            return super().get_queryset(**kwargs).filter(status=Invitation.STATUS_PENDING)
 
         def post(self, request, *args, **kwargs):
             self.get_object().revoke(request.user)

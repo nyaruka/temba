@@ -70,14 +70,22 @@ def restart_stalled_exports():
 
 @cron_task(lock_timeout=7200)
 def expire_invitations():
-    # delete any invitations that are no longer valid
-    expire_before = timezone.now() - settings.INVITATION_VALIDITY
+    now = timezone.now()
+
     num_expired = 0
-    for invitation in Invitation.objects.filter(created_on__lt=expire_before, is_active=True):
-        invitation.revoke()
+    for invitation in Invitation.objects.filter(
+        status=Invitation.STATUS_PENDING, created_on__lt=now - settings.INVITATION_VALIDITY
+    ):
+        invitation.expire()
         num_expired += 1
 
-    return {"expired": num_expired}
+    num_deleted, _ = (
+        Invitation.objects.exclude(status=Invitation.STATUS_PENDING)
+        .filter(modified_on__lt=now - Invitation.RETAIN_FOR)
+        .delete()
+    )
+
+    return {"expired": num_expired, "deleted": num_deleted}
 
 
 @cron_task()

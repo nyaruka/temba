@@ -445,7 +445,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             login_url, {"login": "administrator@trileet.com", "password": self.default_password}
         )
         invitation.refresh_from_db()
-        self.assertFalse(invitation.is_active)
+        self.assertEqual(Invitation.STATUS_ACCEPTED, invitation.status)
         self.assertEqual(2, len(self.org.get_admins()))
         self.assertEqual(1, self.admin.notifications.filter(notification_type="invitation:accepted").count())
 
@@ -473,7 +473,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertEqual(reverse("msgs.msg_inbox"), response.wsgi_request.get_full_path())
         invitation.refresh_from_db()
-        self.assertFalse(invitation.is_active)
+        self.assertEqual(Invitation.STATUS_ACCEPTED, invitation.status)
 
         self.assertEqual(2, self.admin.notifications.filter(notification_type="invitation:accepted").count())
         self.assertEqual(2, self.org.get_users(roles=[OrgRole.EDITOR]).count())
@@ -512,7 +512,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertRedirect(response, "/org/start/")
 
         invitation.refresh_from_db()
-        self.assertFalse(invitation.is_active)
+        self.assertEqual(Invitation.STATUS_ACCEPTED, invitation.status)
 
         self.assertEqual(1, self.admin.notifications.filter(notification_type="invitation:accepted").count())
         self.assertEqual(2, self.org.get_users(roles=[OrgRole.EDITOR]).count())

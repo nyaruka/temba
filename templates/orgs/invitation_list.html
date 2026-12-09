@@ -6,8 +6,8 @@
 {% endblock modaxes %}
 {% block pre-table %}
   <div class="mb-4">
-    {% blocktrans trimmed with days=validity_days %}
-      These are pending invitations to join your workspace. Invitations expire after {{ days }} days.
+    {% blocktrans trimmed with days=validity_days retain=retain_days %}
+      These are invitations to join your workspace. Pending invitations expire after {{ days }} days, and are removed from this list {{ retain }} days after being accepted, revoked or expiring.
     {% endblocktrans %}
   </div>
 {% endblock pre-table %}
@@ -18,6 +18,7 @@
         <th>{% trans "Email" %}</th>
         <th>{% trans "Role" %}</th>
         <th>{% trans "Sent On" %}</th>
+        <th>{% trans "Status" %}</th>
         <th></th>
       </tr>
     </thead>
@@ -30,8 +31,17 @@
             {% if obj.team and has_teams %}({{ obj.team.name }}){% endif %}
           </td>
           <td>{{ obj.created_on|day }}</td>
+          <td>
+            {% if obj.status == "P" %}
+              {{ obj.get_status_display }}
+            {% else %}
+              <temba-label type="neutral">{{ obj.get_status_display }}</temba-label>
+            {% endif %}
+          </td>
           <td class="w-10">
-            <temba-icon name="delete" clickable="true" style="--icon-color: #bbb" onclick="event.stopPropagation(); showDeleteInvitationModal({{ obj.id }})"> </temba-icon>
+            {% if obj.status == "P" %}
+              <temba-icon name="delete" clickable="true" style="--icon-color: #bbb" onclick="event.stopPropagation(); showDeleteInvitationModal({{ obj.id }})"> </temba-icon>
+            {% endif %}
           </td>
         </tr>
       {% empty %}

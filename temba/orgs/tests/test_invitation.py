@@ -28,7 +28,7 @@ class InvitationTest(TembaTest):
         invitation.accept(new_editor)
 
         self.assertEqual(1, self.admin.notifications.count())
-        self.assertFalse(invitation.is_active)
+        self.assertEqual(Invitation.STATUS_ACCEPTED, invitation.status)
         self.assertEqual({self.editor, new_editor}, set(self.org.get_users(roles=[OrgRole.EDITOR])))
 
         # invite an agent user to a specific team
@@ -46,27 +46,38 @@ class InvitationTest(TembaTest):
         self.assertEqual({new_agent}, set(sales.get_users()))
 
     def test_expire_task(self):
-        invitation1 = Invitation.objects.create(
-            org=self.org,
-            role_code="E",
-            email="neweditor@textit.com",
-            created_by=self.admin,
-            created_on=timezone.now() - timedelta(days=31),
-            modified_by=self.admin,
-        )
-        invitation2 = Invitation.objects.create(
-            org=self.org,
-            role_code="T",
-            email="newagent@textit.com",
-            created_by=self.admin,
-            created_on=timezone.now() - timedelta(days=29),
-            modified_by=self.admin,
-        )
+        def create(email, status, created_days_ago, modified_days_ago):
+            invitation = Invitation.objects.create(
+                org=self.org,
+                role_code="E",
+                email=email,
+                status=status,
+                created_by=self.admin,
+                created_on=timezone.now() - timedelta(days=created_days_ago),
+                modified_by=self.admin,
+            )
+            Invitation.objects.filter(id=invitation.id).update(
+                modified_on=timezone.now() - timedelta(days=modified_days_ago)
+            )
+            return invitation
 
-        expire_invitations()
+        old_pending = create("a@textit.com", Invitation.STATUS_PENDING, 31, 31)
+        new_pending = create("b@textit.com", Invitation.STATUS_PENDING, 29, 29)
+        old_accepted = create("c@textit.com", Invitation.STATUS_ACCEPTED, 40, 31)
+        new_accepted = create("d@textit.com", Invitation.STATUS_ACCEPTED, 40, 29)
+        old_revoked = create("e@textit.com", Invitation.STATUS_REVOKED, 40, 31)
+        old_expired = create("f@textit.com", Invitation.STATUS_EXPIRED, 70, 31)
 
-        invitation1.refresh_from_db()
-        invitation2.refresh_from_db()
+        self.assertEqual({"expired": 1, "deleted": 3}, expire_invitations())
 
-        self.assertFalse(invitation1.is_active)
-        self.assertTrue(invitation2.is_active)
+        old_pending.refresh_from_db()
+        new_pending.refresh_from_db()
+        new_accepted.refresh_from_db()
+
+        self.assertEqual(Invitation.STATUS_EXPIRED, old_pending.status)
+        self.assertEqual(Invitation.STATUS_PENDING, new_pending.status)
+        self.assertEqual(Invitation.STATUS_ACCEPTED, new_accepted.status)
+        self.assertFalse(Invitation.objects.filter(id__in=[old_accepted.id, old_revoked.id, old_expired.id]).exists())
+
+        # newly expired invitation is kept for now
+        self.assertEqual({"expired": 0, "deleted": 0}, expire_invitations())
