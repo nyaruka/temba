@@ -76,6 +76,18 @@ export interface ContentListColumn {
   /** Optional resize-only floor. Unlike minWidth, this does not affect the
    * table's native layout before the user resizes the column. */
   resizeMinWidth?: string;
+  /** Whether the column's values are {@link ContentListStatus}es, drawn
+   * by {@link ContentList.renderStatusLight}. */
+  status?: boolean;
+}
+
+/** Whether a row's thing is working, e.g. a channel's health: a word in a
+ * tone, with a note saying why. */
+export interface ContentListStatus {
+  /** good, warn or bad, or off for something switched off */
+  tone?: string;
+  value: string;
+  note?: string;
 }
 
 /** A bulk action surfaced in the toolbar when one or more rows are
@@ -1187,6 +1199,53 @@ export class ContentList<T = any> extends RapidElement {
       .status-error {
         background: var(--danger-bg);
         color: var(--danger);
+      }
+
+      /* Status light: whether a row's thing is working, as a light
+         beside a word in its tone, like a dashboard's status card.
+         Drawn by {@link renderStatusLight}. */
+      .status-light {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: var(--w-medium);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      a.status-light:hover {
+        text-decoration: underline;
+      }
+      .status-light::before {
+        content: '';
+        flex: none;
+        width: 7px;
+        height: 7px;
+        /* the cell clips what overflows it, so the halo needs room of its own */
+        margin-left: 3px;
+        border-radius: 999px;
+        background: var(--tone);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 20%, transparent);
+      }
+      .status-light.good {
+        --tone: var(--success);
+        color: var(--success);
+      }
+      /* the light takes the dashboard card's brighter amber, as warning text reads as brown at that size */
+      .status-light.warn {
+        --tone: #dd8a0c;
+        color: var(--warning);
+      }
+      .status-light.bad {
+        --tone: var(--danger);
+        color: var(--danger);
+      }
+      .status-light.off {
+        --tone: var(--text-3);
+        color: var(--text-3);
+        font-weight: normal;
+      }
+      .status-light.off::before {
+        box-shadow: none;
       }
 
       /* Channel log icon link, rendered by renderChannelLogLink beside
@@ -2344,7 +2403,17 @@ export class ContentList<T = any> extends RapidElement {
   ): TemplateResult | string {
     const value = (item as any)?.[column.key];
     if (value == null) return '';
+    if (column.status) return this.renderStatusLight(value);
     return String(value);
+  }
+
+  /** A status as a light and a word in its tone, with its note on hover */
+  protected renderStatusLight(status: ContentListStatus): TemplateResult {
+    return html`<span
+      class="status-light ${status.tone || ''}"
+      title=${status.note || ''}
+      >${status.value}</span
+    >`;
   }
 
   /** Override in subclasses to make rows navigate on click. Return

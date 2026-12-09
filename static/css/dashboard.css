@@ -468,6 +468,16 @@ button.dash-row:hover {
   background: var(--danger);
 }
 
+/* the cards' clear amber, as the warning text color reads as brown at this size */
+.dash-row.warn .dash-dot {
+  background: #dd8a0c;
+}
+
+/* something switched off, e.g. a disabled channel */
+.dash-row.off .dash-dot {
+  background: var(--text-3);
+}
+
 .dash-row-main {
   display: flex;
   flex-direction: column;

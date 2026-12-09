@@ -1,0 +1,24 @@
+{
+  "count": 3,
+  "results": [
+    {
+      "uuid": "s-001",
+      "name": "Alpha",
+      "health": {
+        "tone": "good",
+        "value": "Connected",
+        "note": "Every one of its binds is bound."
+      }
+    },
+    {
+      "uuid": "s-002",
+      "name": "Beta",
+      "health": {
+        "tone": "bad",
+        "value": "Down",
+        "note": "None of its 2 binds are bound."
+      }
+    },
+    { "uuid": "s-003", "name": "Gamma", "health": null }
+  ]
+}

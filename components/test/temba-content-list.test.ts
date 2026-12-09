@@ -80,6 +80,31 @@ describe('temba-content-list', () => {
     expect(list.shadowRoot!.querySelector('.resize-handle')).to.equal(null);
   });
 
+  it('draws a status column as a light and a word in its tone', async () => {
+    const list = (await getList({
+      endpoint: '/test/assets/content-list/statuses.json'
+    })) as ContentList;
+    list.columns = [
+      { key: 'name', label: 'Name' },
+      { key: 'health', label: 'Health', status: true }
+    ];
+    await list.updateComplete;
+
+    const rows = Array.from(list.shadowRoot!.querySelectorAll('tr.row'));
+    const statuses = rows.map((r) => r.querySelector('.status-light'));
+
+    expect(statuses[0].textContent.trim()).to.equal('Connected');
+    expect(statuses[0].classList.contains('good')).to.be.true;
+    expect(statuses[0].getAttribute('title')).to.equal(
+      'Every one of its binds is bound.'
+    );
+    expect(statuses[1].textContent.trim()).to.equal('Down');
+    expect(statuses[1].classList.contains('bad')).to.be.true;
+
+    // a row without one has an empty cell
+    expect(statuses[2]).to.be.null;
+  });
+
   it('rebuilds its column labels when the locale lands', async () => {
     // The workspace locale arrives long after the lists are constructed,
     // so the labels a list resolved before then have to be rebuilt -

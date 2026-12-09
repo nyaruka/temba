@@ -46,7 +46,7 @@ describe('temba-channel-list', () => {
     ]);
 
     const statusOf = (row: Element) =>
-      row.querySelector('.status') as HTMLElement;
+      row.querySelector('.status-light') as HTMLElement;
 
     // a healthy channel is ready, with its note on hover
     let rows = Array.from(list.shadowRoot.querySelectorAll('tr.row'));
@@ -93,7 +93,9 @@ describe('temba-channel-list', () => {
     const disabled = rows.filter((r) => r.classList.contains('disabled'));
     expect(disabled).to.have.length(1);
 
-    const link = disabled[0].querySelector('a.status') as HTMLAnchorElement;
+    const link = disabled[0].querySelector(
+      'a.status-light'
+    ) as HTMLAnchorElement;
     expect(link.textContent.trim()).to.equal('Disabled');
     expect(link.classList.contains('off')).to.be.true;
     expect(link.getAttribute('href')).to.equal(

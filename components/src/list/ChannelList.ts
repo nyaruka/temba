@@ -83,50 +83,6 @@ export class ChannelList extends ContentList<ChannelItem> {
       .failing .sparkline .area {
         fill: var(--danger-bg);
       }
-      .status {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-weight: var(--w-medium);
-        text-decoration: none;
-        white-space: nowrap;
-      }
-      a.status:hover {
-        text-decoration: underline;
-      }
-      /* the tone shows as a light beside the word, as on the dashboard's status card */
-      .status::before {
-        content: '';
-        flex: none;
-        width: 7px;
-        height: 7px;
-        /* the cell clips what overflows it, so the halo needs room of its own */
-        margin-left: 3px;
-        border-radius: 999px;
-        background: var(--tone);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 20%, transparent);
-      }
-      .status.good {
-        --tone: var(--success);
-        color: var(--success);
-      }
-      /* the light takes the dashboard card's brighter amber, as warning text reads as brown at that size */
-      .status.warn {
-        --tone: #dd8a0c;
-        color: var(--warning);
-      }
-      .status.bad {
-        --tone: var(--danger);
-        color: var(--danger);
-      }
-      .status.off {
-        --tone: var(--text-3);
-        color: var(--text-3);
-        font-weight: normal;
-      }
-      .status.off::before {
-        box-shadow: none;
-      }
     `;
   }
 
@@ -230,7 +186,7 @@ export class ChannelList extends ContentList<ChannelItem> {
     if (!item.is_enabled) {
       return this.renderHelpLink(
         this.helpLinks?.['channels.disabling'],
-        'status off',
+        'status-light off',
         item.health?.value || msg('Disabled'),
         item.health?.note || ''
       );
@@ -242,7 +198,7 @@ export class ChannelList extends ContentList<ChannelItem> {
       const verySlow = item.speed === 'very_slow';
       return this.renderHelpLink(
         this.helpLinks?.['channels.throughput'] || this.helpLinks?.['channels'],
-        'status warn',
+        'status-light warn',
         verySlow ? msg('Very slow') : msg('Slow'),
         verySlow
           ? msg('Sends very slowly, so large broadcasts can take hours.')
@@ -250,11 +206,7 @@ export class ChannelList extends ContentList<ChannelItem> {
       );
     }
 
-    return html`<span
-      class="status ${item.health?.tone || ''}"
-      title=${item.health?.note || ''}
-      >${item.health?.value || ''}</span
-    >`;
+    return item.health ? this.renderStatusLight(item.health) : html``;
   }
 
   protected renderCell(
