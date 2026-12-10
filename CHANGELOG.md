@@ -1,3 +1,7 @@
+## v26.3.274 (2026-12-10)
+ * Clarify the help text on the email notification settings page
+ * Read daily incoming message flow tallies in both scope forms
+
 ## v26.3.273 (2026-12-10)
  * Validate broadcast IDs in the messages API
  * Update Infobip setup instructions for the Messages API
