@@ -28,7 +28,7 @@ from temba.notifications.types import ExportFinishedNotificationType
 from temba.orgs.models import Org, OrgRole
 from temba.schedules.models import Schedule
 from temba.templates.models import Template, TemplateTranslation
-from temba.tests import TembaTest, matchers, mock_mailroom
+from temba.tests import TembaTest, cleanup, matchers, mock_mailroom
 from temba.tickets.models import Shortcut, TicketExport, Topic
 from temba.triggers.models import Trigger
 from temba.utils.uuid import uuid4, uuid7
@@ -939,6 +939,7 @@ class EndpointsTest(APITestMixin, TembaTest):
             self.assertEqual(404, response.status_code)
         self.assertEqual(404, self.client.get(endpoint_url + "&after=nope").status_code)
 
+    @cleanup(valkey=True)
     def test_flows(self):
         endpoint_url = reverse("api.internal.flows") + ".json"
 
@@ -959,13 +960,13 @@ class EndpointsTest(APITestMixin, TembaTest):
             flow1.tallies.create(scope=scope, count=count)
         flow2.tallies.create(scope="status:W", count=5)
 
-        # and some recent engagement for the sparkline, with a day's counts summed across both forms of daily scope
+        # and some recent engagement for the sparkline, with today's partly still in Valkey
         today = timezone.now().date()
-        flow1.tallies.create(scope=f"msgsin:date:{today - timedelta(days=1)}", count=3)
-        flow1.tallies.create(scope=f"msgsin:date@{today - timedelta(days=1)}", count=2)
-        flow1.tallies.create(scope=f"msgsin:date:{today}", count=4)
-        get_valkey_connection().hset("{tallies}:live", f"F{flow1.id}|msgsin:date:{today}", 1)
-        get_valkey_connection().hset("{tallies}:live", f"F{flow1.id}|msgsin:date@{today}", 2)
+        too_old = today - timedelta(days=Flow.ACTIVITY_SERIES_DAYS)
+        flow1.tallies.create(scope=f"msgsin:date@{too_old}", count=9)
+        flow1.tallies.create(scope=f"msgsin:date@{today - timedelta(days=1)}", count=5)
+        flow1.tallies.create(scope=f"msgsin:date@{today}", count=4)
+        get_valkey_connection().hset("{tallies}:live", f"F{flow1.id}|msgsin:date@{today}", 3)
 
         # without the endpoint's bulk prefetch, the series reads the tallies directly
         self.assertEqual([5, 7], flow1.get_activity_series()[-2:])

@@ -1,3 +1,6 @@
+from datetime import date, datetime, timezone as tzone
+from unittest.mock import patch
+
 from django_valkey import get_valkey_connection
 
 from django.db import connection
@@ -53,6 +56,43 @@ class FlowTallyTest(TembaTest):
         flow1.tallies.filter(scope="segment:a:b").update(count=22)
 
         self.assertEqual({"segment:a:b": 23}, FlowTally.get_totals(flow1, ["segment:a:b"]))
+
+    @cleanup(valkey=True)
+    def test_get_daily_totals(self):
+        flow1 = self.create_flow("Flow 1")
+        flow2 = self.create_flow("Flow 2")
+
+        flow1.tallies.create(scope="msgsin:date@2026-11-30", count=1)  # too old
+        flow1.tallies.create(scope="msgsin:date@2026-12-01", count=2)
+        flow1.tallies.create(scope="msgsin:date@2026-12-03", count=3)
+        flow1.tallies.create(scope="msgsin:date@2026-12-05", count=4)  # today
+        flow1.tallies.create(scope="msgsin:hour:9", count=5)
+        flow2.tallies.create(scope="msgsin:date@2026-12-03", count=6)
+
+        # only today's are read from Valkey
+        get_valkey_connection().hset(
+            "{tallies}:live",
+            mapping={field(flow1, "msgsin:date@2026-12-05"): 7, field(flow1, "msgsin:date@2026-12-03"): 100},
+        )
+
+        with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 5, 12, 0, tzinfo=tzone.utc)):
+            self.assertEqual(
+                {
+                    (date(2026, 12, 1), "msgsin:date"): 2,
+                    (date(2026, 12, 3), "msgsin:date"): 3,
+                    (date(2026, 12, 5), "msgsin:date"): 11,
+                },
+                FlowTally.get_daily_totals(flow1, ["msgsin:date"], date(2026, 12, 1), date(2026, 12, 6)),
+            )
+            self.assertEqual(
+                {(flow1.id, date(2026, 12, 3), "msgsin:date"): 3, (flow2.id, date(2026, 12, 3), "msgsin:date"): 6},
+                FlowTally.get_daily_totals_by_flow(
+                    [flow1, flow2], ["msgsin:date"], date(2026, 12, 2), date(2026, 12, 5)
+                ),
+            )
+            self.assertEqual(
+                {}, FlowTally.get_daily_totals_by_flow([], ["msgsin:date"], date(2026, 12, 1), date(2026, 12, 6))
+            )
 
     def test_segment_scopes(self):
         # vectors generated with Go's base64.RawURLEncoding so they match mailroom's encoding

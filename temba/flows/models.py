@@ -13,9 +13,9 @@ from packaging.version import Version
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
-from django.db import models, transaction
+from django.db import DEFAULT_DB_ALIAS, models, transaction
 from django.db.models import Prefetch, Q, Sum
-from django.db.models.functions import Lower, Right
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -593,36 +593,25 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         return defaultdict(int, {scope[7:]: count for scope, count in counts.items()})
 
     @classmethod
-    def _activity_series_days(cls) -> list[date]:
-        today = timezone.now().date()
-        return [today - timedelta(days=d) for d in range(cls.ACTIVITY_SERIES_DAYS - 1, -1, -1)]
-
-    @staticmethod
-    def _msgsin_date_scopes(days) -> list[str]:
-        # daily incoming counts are moving from msgsin:date:<day> to the msgsin:date@<day> form of other daily tallies,
-        # so both are read and summed until existing rows have been merged
-        return [f"msgsin:date{sep}{day}" for day in days for sep in (":", "@")]
-
-    @staticmethod
-    def _sum_msgsin_by_date(counts: dict[str, int]) -> dict[str, int]:
-        by_date = defaultdict(int)
-        for scope, count in counts.items():
-            by_date[scope[-10:]] += count
-        return by_date
+    def _activity_series_period(cls) -> tuple[date, date]:
+        until = timezone.now().date() + timedelta(days=1)
+        return until - timedelta(days=cls.ACTIVITY_SERIES_DAYS), until
 
     @classmethod
-    def prefetch_activity_series(cls, flows):
+    def prefetch_activity_series(cls, flows, *, using: str = DEFAULT_DB_ALIAS):
         """
         Prefetches the counts required by get_activity_series
         """
 
-        totals = FlowTally.get_totals_by_flow(flows, cls._msgsin_date_scopes(cls._activity_series_days()))
+        since, until = cls._activity_series_period()
+        totals = FlowTally.get_daily_totals_by_flow(flows, ["msgsin:date"], since, until, using=using)
+
         by_flow = defaultdict(dict)
-        for (flow_id, scope), count in totals.items():
-            by_flow[flow_id][scope] = count
+        for (flow_id, day, _scope), count in totals.items():
+            by_flow[flow_id][day] = count
 
         for flow in flows:
-            flow._msgsin_by_date = cls._sum_msgsin_by_date(by_flow[flow.id])
+            flow._msgsin_by_date = by_flow[flow.id]
 
     def get_activity_series(self) -> list[int]:
         """
@@ -630,14 +619,15 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         view sparkline. Empty if there's been no engagement in the window.
         """
 
-        days = self._activity_series_days()
+        since, until = self._activity_series_period()
 
         if hasattr(self, "_msgsin_by_date"):
             counts = self._msgsin_by_date
         else:
-            counts = self._sum_msgsin_by_date(FlowTally.get_totals(self, self._msgsin_date_scopes(days)))
+            totals = FlowTally.get_daily_totals(self, ["msgsin:date"], since, until)
+            counts = {day: count for (day, _scope), count in totals.items()}
 
-        series = [counts.get(str(day), 0) for day in days]
+        series = [counts.get(since + timedelta(days=d), 0) for d in range((until - since).days)]
         return series if any(series) else []
 
     def as_json(self, context=None) -> dict:
@@ -968,21 +958,14 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         Gets engagement counts (i.e. messages in) for the last ENGAGEMENT_TIMELINE_DAYS days, rolled up into weeks
         starting on Mondays so that a year of them is still readable as a bar chart.
         """
-        since = timezone.now().date() - timedelta(days=self.ENGAGEMENT_TIMELINE_DAYS - 1)
+        until = timezone.now().date() + timedelta(days=1)
+        since = until - timedelta(days=self.ENGAGEMENT_TIMELINE_DAYS)
         since += timedelta(days=-since.weekday() % 7)  # drop any partial first week as older days may be trimmed
 
-        daily = (
-            self.tallies.filter(
-                Q(scope__startswith="msgsin:date:", scope__gte=f"msgsin:date:{since}")
-                | Q(scope__startswith="msgsin:date@", scope__gte=f"msgsin:date@{since}")
-            )
-            .order_by(Right("scope", 10))
-            .values_list("scope", "count")
-        )
+        totals = FlowTally.get_daily_totals(self, ["msgsin:date"], since, until)
 
         weekly = defaultdict(int)
-        for scope, count in daily:
-            day = date.fromisoformat(scope[-10:])
+        for (day, _scope), count in sorted(totals.items()):
             weekly[day - timedelta(days=day.weekday())] += count
 
         return {"dates": list(weekly.keys()), "counts": list(weekly.values())}
@@ -993,8 +976,8 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         """
 
         counts = (
-            self.tallies.filter(Q(scope__startswith="msgsin:date:") | Q(scope__startswith="msgsin:date@"))
-            .extra({"dow": "extract(dow FROM right(scope, 10)::date)::int"})
+            self.tallies.filter(scope__startswith="msgsin:date@")
+            .extra({"dow": "extract(dow FROM split_part(scope, '@', 2)::date)::int"})
             .values("dow")
             .annotate(count=Sum("count"))
         )
@@ -1437,6 +1420,27 @@ class FlowTally(BaseTally):
         Gets totals by flow id and scope for the given scopes in each of the given flows, omitting those with no total.
         """
         return cls._get_totals([f.id for f in flows], scopes)
+
+    @classmethod
+    def get_daily_totals(
+        cls, flow, scopes: list[str], since: date, until: date, using: str = DEFAULT_DB_ALIAS
+    ) -> dict[tuple[date, str], int]:
+        """
+        Gets totals by day and scope for the given undated scopes over days from since up to until, omitting those with
+        no total. See BaseTally._get_daily_totals for using.
+        """
+        totals = cls.get_daily_totals_by_flow([flow], scopes, since, until, using=using)
+        return {(day, scope): count for (_, day, scope), count in totals.items()}
+
+    @classmethod
+    def get_daily_totals_by_flow(
+        cls, flows, scopes: list[str], since: date, until: date, using: str = DEFAULT_DB_ALIAS
+    ) -> dict[tuple[int, date, str], int]:
+        """
+        Gets totals by flow id, day and scope for the given undated scopes in each of the given flows over days from
+        since up to until, omitting those with no total.
+        """
+        return cls._get_daily_totals([f.id for f in flows], scopes, since, until, using=using)
 
     @staticmethod
     def node_scope(node_uuid: str) -> str:
