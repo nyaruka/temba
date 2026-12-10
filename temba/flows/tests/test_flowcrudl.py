@@ -1963,18 +1963,14 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # days are rolled up into weeks starting on Mondays, and only the last year of days is included, even if older
         # ones haven't been trimmed yet
-        flow1.tallies.create(scope="msgsin:date:2023-11-26", count=5)  # 1 day too old
-        flow1.tallies.create(scope="msgsin:date:2023-11-27", count=50)  # Monday
-        flow1.tallies.create(scope="msgsin:date:2023-11-29", count=4)
-        flow1.tallies.create(scope="msgsin:date:2024-11-20", count=2)
-        flow1.tallies.create(scope="msgsin:date:2024-11-24", count=1)  # Sunday
-        flow1.tallies.create(scope="msgsin:date:2024-11-25", count=8)
-        flow1.tallies.create(scope="msgsin:hour:9", count=3)
-
-        # and days can also be in the newer form of daily scope, with any day in both forms summed
-        flow1.tallies.create(scope="msgsin:date@2023-11-26", count=6)  # 1 day too old
+        flow1.tallies.create(scope="msgsin:date@2023-11-26", count=5)  # 1 day too old
+        flow1.tallies.create(scope="msgsin:date@2023-11-27", count=50)  # Monday
         flow1.tallies.create(scope="msgsin:date@2023-11-28", count=7)
-        flow1.tallies.create(scope="msgsin:date@2024-11-25", count=10)
+        flow1.tallies.create(scope="msgsin:date@2023-11-29", count=4)
+        flow1.tallies.create(scope="msgsin:date@2024-11-20", count=2)
+        flow1.tallies.create(scope="msgsin:date@2024-11-24", count=1)  # Sunday
+        flow1.tallies.create(scope="msgsin:date@2024-11-25", count=18)
+        flow1.tallies.create(scope="msgsin:hour:9", count=3)
 
         response = self.requestView(timeline_url, self.admin).json()
         self.assertEqual(["2023-11-27", "2024-11-18", "2024-11-25"], response["data"]["labels"])
@@ -2047,12 +2043,12 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual([0, 0, 0, 0, 0, 0, 0], resp_data["datasets"][0]["data"])
 
         # with daily counts, summed by weekday
-        flow1.tallies.create(scope="msgsin:date:2026-10-18", count=4)  # Sunday
-        flow1.tallies.create(scope="msgsin:date:2026-10-25", count=3)  # Sunday
-        flow1.tallies.create(scope="msgsin:date:2026-10-19", count=2)  # Monday
-        flow1.tallies.create(scope="msgsin:date:2026-10-24", count=1)  # Saturday
-        flow1.tallies.create(scope="msgsin:date@2026-10-25", count=5)  # Sunday, in the newer form of daily scope
+        flow1.tallies.create(scope="msgsin:date@2026-10-18", count=4)  # Sunday
+        flow1.tallies.create(scope="msgsin:date@2026-10-25", count=8)  # Sunday
+        flow1.tallies.create(scope="msgsin:date@2026-10-19", count=2)  # Monday
         flow1.tallies.create(scope="msgsin:date@2026-10-21", count=6)  # Wednesday
+        flow1.tallies.create(scope="msgsin:date@2026-10-24", count=1)  # Saturday
+        flow1.tallies.create(scope="msgsin:hour:9", count=3)
 
         response = self.requestView(dow_url, self.admin)
         resp_data = response.json()["data"]
