@@ -762,6 +762,14 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         self.create_channel_tally(self.facebook_channel, "text:failed", today - timedelta(days=3), 100)
         self.assertEqual((50, 1_000, yesterday, 0, 0), self.facebook_channel.get_recent_failures())
         self.facebook_channel.tallies.filter(scope__endswith=(today - timedelta(days=3)).isoformat()).delete()
+
+        # a message failed again after a resend is tallied again, so a day is never judged to fail more than it sent
+        resent = self.create_channel("NX", "Resent", "+12065551218", country="US", role=Channel.ROLE_SEND)
+        self.create_channel_tally(resent, "text:out", today - timedelta(days=2), 10)
+        self.create_channel_tally(resent, "text:failed", today - timedelta(days=2), 15)
+        self.create_channel_tally(resent, "text:out", yesterday, 10)
+        self.assertEqual((10, 20, today - timedelta(days=2), 0, 0), resent.get_recent_failures())
+        resent.tallies.all().delete()
         response = self.requestView(fb_read_url, self.admin)
 
         # the failures card covers the last 30 days, by day for its sparkline, leads to the logs, and is red from the

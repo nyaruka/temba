@@ -882,8 +882,9 @@ class EndpointsTest(APITestMixin, TembaTest):
                 {"in": [0] * 14, "out": [0] * 14, "failed": [0] * 14}, rows[str(telegram.uuid)]["activity"]
             )
 
-            # the share of what a channel sent each day which failed, for its sparkline when it's failing
-            self.assertEqual([0] * 12 + [66.7, 0], rows[str(vonage.uuid)]["activity"]["failed"])
+            # the share of what a channel sent each day which failed, for its sparkline when it's failing, with days
+            # which sent nothing taking the rate of the nearest day which did rather than dipping to zero
+            self.assertEqual([66.7] * 14, rows[str(vonage.uuid)]["activity"]["failed"])
             return True
 
         # slow channels are only pointed out to workspaces big enough for it to matter
