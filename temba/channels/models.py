@@ -1286,7 +1286,9 @@ class ChannelTally(BaseTally):
     class Meta:
         indexes = [
             # for trimming
-            models.Index(name="channeltally_expires_on", fields=("expires_on",), condition=Q(expires_on__isnull=False))
+            models.Index(name="channeltally_expires_on", fields=("expires_on",), condition=Q(expires_on__isnull=False)),
+            # for totals of a scope across all channels, which the primary key can't serve as it leads with the channel
+            models.Index(name="channeltally_scope", fields=("scope",)),
         ]
 
 

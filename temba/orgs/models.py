@@ -2154,7 +2154,9 @@ class OrgTally(BaseTally):
     class Meta:
         indexes = [
             # for trimming
-            models.Index(name="orgorgtally_expires_on", fields=("expires_on",), condition=Q(expires_on__isnull=False))
+            models.Index(name="orgorgtally_expires_on", fields=("expires_on",), condition=Q(expires_on__isnull=False)),
+            # for totals of a scope across all orgs, which the primary key can't serve as it leads with the org
+            models.Index(name="orgtally_scope", fields=("scope",)),
         ]
 
 
