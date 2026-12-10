@@ -1,0 +1,58 @@
+{% load i18n channels %}
+{% with secret=channel.config.secret %}
+  {% if secret %}
+    <li class="setup-step">
+      <span class="setup-num"></span>
+      <div class="setup-step-body">
+        <div class="setup-step-title">{% trans "Add a security setting" %}</div>
+        <p>
+          {% blocktrans trimmed %}
+            Webhooks for this channel must be signed, so it can check that they come from Infobip. Under Subscriptions management in the Infobip web interface, add a security setting with
+            <code>HMAC</code> authentication, the <code>SHA-256</code> algorithm and this secret.
+          {% endblocktrans %}
+        </p>
+        <div class="setup-value">
+          <code>{{ secret }}</code>
+          <button type="button" class="setup-copy">{% trans "Copy" %}</button>
+        </div>
+      </div>
+    </li>
+  {% endif %}
+  <li class="setup-step">
+    <span class="setup-num"></span>
+    <div class="setup-step-body">
+      <div class="setup-step-title">{% trans "Receive messages" %}</div>
+      <p>
+        {% if secret %}
+          {% blocktrans trimmed %}
+            Add a notification profile with this URL and the security setting above. Then add a subscription for your number that sends inbound messages on the <code>SMS</code> and
+            <code>MMS</code> channels to that profile.
+          {% endblocktrans %}
+        {% else %}
+          {% blocktrans trimmed %}
+            Under Subscriptions management in the Infobip web interface, add a notification profile with this URL. Then add a subscription for your number that sends inbound messages on the
+            <code>SMS</code> and <code>MMS</code> channels to that profile.
+          {% endblocktrans %}
+        {% endif %}
+      </p>
+      <div class="setup-value">
+        <code>{% channel_callback channel "receive" %}</code>
+        <button type="button" class="setup-copy">{% trans "Copy" %}</button>
+      </div>
+    </div>
+  </li>
+  {% if secret %}
+    <li class="setup-step">
+      <span class="setup-num"></span>
+      <div class="setup-step-body">
+        <div class="setup-step-title">{% trans "Sign delivery reports" %}</div>
+        <p>
+          {% blocktrans trimmed %}
+            Each message sent asks Infobip to report its delivery to the same URL, but Infobip only signs those reports if a notification profile with exactly that URL exists on its own. Add a second
+            notification profile with the URL and security setting above, and don't add it to any subscription.
+          {% endblocktrans %}
+        </p>
+      </div>
+    </li>
+  {% endif %}
+{% endwith %}

@@ -963,13 +963,7 @@ msgstr ""
 msgid "%(link)s is a global communications platform with direct connections to mobile networks around the world. Connect a number you have with Infobip to send and receive SMS, and MMS where your number supports it."
 msgstr ""
 
-msgid "To finish configuring this channel, you'll need to set the following callback URLs on the Infobip website under your account."
-msgstr ""
-
-msgid "This endpoint should be called with a POST by Infobip when new messages are received to your number. You can set the receive URL on your Infobip account in the customer portal."
-msgstr ""
-
-msgid "This endpoint should be called with a POST by Infobip when a message has been to the final recipient. (delivery reports) The callback webhook will be sent with the outgoing message, but you can set the delivery callback URL on your Infobip account in the customer portal."
+msgid "To finish configuring this channel, you'll need to set up webhooks on your Infobip account so that it sends this channel the messages your number receives, and reports on the messages it sends."
 msgstr ""
 
 msgid "Base URL"
@@ -4647,6 +4641,27 @@ msgid "To get started, you'll need your number along with its channel hash and y
 msgstr ""
 
 msgid "To get started, you'll need your number along with an API key and your account's base URL, both of which are on the API keys page of the Infobip web interface."
+msgstr ""
+
+msgid "Add a security setting"
+msgstr ""
+
+msgid "Webhooks for this channel must be signed, so it can check that they come from Infobip. Under Subscriptions management in the Infobip web interface, add a security setting with <code>HMAC</code> authentication, the <code>SHA-256</code> algorithm and this secret."
+msgstr ""
+
+msgid "Receive messages"
+msgstr ""
+
+msgid "Add a notification profile with this URL and the security setting above. Then add a subscription for your number that sends inbound messages on the <code>SMS</code> and <code>MMS</code> channels to that profile."
+msgstr ""
+
+msgid "Under Subscriptions management in the Infobip web interface, add a notification profile with this URL. Then add a subscription for your number that sends inbound messages on the <code>SMS</code> and <code>MMS</code> channels to that profile."
+msgstr ""
+
+msgid "Sign delivery reports"
+msgstr ""
+
+msgid "Each message sent asks Infobip to report its delivery to the same URL, but Infobip only signs those reports if a notification profile with exactly that URL exists on its own. Add a second notification profile with the URL and security setting above, and don't add it to any subscription."
 msgstr ""
 
 msgid "To get started, you'll need an Instagram professional account that's connected to a Facebook Page you manage, with access to its messages allowed."

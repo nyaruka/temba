@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.channels.views import ALL_COUNTRIES, ClaimViewMixin
 from temba.utils.fields import SelectWidget
+from temba.utils.text import generate_secret
 
 from ...models import Channel
 
@@ -73,6 +74,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
             Channel.CONFIG_API_KEY: api_key,
             Channel.CONFIG_BASE_URL: f"https://{subdomain}.api.infobip.com",
             Channel.CONFIG_CALLBACK_DOMAIN: org.get_brand_domain(),
+            Channel.CONFIG_SECRET: generate_secret(32),
         }
 
         self.object = Channel.create(

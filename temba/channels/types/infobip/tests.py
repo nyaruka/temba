@@ -37,6 +37,7 @@ class InfobipTypeTest(TembaTest):
         self.assertEqual("NI", channel.country)
         self.assertEqual(post_data["api_key"], channel.config["api_key"])
         self.assertEqual("https://abcde.api.infobip.com", channel.config["base_url"])
+        self.assertEqual(32, len(channel.config["secret"]))
         self.assertEqual("+250788123123", channel.address)
         self.assertEqual("IB", channel.channel_type)
 
@@ -46,8 +47,20 @@ class InfobipTypeTest(TembaTest):
         response = self.client.get(config_url)
         self.assertEqual(200, response.status_code)
 
+        # inbound messages and delivery reports both go to receive, and webhooks are signed with the secret
         self.assertContains(response, f"/c/ib/{channel.uuid}/receive")
-        self.assertContains(response, f"/c/ib/{channel.uuid}/delivered")
+        self.assertNotContains(response, f"/c/ib/{channel.uuid}/delivered")
+        self.assertContains(response, channel.config["secret"])
+        self.assertContains(response, "Sign delivery reports")
+
+        # channels claimed before we signed webhooks don't have a secret to set up
+        del channel.config["secret"]
+        channel.save(update_fields=("config",))
+
+        response = self.client.get(config_url)
+        self.assertContains(response, f"/c/ib/{channel.uuid}/receive")
+        self.assertNotContains(response, "Add a security setting")
+        self.assertNotContains(response, "Sign delivery reports")
 
         Channel.objects.all().delete()
 
