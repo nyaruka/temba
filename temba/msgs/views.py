@@ -32,7 +32,7 @@ from temba.templates.models import Template
 from temba.utils import json
 from temba.utils.compose import compose_deserialize, compose_serialize
 from temba.utils.fields import ContactSearchWidget, InputWidget, SelectWidget
-from temba.utils.uuid import UUID_REGEX, is_uuid
+from temba.utils.uuid import is_uuid
 from temba.utils.views.mixins import (
     ModalFormMixin,
     ModalHeaderMixin,
@@ -40,6 +40,8 @@ from temba.utils.views.mixins import (
     ScopedUpdateMixin,
     SpaMixin,
     StaffOnlyMixin,
+    UUIDObjectMixin,
+    uuid_param,
 )
 from temba.utils.views.wizard import SmartWizardUpdateView, SmartWizardView
 
@@ -287,10 +289,6 @@ class BroadcastCRUDL(SmartCRUDL):
 
     class Update(ModalHeaderMixin, OrgObjPermsMixin, SmartWizardUpdateView):
         form_list = [("target", TargetForm), ("compose", ComposeForm), ("schedule", ScheduleForm)]
-        # this wizard view resolves its object through Django's SingleObjectMixin rather than smartmin's, and that
-        # doesn't default `slug_field` to the url kwarg, so both are needed
-        slug_url_kwarg = "uuid"
-        slug_field = "uuid"
         success_url = "@msgs.broadcast_scheduled"
         submit_button_name = _("Save")
         modal_header_bg = "#8e5ea7"
@@ -402,9 +400,8 @@ class BroadcastCRUDL(SmartCRUDL):
 
             return HttpResponseRedirect(self.get_success_url())
 
-    class ScheduledDelete(ModalFormMixin, OrgObjPermsMixin, SmartDeleteView):
+    class ScheduledDelete(UUIDObjectMixin, ModalFormMixin, OrgObjPermsMixin, SmartDeleteView):
         default_template = "broadcast_scheduled_delete.html"
-        slug_url_kwarg = "uuid"
         success_url = "@msgs.broadcast_scheduled"
         cancel_url = "@msgs.broadcast_scheduled"
         fields = ("uuid",)
@@ -475,9 +472,8 @@ class BroadcastCRUDL(SmartCRUDL):
                 }
             )
 
-    class Interrupt(ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+    class Interrupt(UUIDObjectMixin, ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
         default_template = "smartmin/delete_confirm.html"
-        slug_url_kwarg = "uuid"
         permission = "msgs.broadcast_update"
         fields = ()
         submit_button_name = _("Interrupt")
@@ -747,7 +743,7 @@ class MsgCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/(?P<label_uuid>{UUID_REGEX.pattern})/$"
+            return rf"^{path}/{action}/{uuid_param('label_uuid')}/$"
 
         @cached_property
         def label(self):

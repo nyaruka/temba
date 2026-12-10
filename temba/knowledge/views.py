@@ -19,7 +19,7 @@ from temba.orgs.views.base import (
 )
 from temba.orgs.views.mixins import OrgObjPermsMixin, OrgPermsMixin, RequireFeatureMixin
 from temba.utils import json
-from temba.utils.views.mixins import ContextMenuMixin, PostOnlyMixin, SpaMixin
+from temba.utils.views.mixins import ContextMenuMixin, PostOnlyMixin, SpaMixin, UUIDObjectMixin
 
 from .forms import (
     ArticleCreateForm,
@@ -234,14 +234,13 @@ class KnowledgeSourceCRUDL(SmartCRUDL):
         redirect_url = "@knowledge.knowledgesource_shortcuts"
         success_message = _("Your knowledge source has been deleted.")
 
-    class Upload(RequireFeatureMixin, PostOnlyMixin, OrgObjPermsMixin, SmartReadView):
+    class Upload(UUIDObjectMixin, RequireFeatureMixin, PostOnlyMixin, OrgObjPermsMixin, SmartReadView):
         """
         Multipart in, JSON out - mirrors msgs.media_upload. Always 200; errors are {"error": "..."}.
         """
 
         require_feature = Org.FEATURE_AGENTS
         permission = "knowledge.knowledgesource_upload"
-        slug_url_kwarg = "uuid"
 
         def post(self, request, *args, **kwargs):
             obj = self.get_object()
@@ -305,12 +304,11 @@ class ArticleCRUDL(SmartCRUDL):
     model = Article
     actions = ("list", "create", "update", "delete", "publish", "sort", "upload", "colors")
 
-    class BaseObject(HelpdeskMixin):
+    class BaseObject(UUIDObjectMixin, HelpdeskMixin):
         """
         Scopes a view of a single article to this org's helpdesk.
         """
 
-        slug_url_kwarg = "uuid"
         model_org_lookup = "source__org"
 
         def derive_queryset(self, **kwargs):

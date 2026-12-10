@@ -42,6 +42,8 @@ from temba.utils.views.mixins import (
     ModalFormMixin,
     ScopedUpdateMixin,
     SpaMixin,
+    UUIDObjectMixin,
+    uuid_param,
 )
 
 from .forms import ShortcutForm, TeamForm, TopicForm
@@ -382,7 +384,7 @@ class TicketCRUDL(SmartCRUDL):
         @classmethod
         def derive_url_pattern(cls, path, action):
             folders = "|".join(TicketFolder.all().keys())
-            return rf"^ticket/((?P<folder>{folders}|{UUID_REGEX.pattern})/((?P<uuid>[a-z0-9\-]+)/)?)?$"
+            return rf"^ticket/((?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_param()}/)?)?$"
 
         def derive_menu_path(self):
             folder, ticket, in_page = self.tickets_path
@@ -407,8 +409,8 @@ class TicketCRUDL(SmartCRUDL):
             if not folder:
                 raise Http404()
 
-            # is the request for a specific ticket? (a malformed uuid is treated as not found)
-            if (uuid := self.kwargs.get("uuid")) and is_uuid(uuid):
+            # is the request for a specific ticket?
+            if uuid := self.kwargs.get("uuid"):
                 # is the ticket in the first page of the current folder, in the order the user will see it?
                 first_page_qs = folder.get_queryset(org, user, ordered=True, oldest_first=self.oldest_first)
 
@@ -540,7 +542,7 @@ class TicketCRUDL(SmartCRUDL):
         @classmethod
         def derive_url_pattern(cls, path, action):
             folders = "|".join(TicketFolder.all().keys())
-            return rf"^{path}/{action}/(?P<folder>{folders}|{UUID_REGEX.pattern})/((?P<uuid>[a-z0-9\-]+))?$"
+            return rf"^{path}/{action}/(?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_param()})?$"
 
         @cached_property
         def folder(self) -> TicketFolder:
@@ -620,9 +622,6 @@ class TicketCRUDL(SmartCRUDL):
 
             # request for a specific ticket
             if uuid:
-                if not is_uuid(uuid):  # malformed uuid can't match anything
-                    return []
-
                 return list(self._get_queryset(ordered=True).filter(uuid=uuid))
 
             # a refresh of tickets the client heard had changed - those that still belong in this folder, so the
@@ -867,7 +866,9 @@ class TicketCRUDL(SmartCRUDL):
 
             return JsonResponse({"results": results})
 
-    class Update(ComponentFormMixin, ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+    class Update(
+        UUIDObjectMixin, ComponentFormMixin, ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView
+    ):
         class Form(forms.ModelForm):
             def __init__(self, **kwargs):
                 super().__init__(**kwargs)
@@ -882,11 +883,12 @@ class TicketCRUDL(SmartCRUDL):
 
         form_class = Form
         fields = ("topic",)
-        slug_url_kwarg = "uuid"
         success_url = "hide"
         submit_button_name = _("Save")
 
-    class Note(ModalFormMixin, ComponentFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+    class Note(
+        UUIDObjectMixin, ModalFormMixin, ComponentFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView
+    ):
         """
         Creates a note for this contact
         """
@@ -906,7 +908,6 @@ class TicketCRUDL(SmartCRUDL):
         form_class = Form
         fields = ("note",)
         success_url = "hide"
-        slug_url_kwarg = "uuid"
         submit_button_name = _("Add Note")
 
         def form_valid(self, form):

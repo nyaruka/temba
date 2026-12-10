@@ -234,8 +234,6 @@ class LLMCRUDL(SmartCRUDL):
         submit_button_name = _("Create")
 
     class Update(ModelWizardMixin, OrgObjPermsMixin, SmartWizardUpdateView):
-        slug_field = "uuid"
-        slug_url_kwarg = "uuid"
         submit_button_name = _("Save")
         show_steps = False
 

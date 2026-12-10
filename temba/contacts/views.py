@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import transaction
 from django.db.models.functions import Upper
-from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.functional import cached_property
@@ -40,7 +40,15 @@ from temba.users.models import User
 from temba.utils import json, on_transaction_commit
 from temba.utils.fields import CheckboxWidget, InputWidget, SelectWidget, TembaChoiceField
 from temba.utils.models.es import SearchSliceQuerySet
-from temba.utils.views.mixins import ContextMenuMixin, ModalFormMixin, NonAtomicMixin, ScopedUpdateMixin, SpaMixin
+from temba.utils.views.mixins import (
+    ContextMenuMixin,
+    ModalFormMixin,
+    NonAtomicMixin,
+    ScopedUpdateMixin,
+    SpaMixin,
+    UUIDObjectMixin,
+    uuid_param,
+)
 
 from .forms import ContactGroupForm, CreateContactForm, UpdateContactForm
 from .models import URN, Contact, ContactExport, ContactField, ContactGroup, ContactImport
@@ -601,7 +609,7 @@ class ContactCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/%s/(?P<uuid>[^/]+)/$" % (path, action)
+            return rf"^{path}/{action}/{uuid_param()}/$"
 
         def derive_menu_path(self):
             return f"/contact/group/{self.kwargs['uuid']}"
@@ -620,16 +628,13 @@ class ContactCRUDL(SmartCRUDL):
             return super().derive_subtitle()
 
         def derive_group(self):
-            try:
-                return get_object_or_404(
-                    ContactGroup.objects.filter(
-                        uuid=self.kwargs["uuid"],
-                        group_type__in=(ContactGroup.TYPE_MANUAL, ContactGroup.TYPE_SMART),
-                        deleted_on=None,
-                    )
+            return get_object_or_404(
+                ContactGroup.objects.filter(
+                    uuid=self.kwargs["uuid"],
+                    group_type__in=(ContactGroup.TYPE_MANUAL, ContactGroup.TYPE_SMART),
+                    deleted_on=None,
                 )
-            except ValidationError:  # not a valid UUID
-                raise Http404()
+            )
 
     class Create(NonAtomicMixin, ModalFormMixin, OrgPermsMixin, SmartCreateView):
         form_class = CreateContactForm
@@ -779,12 +784,11 @@ class ContactCRUDL(SmartCRUDL):
         def get_success_url(self):
             return f"{reverse('tickets.ticket_list')}all/{self.ticket.uuid}/"
 
-    class Interrupt(ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+    class Interrupt(UUIDObjectMixin, ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
         """
         Interrupt this contact
         """
 
-        slug_url_kwarg = "uuid"
         fields = ()
         success_url = "hide"
         submit_button_name = _("Interrupt")

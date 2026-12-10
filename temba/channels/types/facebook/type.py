@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.contacts.models import URN
 from temba.triggers.models import Trigger
+from temba.utils.views.mixins import uuid_param
 
 from ...models import Channel, ChannelType
 from .views import ClaimView, RefreshToken
@@ -36,9 +37,7 @@ class FacebookType(ChannelType):
     def get_urls(self):
         return [
             self.get_claim_url(),
-            re_path(
-                r"^(?P<uuid>[a-z0-9\-]+)/refresh_token/$", RefreshToken.as_view(channel_type=self), name="refresh_token"
-            ),
+            re_path(rf"^{uuid_param()}/refresh_token/$", RefreshToken.as_view(channel_type=self), name="refresh_token"),
         ]
 
     def deactivate(self, channel):

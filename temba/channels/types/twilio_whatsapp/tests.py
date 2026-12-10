@@ -192,8 +192,9 @@ class TwilioWhatsappTypeTest(TembaTest):
         self.assertEqual("TWA", twilio_channel.type.code)
         self.assertEqual("twilio", twilio_channel.type.template_type)
 
-        self.client.post(reverse("channels.channel_delete", args=[twilio_channel.pk]))
-        self.assertIsNotNone(self.org.channels.all().first())
+        self.client.post(reverse("channels.channel_delete", args=[twilio_channel.uuid]))
+        twilio_channel.refresh_from_db()
+        self.assertIsNotNone(twilio_channel.deleted_on)
 
     @patch("temba.channels.types.twilio_whatsapp.views.TwilioClient", MockTwilioClient)
     @patch("temba.channels.types.twilio.views.TwilioClient", MockTwilioClient)

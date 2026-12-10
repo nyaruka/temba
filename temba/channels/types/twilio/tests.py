@@ -304,24 +304,30 @@ class TwilioTypeTest(TembaTest):
                     channel = Channel.objects.get(channel_type="T", org=self.org)
                     self.assertEqual(channel.tps, 100)
 
-        twilio_channel = self.org.channels.all().first()
+        twilio_channel = self.org.channels.get(channel_type="T", deleted_on=None)
         # make channel support both sms and voice to check we clear both applications
         twilio_channel.role = Channel.ROLE_SEND + Channel.ROLE_RECEIVE + Channel.ROLE_ANSWER + Channel.ROLE_CALL
-        twilio_channel.save(update_fields=("role",))
+        twilio_channel.config["application_sid"] = "TwilioTestSid"
+        twilio_channel.save(update_fields=("role", "config"))
         self.assertEqual("T", twilio_channel.channel_type)
 
         with patch("temba.tests.twilio.MockTwilioClient.MockPhoneNumber.update") as mock_numbers:
-            # our twilio channel removal should fail on bad auth
+            # our twilio channel removal fails on arbitrary twilio errors
+            mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
+            self.client.post(reverse("channels.channel_delete", args=[twilio_channel.uuid]))
+            twilio_channel.refresh_from_db()
+            self.assertIsNone(twilio_channel.deleted_on)
+
+            # but not on bad auth, as that means our key is no longer valid
             mock_numbers.side_effect = TwilioRestException(
                 401, "http://twilio", msg="Authentication Failure", code=20003
             )
             self.client.post(reverse("channels.channel_delete", args=[twilio_channel.uuid]))
-            self.assertIsNotNone(self.org.channels.all().first())
+            twilio_channel.refresh_from_db()
+            self.assertIsNotNone(twilio_channel.deleted_on)
 
-            # or other arbitrary twilio errors
-            mock_numbers.side_effect = TwilioRestException(400, "http://twilio", msg="Twilio Error", code=123)
-            self.client.post(reverse("channels.channel_delete", args=[twilio_channel.uuid]))
-            self.assertIsNotNone(self.org.channels.all().first())
+            twilio_channel.deleted_on = None
+            twilio_channel.save(update_fields=("deleted_on",))
 
             # now lets be successful
             mock_numbers.side_effect = None

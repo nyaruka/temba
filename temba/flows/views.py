@@ -56,8 +56,8 @@ from temba.utils.fields import (
     SelectWidget,
     TembaChoiceField,
 )
-from temba.utils.uuid import UUID_REGEX, is_uuid
-from temba.utils.views.mixins import ContextMenuMixin, ModalFormMixin, ScopedUpdateMixin, SpaMixin
+from temba.utils.uuid import is_uuid
+from temba.utils.views.mixins import ContextMenuMixin, ModalFormMixin, ScopedUpdateMixin, SpaMixin, uuid_param
 
 from .models import (
     FlowLabel,
@@ -223,7 +223,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/(?P<uuid>[0-9a-f-]+)/(?P<exit_uuid>[0-9a-f-]+)/(?P<dest_uuid>[0-9a-f-]+)/$"
+            return rf"^{path}/{action}/{uuid_param()}/{uuid_param('exit_uuid')}/{uuid_param('dest_uuid')}/$"
 
         def render_to_response(self, context, **response_kwargs):
             exit_uuid, dest_uuid = self.kwargs["exit_uuid"], self.kwargs["dest_uuid"]
@@ -244,7 +244,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/%s/(?P<uuid>[0-9a-f-]+)/((?P<revision_id>\d+|latest)/)?$" % (path, action)
+            return rf"^{path}/{action}/{uuid_param()}/((?P<revision_id>\d+|latest)/)?$"
 
         def get(self, request, *args, **kwargs):
             flow = self.get_object()
@@ -734,7 +734,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/(?P<label_uuid>{UUID_REGEX.pattern})/$"
+            return rf"^{path}/{action}/{uuid_param('label_uuid')}/$"
 
         def derive_title(self, *args, **kwargs):
             return self.label.name
@@ -1066,7 +1066,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/%s/(?P<uuid>[^/]+)/(?P<result_key>[\w\-]+)/$" % (path, action)
+            return rf"^{path}/{action}/{uuid_param()}/(?P<result_key>[\w\-]+)/$"
 
         def render_to_response(self, context, **response_kwargs):
             result_key = self.kwargs["result_key"]
@@ -1138,7 +1138,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/webhooks/(?P<uuid>{UUID_REGEX.pattern})/$"
+            return rf"^{path}/webhooks/{uuid_param()}/$"
 
         @cached_property
         def log(self) -> WebhookLog:
@@ -1628,7 +1628,7 @@ class FlowCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/(?P<org>\d+)/(?P<fingerprint>[\w-]+)/(?P<type>language)/((?P<uuid>[a-z0-9-]{{36}})/)?$"
+            return rf"^{path}/{action}/(?P<org>\d+)/(?P<fingerprint>[\w-]+)/(?P<type>language)/({uuid_param()}/)?$"
 
         def derive_org(self):
             if not hasattr(self, "org"):

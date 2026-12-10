@@ -25,7 +25,14 @@ from temba.contacts.models import ContactField, ContactGroup
 from temba.utils import on_transaction_commit
 from temba.utils.fields import SelectMultipleWidget, TembaDateField
 from temba.utils.models import exclude_deleted
-from temba.utils.views.mixins import ComponentFormMixin, ContextMenuMixin, ModalFormMixin, ScopedUpdateMixin, SpaMixin
+from temba.utils.views.mixins import (
+    ComponentFormMixin,
+    ContextMenuMixin,
+    ModalFormMixin,
+    ScopedUpdateMixin,
+    SpaMixin,
+    UUIDObjectMixin,
+)
 
 from .mixins import BulkActionMixin, DependencyMixin, OrgObjPermsMixin, OrgPermsMixin
 
@@ -44,12 +51,11 @@ class LimitAwareMixin:
         return hasattr(self.model, "is_limit_reached") and self.model.is_limit_reached(self.request.org)
 
 
-class BaseReadView(OrgObjPermsMixin, SmartReadView):
+class BaseReadView(UUIDObjectMixin, OrgObjPermsMixin, SmartReadView):
     """
     Base detail view for an object that belong to the current org
     """
 
-    slug_url_kwarg = "uuid"
     model_org_lookup = "org"
 
     def derive_queryset(self, **kwargs):
@@ -82,12 +88,11 @@ class BaseCreateModal(ComponentFormMixin, ModalFormMixin, LimitAwareMixin, OrgPe
         return obj
 
 
-class BaseUpdateView(OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+class BaseUpdateView(UUIDObjectMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
     """
     Base update view
     """
 
-    slug_url_kwarg = "uuid"
     model_org_lookup = "org"
     submit_button_name = _("Save")
 
@@ -115,12 +120,11 @@ class BaseUpdateModal(ComponentFormMixin, ModalFormMixin, BaseUpdateView):
         return kwargs
 
 
-class BaseDeleteModal(OrgObjPermsMixin, SmartDeleteView):
+class BaseDeleteModal(UUIDObjectMixin, OrgObjPermsMixin, SmartDeleteView):
     """
     Base delete modal view
     """
 
-    slug_url_kwarg = "uuid"
     fields = ("uuid",)
     model_org_lookup = "org"
     submit_button_name = _("Delete")
@@ -490,12 +494,11 @@ class BaseExportModal(ModalFormMixin, OrgPermsMixin, SmartFormView):
         return self.render_modal_response(form)
 
 
-class BaseUsagesModal(DependencyMixin, OrgObjPermsMixin, SmartReadView):
+class BaseUsagesModal(UUIDObjectMixin, DependencyMixin, OrgObjPermsMixin, SmartReadView):
     """
     Base view for usage modals of flow dependencies
     """
 
-    slug_url_kwarg = "uuid"
     template_name = "orgs/dependency_usages_modal.html"
 
     def get_context_data(self, **kwargs):
@@ -504,12 +507,11 @@ class BaseUsagesModal(DependencyMixin, OrgObjPermsMixin, SmartReadView):
         return context
 
 
-class BaseDependencyDeleteModal(DependencyMixin, ModalFormMixin, OrgObjPermsMixin, SmartDeleteView):
+class BaseDependencyDeleteModal(UUIDObjectMixin, DependencyMixin, ModalFormMixin, OrgObjPermsMixin, SmartDeleteView):
     """
     Base view for delete modals of flow dependencies
     """
 
-    slug_url_kwarg = "uuid"
     fields = ("uuid",)
     submit_button_name = _("Delete")
     template_name = "orgs/dependency_delete_modal.html"
@@ -522,7 +524,7 @@ class BaseDependencyDeleteModal(DependencyMixin, ModalFormMixin, OrgObjPermsMixi
     }
 
     def get_queryset(self, **kwargs):
-        qs = super().get_queryset(**kwargs)
+        qs = exclude_deleted(super().get_queryset(**kwargs))
 
         if hasattr(self.model, "is_system"):
             qs = qs.filter(is_system=False)

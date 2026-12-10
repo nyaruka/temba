@@ -2563,7 +2563,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow.soft_delete(self.admin)
 
         self.login(self.admin)
-        response = self.client.post(reverse("flows.flow_delete", args=[flow.pk]))
+        response = self.client.post(reverse("flows.flow_delete", args=[flow.uuid]))
 
         # can't delete already deleted flow
         self.assertEqual(response.status_code, 404)
