@@ -15,7 +15,7 @@ from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models, transaction
 from django.db.models import Prefetch, Q, Sum
-from django.db.models.functions import Lower
+from django.db.models.functions import Lower, Right
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -593,9 +593,22 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         return defaultdict(int, {scope[7:]: count for scope, count in counts.items()})
 
     @classmethod
-    def _activity_series_scopes(cls) -> list[str]:
+    def _activity_series_days(cls) -> list[date]:
         today = timezone.now().date()
-        return [f"msgsin:date:{today - timedelta(days=d)}" for d in range(cls.ACTIVITY_SERIES_DAYS - 1, -1, -1)]
+        return [today - timedelta(days=d) for d in range(cls.ACTIVITY_SERIES_DAYS - 1, -1, -1)]
+
+    @staticmethod
+    def _msgsin_date_scopes(days) -> list[str]:
+        # daily incoming counts are moving from msgsin:date:<day> to the msgsin:date@<day> form of other daily tallies,
+        # so both are read and summed until existing rows have been merged
+        return [f"msgsin:date{sep}{day}" for day in days for sep in (":", "@")]
+
+    @staticmethod
+    def _sum_msgsin_by_date(counts: dict[str, int]) -> dict[str, int]:
+        by_date = defaultdict(int)
+        for scope, count in counts.items():
+            by_date[scope[-10:]] += count
+        return by_date
 
     @classmethod
     def prefetch_activity_series(cls, flows):
@@ -603,13 +616,13 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         Prefetches the counts required by get_activity_series
         """
 
-        totals = FlowTally.get_totals_by_flow(flows, cls._activity_series_scopes())
+        totals = FlowTally.get_totals_by_flow(flows, cls._msgsin_date_scopes(cls._activity_series_days()))
         by_flow = defaultdict(dict)
         for (flow_id, scope), count in totals.items():
             by_flow[flow_id][scope] = count
 
         for flow in flows:
-            flow._msgsin_by_date = by_flow[flow.id]
+            flow._msgsin_by_date = cls._sum_msgsin_by_date(by_flow[flow.id])
 
     def get_activity_series(self) -> list[int]:
         """
@@ -617,14 +630,14 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         view sparkline. Empty if there's been no engagement in the window.
         """
 
-        scopes = self._activity_series_scopes()
+        days = self._activity_series_days()
 
         if hasattr(self, "_msgsin_by_date"):
             counts = self._msgsin_by_date
         else:
-            counts = FlowTally.get_totals(self, scopes)
+            counts = self._sum_msgsin_by_date(FlowTally.get_totals(self, self._msgsin_date_scopes(days)))
 
-        series = [counts.get(scope, 0) for scope in scopes]
+        series = [counts.get(str(day), 0) for day in days]
         return series if any(series) else []
 
     def as_json(self, context=None) -> dict:
@@ -959,14 +972,17 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         since += timedelta(days=-since.weekday() % 7)  # drop any partial first week as older days may be trimmed
 
         daily = (
-            self.tallies.filter(scope__startswith="msgsin:date:", scope__gte=f"msgsin:date:{since}")
-            .order_by("scope")
+            self.tallies.filter(
+                Q(scope__startswith="msgsin:date:", scope__gte=f"msgsin:date:{since}")
+                | Q(scope__startswith="msgsin:date@", scope__gte=f"msgsin:date@{since}")
+            )
+            .order_by(Right("scope", 10))
             .values_list("scope", "count")
         )
 
         weekly = defaultdict(int)
         for scope, count in daily:
-            day = date.fromisoformat(scope[12:])
+            day = date.fromisoformat(scope[-10:])
             weekly[day - timedelta(days=day.weekday())] += count
 
         return {"dates": list(weekly.keys()), "counts": list(weekly.values())}
@@ -977,8 +993,8 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         """
 
         counts = (
-            self.tallies.filter(scope__startswith="msgsin:date:")
-            .extra({"dow": "extract(dow FROM split_part(scope, ':', 3)::date)::int"})
+            self.tallies.filter(Q(scope__startswith="msgsin:date:") | Q(scope__startswith="msgsin:date@"))
+            .extra({"dow": "extract(dow FROM right(scope, 10)::date)::int"})
             .values("dow")
             .annotate(count=Sum("count"))
         )

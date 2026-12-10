@@ -959,14 +959,16 @@ class EndpointsTest(APITestMixin, TembaTest):
             flow1.tallies.create(scope=scope, count=count)
         flow2.tallies.create(scope="status:W", count=5)
 
-        # and some recent engagement for the sparkline
+        # and some recent engagement for the sparkline, with a day's counts summed across both forms of daily scope
         today = timezone.now().date()
         flow1.tallies.create(scope=f"msgsin:date:{today - timedelta(days=1)}", count=3)
+        flow1.tallies.create(scope=f"msgsin:date@{today - timedelta(days=1)}", count=2)
         flow1.tallies.create(scope=f"msgsin:date:{today}", count=4)
         get_valkey_connection().hset("{tallies}:live", f"F{flow1.id}|msgsin:date:{today}", 1)
+        get_valkey_connection().hset("{tallies}:live", f"F{flow1.id}|msgsin:date@{today}", 2)
 
         # without the endpoint's bulk prefetch, the series reads the tallies directly
-        self.assertEqual([3, 5], flow1.get_activity_series()[-2:])
+        self.assertEqual([5, 7], flow1.get_activity_series()[-2:])
 
         # default folder is `active`, most recently saved first
         response = self.assertGet(endpoint_url, [self.editor, self.admin], results=[flow2, flow1])
@@ -995,7 +997,7 @@ class EndpointsTest(APITestMixin, TembaTest):
             self.assertEqual(2, first["ongoing"])
             self.assertEqual(0.5, first["completion"])
             self.assertEqual(Flow.ACTIVITY_SERIES_DAYS, len(first["activity"]))
-            self.assertEqual([3, 5], first["activity"][-2:])
+            self.assertEqual([5, 7], first["activity"][-2:])
 
             second = [r for r in data["results"] if r["uuid"] == str(flow2.uuid)][0]
             self.assertEqual("voice", second["type"])
