@@ -225,7 +225,18 @@ class MessagesEndpointTest(APITest):
             [self.editor],
             results=broadcast.msgs.order_by("-id"),
         )
+        self.assertGet(
+            endpoint_url + f"?contact={joe.uuid}&broadcast=",
+            [self.editor],
+            results=[*broadcast.msgs.filter(contact=joe), joe_msg4, joe_msg3, joe_msg2, joe_msg1],
+        )
+        self.assertGet(
+            endpoint_url + f"?broadcast={broadcast.uuid}",
+            [self.editor],
+            errors={None: "Value for broadcast must be an integer"},
+        )
         self.assertDeprecatedRecorded("messages#filter:broadcast", 1)
+        self.assertGet(endpoint_url + "?broadcast=0", [self.editor], results=[])
 
         # can't filter with invalid id.. and a param that fails validation isn't recorded as usage
         self.assertGet(endpoint_url + "?id=xyz", [self.editor], errors={None: "Value for id must be an integer"})
