@@ -18,7 +18,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(create_url, [None, self.agent, self.editor])
+        self.assertRequestDisallowed(create_url, [None, self.operator, self.editor])
 
         self.assertCreateFetch(create_url, [self.admin], form_fields={"name": None, "all_topics": True, "topics": None})
 
@@ -106,9 +106,9 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertTrue(team.all_topics)
         self.assertEqual(set(), set(team.topics.all()))
 
-        # agents in this team aren't restricted to any topics
-        self.org.add_user(self.agent, OrgRole.AGENT, team=team)
-        self.assertIsNone(Topic.get_restriction(self.org, self.agent))
+        # operators in this team aren't restricted to any topics
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=team)
+        self.assertIsNone(Topic.get_restriction(self.org, self.operator))
 
     def test_update(self):
         sales = Topic.create(self.org, self.admin, "Sales")
@@ -117,7 +117,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("tickets.team_update", args=[team.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
 
         self.assertUpdateFetch(
             update_url, [self.admin], form_fields={"name": "Sales", "all_topics": False, "topics": [sales]}
@@ -182,18 +182,18 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
         sales = Topic.create(self.org, self.admin, "Sales")
         team1 = Team.create(self.org, self.admin, "Sales", topics=[sales])
         team2 = Team.create(self.org, self.admin, "Other", topics=[sales])
-        self.org.add_user(self.agent, OrgRole.AGENT, team=team1)
-        invite = Invitation.create(self.org, self.admin, "newagent@textit.com", OrgRole.AGENT, team=team1)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=team1)
+        invite = Invitation.create(self.org, self.admin, "newoperator@textit.com", OrgRole.OPERATOR, team=team1)
 
         delete_url = reverse("tickets.team_delete", args=[team1.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.editor, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.editor, self.admin2])
 
-        # deleting blocked for team with agents
+        # deleting blocked for team with operators
         response = self.assertDeleteFetch(delete_url, [self.admin])
-        self.assertContains(response, "Sorry, the <b>Sales</b> team can't be deleted while it still has agents")
+        self.assertContains(response, "Sorry, the <b>Sales</b> team can't be deleted while it still has operators")
 
-        self.org.add_user(self.agent, OrgRole.AGENT, team=team2)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=team2)
 
         # deleting blocked for team with pending invitations
         response = self.assertDeleteFetch(delete_url, [self.admin])
@@ -231,7 +231,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(list_url, [None, self.agent, self.editor])
+        self.assertRequestDisallowed(list_url, [None, self.operator, self.editor])
 
         self.assertListFetch(list_url, [self.admin], context_objects=[self.org.default_team, team2, team1])
         self.assertContentMenu(list_url, self.admin, ["New"])

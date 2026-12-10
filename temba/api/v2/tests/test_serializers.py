@@ -388,13 +388,13 @@ class FieldsTest(APITest):
         self.assert_field(
             fields.UserField(source="test"),
             submissions={
-                "AGENT@TEXTIT.COM": self.agent,
+                "OPERATOR@TEXTIT.COM": self.operator,
                 "admin@textit.com": self.admin,
                 self.editor.email: serializers.ValidationError,  # deleted
                 self.admin2.email: serializers.ValidationError,  # not in org
             },
             representations={
-                self.agent: {"email": "agent@textit.com", "name": "Agnes"},
+                self.operator: {"email": "operator@textit.com", "name": "Agnes"},
                 self.editor: {"email": "editor@textit.com", "name": "Ed McEdits"},
             },
         )
@@ -402,9 +402,9 @@ class FieldsTest(APITest):
             fields.UserField(source="test"),
             submissions={
                 self.admin.email: self.admin,
-                self.agent.email: self.agent,
+                self.operator.email: self.operator,
             },
-            representations={self.agent: {"email": "agent@textit.com", "name": "Agnes"}},
+            representations={self.operator: {"email": "operator@textit.com", "name": "Agnes"}},
         )
 
     def test_serialize_urn(self):

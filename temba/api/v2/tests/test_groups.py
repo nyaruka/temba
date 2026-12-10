@@ -15,8 +15,8 @@ class GroupsEndpointTest(APITest):
         endpoint_url = reverse("api.v2.groups") + ".json"
 
         self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None, self.agent])
-        self.assertDeleteNotPermitted(endpoint_url, [None, self.agent])
+        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
+        self.assertDeleteNotPermitted(endpoint_url, [None, self.operator])
 
         frank = self.create_contact("Frank", urns=["facebook:123456"])
         self.create_field("isdeveloper", "Is developer")

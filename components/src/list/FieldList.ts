@@ -66,7 +66,7 @@ interface FieldDetailResponse {
     name: string;
     value_type: string;
     featured: boolean;
-    agent_access: string;
+    operator_access: string;
   };
   usages: {
     flows: UsageRef[];

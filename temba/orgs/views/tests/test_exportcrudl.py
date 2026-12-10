@@ -20,7 +20,7 @@ class ExportCRUDLTest(TembaTest, CRUDLTestMixin):
         download_url = reverse("orgs.export_download", kwargs={"uuid": export.uuid})
         self.assertEqual(f"/export/download/{export.uuid}/", download_url)
 
-        self.assertRequestDisallowed(download_url, [None, self.agent])
+        self.assertRequestDisallowed(download_url, [None, self.operator])
         response = self.assertReadFetch(download_url, [self.editor, self.admin])
         self.assertContains(response, "Testers")
 
@@ -43,7 +43,7 @@ class ExportCRUDLTest(TembaTest, CRUDLTestMixin):
         download_url = reverse("orgs.export_download", kwargs={"uuid": export.uuid})
         self.assertEqual(f"/export/download/{export.uuid}/", download_url)
 
-        self.assertRequestDisallowed(download_url, [None, self.agent])
+        self.assertRequestDisallowed(download_url, [None, self.operator])
         response = self.assertReadFetch(download_url, [self.editor, self.admin])
         self.assertContains(response, "Sales")
 
@@ -75,7 +75,7 @@ class ExportCRUDLTest(TembaTest, CRUDLTestMixin):
         download_url = reverse("orgs.export_download", kwargs={"uuid": export.uuid})
         self.assertEqual(f"/export/download/{export.uuid}/", download_url)
 
-        self.assertRequestDisallowed(download_url, [None, self.agent])
+        self.assertRequestDisallowed(download_url, [None, self.operator])
         response = self.assertReadFetch(download_url, [self.editor, self.admin])
         self.assertContains(response, "Test Flow 1")
         self.assertContains(response, "Test Flow 2")
@@ -98,7 +98,7 @@ class ExportCRUDLTest(TembaTest, CRUDLTestMixin):
         download_url = reverse("orgs.export_download", kwargs={"uuid": export.uuid})
         self.assertEqual(f"/export/download/{export.uuid}/", download_url)
 
-        self.assertRequestDisallowed(download_url, [None, self.agent])
+        self.assertRequestDisallowed(download_url, [None, self.operator])
         self.assertReadFetch(download_url, [self.editor, self.admin])
 
         raw_url = export.get_raw_url()

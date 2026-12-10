@@ -238,14 +238,14 @@ class TeamCRUDL(SmartCRUDL):
 
 class TeamScopedMixin:
     """
-    Mixin for analytics views which agent users see scoped to their team. Other users, including members of the
+    Mixin for analytics views which operator users see scoped to their team. Other users, including members of the
     workspace's admin groups, see the whole workspace.
     """
 
     @cached_property
     def team(self):
         membership = self.request.org.get_membership(self.request.user)
-        return membership.team if membership else None  # only agent memberships have a team
+        return membership.team if membership else None  # only operator memberships have a team
 
 
 class TicketCRUDL(SmartCRUDL):
@@ -491,7 +491,7 @@ class TicketCRUDL(SmartCRUDL):
             list_url = reverse("tickets.ticket_folder", kwargs={"folder": folder.slug})
             context["list_url"] = f"{list_url}?assignee={assignee_uuid}" if "assignee_uuid" in context else list_url
 
-            # pass agent permission flags to template
+            # pass operator permission flags to template
             membership = self.request.org.get_membership(self.request.user)
             context["user_role"] = membership.role_code if membership else OrgRole.ADMINISTRATOR.code
             context["can_assign"] = membership.can_assign if membership else True
@@ -824,7 +824,7 @@ class TicketCRUDL(SmartCRUDL):
         """
         Searches message text across the tickets in this org. Only available to users who can access all of the org's
         topics - the search backend can't yet scope matches by topic, so rather than post-filter its capped results
-        (which could silently return nothing for a restricted user), topic-restricted agents don't get search at all.
+        (which could silently return nothing for a restricted user), topic-restricted operators don't get search at all.
         """
 
         permission = "tickets.ticket_list"
@@ -925,7 +925,7 @@ class TicketCRUDL(SmartCRUDL):
         def get_opened_chart(self, org, since, until) -> tuple:
             topics_by_id = {t.id: t.name for t in org.topics.filter(deleted_on=None)}
 
-            # agents on a topic-limited team only see openings in their team's topics
+            # operators on a topic-limited team only see openings in their team's topics
             if self.team and not self.team.all_topics:
                 topic_ids = list(self.team.topics.values_list("id", flat=True))
             else:
@@ -981,7 +981,7 @@ class TicketCRUDL(SmartCRUDL):
             return [d.strftime("%Y-%m-%d") for d in labels], [{"label": _("Response Time"), "data": data}]
 
         def get_replies_chart(self, org, since, until) -> tuple:
-            # agents only see replies from their own team
+            # operators only see replies from their own team
             if self.team:
                 counts = get_daily_tallies(org, {f"teamreplies:{self.team.id}": None}, since, until, using="readonly")
                 labels = sorted(day for day, _key in counts.keys())
@@ -1031,7 +1031,7 @@ class TicketCRUDL(SmartCRUDL):
             org = self.request.org
             since, until = self.get_chart_period()
 
-            # agents only see responders who are on their own team
+            # operators only see responders who are on their own team
             users = org.users.all()
             if self.team:
                 users = users.filter(orgmembership__org=org, orgmembership__team=self.team)

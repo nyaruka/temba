@@ -200,7 +200,7 @@ class AuditTest(TembaTest):
 
         self.assertAudited(
             [("workspace.invitation_created", {"data": {"email": "carol@textit.com", "role": "T"}})],
-            lambda: Invitation.create(self.org, self.admin, "Carol@textit.com", OrgRole.AGENT),
+            lambda: Invitation.create(self.org, self.admin, "Carol@textit.com", OrgRole.OPERATOR),
         )
 
         # releasing a user records each of their tokens being revoked, and outside of a request whoever released them

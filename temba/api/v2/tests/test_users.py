@@ -16,17 +16,17 @@ class UsersEndpointTest(APITest):
 
         self.assertGet(
             endpoint_url,
-            [self.agent, self.editor, self.admin],
+            [self.operator, self.editor, self.admin],
             results=[
                 {
-                    "uuid": str(self.agent.uuid),
+                    "uuid": str(self.operator.uuid),
                     "name": "Agnes",
-                    "email": "agent@textit.com",
+                    "email": "operator@textit.com",
                     "first_name": "Agnes",
                     "last_name": "",
-                    "role": "agent",
+                    "role": "operator",
                     "team": {"uuid": str(self.org.default_team.uuid), "name": "All Topics"},
-                    "created_on": format_datetime(self.agent.date_joined),
+                    "created_on": format_datetime(self.operator.date_joined),
                     "avatar": None,
                 },
                 {
@@ -59,7 +59,7 @@ class UsersEndpointTest(APITest):
         # filter by UUID
         self.assertGet(
             f"{endpoint_url}?uuid={self.editor.uuid}&uuid={self.admin.uuid}",
-            [self.agent],
+            [self.operator],
             results=[self.editor, self.admin],
             num_queries=self.BASE_SESSION_QUERIES + 2,
         )
@@ -75,14 +75,15 @@ class UsersEndpointTest(APITest):
 
         # filter by email
         self.assertGet(
-            f"{endpoint_url}?email=agent@textit.com&email=EDITOR@textit.com",
-            [self.agent],
-            results=[self.agent, self.editor],
+            f"{endpoint_url}?email=operator@textit.com&email=EDITOR@textit.com",
+            [self.operator],
+            results=[self.operator, self.editor],
             num_queries=self.BASE_SESSION_QUERIES + 2,
         )
 
         # filter by roles
-        self.assertGet(endpoint_url + "?role=agent&role=editor", [self.editor], results=[self.agent, self.editor])
+        self.assertGet(endpoint_url + "?role=operator&role=editor", [self.editor], results=[self.operator, self.editor])
 
-        # non-existent roles ignored
+        # non-existent roles ignored, including the old name for operators
         self.assertGet(endpoint_url + "?role=caretaker&role=editor", [self.editor], results=[self.editor])
+        self.assertGet(endpoint_url + "?role=agent&role=editor", [self.editor], results=[self.editor])

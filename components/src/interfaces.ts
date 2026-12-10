@@ -397,7 +397,7 @@ export interface ContactField {
   value_type: string;
   featured: boolean;
   priority: number;
-  agent_access: string;
+  operator_access: string;
   type: string;
   usages: { campaign_events: number; flows: number; groups: number };
 }

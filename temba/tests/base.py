@@ -71,7 +71,7 @@ class TembaTest(SmartminTest):
         cls.non_org_user = cls.create_user("nonorg@textit.com")
         cls.admin = cls.create_user("admin@textit.com", first_name="Andy")
         cls.editor = cls.create_user("editor@textit.com", first_name="Ed", last_name="McEdits")
-        cls.agent = cls.create_user("agent@textit.com", first_name="Agnes")
+        cls.operator = cls.create_user("operator@textit.com", first_name="Agnes")
         cls.customer_support = cls.create_user("support@textit.com", is_staff=True)
 
         # mark all of their emails as verified
@@ -88,7 +88,7 @@ class TembaTest(SmartminTest):
         cls.org.initialize()
         cls.org.add_user(cls.admin, OrgRole.ADMINISTRATOR)
         cls.org.add_user(cls.editor, OrgRole.EDITOR)
-        cls.org.add_user(cls.agent, OrgRole.AGENT)
+        cls.org.add_user(cls.operator, OrgRole.OPERATOR)
 
         # setup a second org with a single admin
         cls.admin2 = cls.create_user("administrator@trileet.com")
@@ -300,7 +300,7 @@ class TembaTest(SmartminTest):
         value_type=ContactField.TYPE_TEXT,
         priority=0,
         show_in_table=False,
-        agent_access=ContactField.ACCESS_VIEW,
+        operator_access=ContactField.ACCESS_VIEW,
         org=None,
     ):
         org = org or self.org
@@ -315,7 +315,7 @@ class TembaTest(SmartminTest):
             value_type=value_type,
             priority=priority,
             show_in_table=show_in_table,
-            agent_access=agent_access,
+            operator_access=operator_access,
             created_by=self.admin,
             modified_by=self.admin,
         )

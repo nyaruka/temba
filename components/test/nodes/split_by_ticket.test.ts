@@ -107,7 +107,7 @@ describe('split_by_ticket node config', () => {
             email: 'alice@example.com',
             first_name: 'Alice',
             last_name: 'Johnson',
-            role: 'agent',
+            role: 'operator',
             created_on: '2024-01-01T00:00:00.000Z'
           }
         ],
@@ -143,7 +143,7 @@ describe('split_by_ticket node config', () => {
             first_name: 'Bob',
             last_name: 'Smith',
             email: 'bob@example.com',
-            role: 'agent'
+            role: 'operator'
           }
         ],
         note: ''

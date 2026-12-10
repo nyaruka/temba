@@ -13,10 +13,10 @@ class FieldsEndpointTest(APITest):
         endpoint_url = reverse("api.v2.fields") + ".json"
 
         self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None, self.agent])
+        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
-        nick_name = self.create_field("nick_name", "Nick Name", agent_access=ContactField.ACCESS_EDIT)
+        nick_name = self.create_field("nick_name", "Nick Name", operator_access=ContactField.ACCESS_EDIT)
         registered = self.create_field("registered", "Registered On", value_type=ContactField.TYPE_DATETIME)
         self.create_field("not_ours", "Something Else", org=self.org2)
 
@@ -52,7 +52,7 @@ class FieldsEndpointTest(APITest):
                     "featured": False,
                     "priority": 0,
                     "usages": {"campaign_events": 2, "flows": 3, "groups": 1},
-                    "agent_access": "view",
+                    "operator_access": "view",
                     "label": "Registered On",
                     "value_type": "datetime",
                 },
@@ -63,7 +63,7 @@ class FieldsEndpointTest(APITest):
                     "featured": False,
                     "priority": 0,
                     "usages": {"campaign_events": 0, "flows": 0, "groups": 0},
-                    "agent_access": "edit",
+                    "operator_access": "edit",
                     "label": "Nick Name",
                     "value_type": "text",
                 },

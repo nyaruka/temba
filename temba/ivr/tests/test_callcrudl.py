@@ -7,7 +7,7 @@ class CallCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_list(self):
         list_url = reverse("ivr.call_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         response = self.assertListFetch(list_url, [self.editor, self.admin])
 
         # the temba-call-list component fetches the calls itself from the internal calls API

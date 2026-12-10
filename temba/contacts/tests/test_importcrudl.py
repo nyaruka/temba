@@ -12,7 +12,7 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_create_and_preview(self):
         create_url = reverse("contacts.contactimport_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=["file"])
 
         # try posting with nothing
@@ -213,7 +213,7 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
         imp = self.create_contact_import("test-data/imports/extra_fields_and_group.xlsx")
         preview_url = reverse("contacts.contactimport_preview", args=[imp.id])
 
-        self.assertRequestDisallowed(preview_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(preview_url, [None, self.operator, self.admin2])
 
         # columns 4 and 5 are a non-existent field so will have controls to create a new one
         self.assertUpdateFetch(
@@ -341,7 +341,7 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
 
         read_url = reverse("contacts.contactimport_read", args=[imp.uuid])
 
-        self.assertRequestDisallowed(read_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
         self.assertReadFetch(read_url, [self.editor, self.admin], context_object=imp)
 
     def test_preview_with_field_limit_reached(self):

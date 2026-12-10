@@ -163,7 +163,7 @@ class Topic(DeletedOnMixin, OrgAsset, DependencyMixin):
 
 class Team(DeletedOnMixin, OrgAsset):
     """
-    Agent users are assigned to a team which controls which topics they can access.
+    Operator users are assigned to a team which controls which topics they can access.
     """
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="teams")
@@ -203,7 +203,7 @@ class Team(DeletedOnMixin, OrgAsset):
     def soft_delete(self, user):
         assert not (self.is_system and not self.org.deleted_on), "can't delete system teams"
 
-        # re-assign agents in this team to the default team
+        # re-assign operators in this team to the default team
         OrgMembership.objects.filter(org=self.org, team=self).update(team=self.org.default_team)
 
         self.name = self._deleted_name()
@@ -300,7 +300,7 @@ class Ticket(models.Model):
     def get_accessible(cls, org, user):
         """
         Gets the tickets in the org that the given user is allowed to view. Access is decided purely by topic: staff and
-        users whose team grants all topics can view every ticket, and an agent on a topic-restricted team can view only
+        users whose team grants all topics can view every ticket, and an operator on a topic-restricted team can view only
         tickets in their team's topics - including when a ticket in another topic is assigned to them. A user with no
         membership in the org can view nothing - we fail closed rather than exposing the whole workspace.
 
@@ -479,7 +479,7 @@ class AllFolder(TicketFolder):
     restrict_topics = True
 
     def get_open_count(self, org, user, topics, assignee=None) -> int:
-        # filtered to one agent's tickets, it's their count
+        # filtered to one user's tickets, it's their count
         if assignee:
             return Ticket.get_assignee_count(org, assignee, topics, Ticket.STATUS_OPEN)
         return Ticket.get_status_count(org, topics, Ticket.STATUS_OPEN)

@@ -146,7 +146,7 @@ class IntegrationType(metaclass=ABCMeta):
 class OrgRole(Enum):
     ADMINISTRATOR = ("A", _("Administrator"), _("Administrators"), "Administrators", "msgs.msg_inbox")
     EDITOR = ("E", _("Editor"), _("Editors"), "Editors", "msgs.msg_inbox")
-    AGENT = ("T", _("Agent"), _("Agents"), "Agents", "tickets.ticket_list")
+    OPERATOR = ("T", _("Operator"), _("Operators"), "Operators", "tickets.ticket_list")
 
     def __init__(self, code: str, display: str, display_plural: str, group_name: str, start_view: str):
         self.code = code
@@ -251,7 +251,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     FEATURE_USERS = "users"  # can invite users to this org
     FEATURE_NEW_ORGS = "new_orgs"  # can create new workspace with same login
     FEATURE_CHILD_ORGS = "child_orgs"  # can create child workspaces of this org
-    FEATURE_TEAMS = "teams"  # can create teams to organize agent users
+    FEATURE_TEAMS = "teams"  # can create teams to organize operator users
     FEATURE_PROMETHEUS = "prometheus"  # can create a prometheus token to access metrics
     FEATURE_SHARED_CHANNELS = "shared_channels"  # can share channels between orgs
     FEATURE_AGENTS = "agents"  # can create AI agents to handle contact conversations
@@ -1041,14 +1041,14 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         """
 
         assert role in OrgRole, f"invalid role: {role}"
-        assert role == OrgRole.AGENT or not team, "only agent users can be assigned to a team"
+        assert role == OrgRole.OPERATOR or not team, "only operator users can be assigned to a team"
         assert not team or team.org == self, "team must belong to this org"
 
         previous = OrgMembership.objects.filter(org=self, user=user).first()
         if previous:  # remove user from any existing roles
             self._remove_user(user)
 
-        if role == OrgRole.AGENT and not team:
+        if role == OrgRole.OPERATOR and not team:
             team = self.default_team
 
         self._membership_cache[user] = OrgMembership.objects.create(

@@ -29,7 +29,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         group = self.create_group("My Group", contacts=[])
         self.create_campaign(self.org, "My Campaign", group)
 
-        self.assertRequestDisallowed(menu_url, [None, self.agent])
+        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(menu_url, self.admin, ["Active (1)", "Archived (0)"])
 
     def test_create(self):
@@ -37,7 +37,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         create_url = reverse("campaigns.campaign_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=["name", "group"])
 
         # try to submit with no data
@@ -69,7 +69,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         read_url = reverse("campaigns.campaign_read", args=[campaign.uuid])
 
-        self.assertRequestDisallowed(read_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(read_url, [self.editor, self.admin], context_object=campaign)
         self.assertContains(response, "Welcomes")
 
@@ -117,7 +117,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         events_url = reverse("campaigns.campaign_events", args=[campaign.uuid])
 
-        self.assertRequestDisallowed(events_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(events_url, [None, self.operator, self.admin2])
 
         self.login(self.editor)
 
@@ -204,7 +204,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("campaigns.campaign_update", args=[campaign.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url, [self.editor, self.admin], form_fields={"name": "Welcomes", "group": group1.id}
         )
@@ -261,11 +261,11 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
 
         delete_url = reverse("campaigns.campaign_delete", args=[campaign.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
         self.assertDeleteFetch(delete_url, [self.editor, self.admin], status=404)  # can't delete active campaign
 
         campaign.archive(self.admin)
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
         self.assertDeleteFetch(delete_url, [self.editor, self.admin])
         self.assertDeleteSubmit(delete_url, self.admin, object_deactivated=campaign)
 
@@ -288,7 +288,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         other_org_group = self.create_group("Reporters", contacts=[], org=self.org2)
         self.create_campaign(self.org2, "Welcomes", other_org_group)
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         self.assertListFetch(list_url, [self.editor, self.admin])
         self.assertContentMenu(list_url, self.admin, ["New Campaign"])
 
@@ -354,7 +354,7 @@ class CampaignCRUDLTest(TembaTest, CRUDLTestMixin):
         campaign1.archive(self.admin)
         campaign2.archive(self.admin)
 
-        self.assertRequestDisallowed(archived_url, [None, self.agent])
+        self.assertRequestDisallowed(archived_url, [None, self.operator])
         self.assertListFetch(archived_url, [self.editor, self.admin])
         self.assertContentMenu(archived_url, self.admin, [])
 

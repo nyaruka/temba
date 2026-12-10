@@ -3413,7 +3413,7 @@ class UsersEndpoint(ListAPIMixin, BaseEndpoint):
                 "email": "bob@flow.com",
                 "first_name": "Bob",
                 "last_name": "McFlow",
-                "role": "agent",
+                "role": "operator",
                 "team": {"uuid": "f5901b62-ba76-4003-9c62-72fdacc1b7b7", "name": "All Topics"},
                 "created_on": "2013-03-02T17:28:12.123456Z"
             },

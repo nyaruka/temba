@@ -330,7 +330,7 @@ class SiteViewsTest(TembaTest):
         self.org.save(update_fields=("features",))
 
         # ..or as an agent
-        self.login(self.agent)
+        self.login(self.operator)
         self.assertEqual(403, self.client.get(home_url).status_code)
 
         # and nothing was asked of the service for any of them

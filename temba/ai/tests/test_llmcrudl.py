@@ -25,7 +25,7 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("ai.llm_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         response = self.assertListFetch(list_url, [self.editor, self.admin])
         self.assertEqual("settings/ai", response.headers[TEMBA_MENU_SELECTION])
@@ -116,7 +116,7 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_update(self, mock_get_models):
         update_url = reverse("ai.llm_update", args=[self.openai.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
 
         response = self.assertUpdateFetch(update_url, [self.admin], form_fields={"provider": "openai"})
         providers = dict(response.context["form"].fields["provider"].choices)
@@ -223,7 +223,7 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_translate(self, mr_mocks):
         translate_url = reverse("ai.llm_translate", args=[self.openai.uuid])
 
-        self.assertRequestDisallowed(translate_url, [None, self.agent])
+        self.assertRequestDisallowed(translate_url, [None, self.operator])
 
         translated = {"a1:text": ["Hola"]}
         mr_mocks.llm_translate(translated)
@@ -253,7 +253,7 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         flow = self.create_flow("Color Flow")
         flow.llm_dependencies.add(self.openai)
 
-        self.assertRequestDisallowed(usages_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(usages_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(usages_url, [self.editor, self.admin], context_object=self.openai)
 
         self.assertEqual({"flow": [flow]}, {t: list(qs) for t, qs in response.context["dependents"].items()})
@@ -265,7 +265,7 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         self.flow = self.create_flow("Color Flow")
         self.flow.llm_dependencies.add(self.openai)
 
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator, self.admin2])
 
         # fetch delete modal
         response = self.assertDeleteFetch(delete_url, [self.admin])

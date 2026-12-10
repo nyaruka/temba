@@ -107,11 +107,11 @@ describe(TAG, () => {
     // await assertScreenshot('contacts/fields-updated', getClip(fields));
   });
 
-  it('honors agent field access', async () => {
+  it('honors operator field access', async () => {
     const store = await loadStore();
-    store.getContactField('gender').agent_access = 'none';
-    store.getContactField('age').agent_access = 'view';
-    store.getContactField('joined').agent_access = 'edit';
+    store.getContactField('gender').operator_access = 'none';
+    store.getContactField('age').operator_access = 'view';
+    store.getContactField('joined').operator_access = 'edit';
 
     const fields: ContactFields = await getFields({
       contact: 'contact-dave-active',

@@ -22,7 +22,7 @@ class OrgContextProcessorTest(TembaTest):
         self.assertTrue(perms["tickets"]["ticket_list"])
         self.assertFalse(perms["users"]["user_list"])
 
-        perms = RolePermsWrapper(OrgRole.AGENT)
+        perms = RolePermsWrapper(OrgRole.OPERATOR)
 
         self.assertFalse(perms["msgs"]["msg_list"])
         self.assertFalse(perms["contacts"]["contact_update"])

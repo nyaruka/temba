@@ -76,7 +76,7 @@ class ViberTypeTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("channels.channel_update", args=[self.channel.id])
         read_url = reverse("channels.channel_read", args=[self.channel.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.admin],

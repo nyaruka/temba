@@ -969,7 +969,7 @@ class ContactFieldReadSerializer(ReadSerializer):
     type = serializers.SerializerMethodField()
     featured = serializers.SerializerMethodField()
     usages = serializers.SerializerMethodField()
-    agent_access = serializers.SerializerMethodField()
+    operator_access = serializers.SerializerMethodField()
 
     # for backwards compatibility
     label = serializers.SerializerMethodField()
@@ -988,8 +988,8 @@ class ContactFieldReadSerializer(ReadSerializer):
             "campaign_events": getattr(obj, "campaignevent_count", 0),
         }
 
-    def get_agent_access(self, obj):
-        return self.ACCESS_TYPES[obj.agent_access]
+    def get_operator_access(self, obj):
+        return self.ACCESS_TYPES[obj.operator_access]
 
     def get_label(self, obj):
         return obj.name
@@ -999,7 +999,7 @@ class ContactFieldReadSerializer(ReadSerializer):
 
     class Meta:
         model = ContactField
-        fields = ("key", "name", "type", "featured", "priority", "usages", "agent_access", "label", "value_type")
+        fields = ("key", "name", "type", "featured", "priority", "usages", "operator_access", "label", "value_type")
 
 
 class ContactFieldWriteSerializer(WriteSerializer):
@@ -1944,7 +1944,7 @@ class UserReadSerializer(ReadSerializer):
     ROLES = {
         OrgRole.ADMINISTRATOR: "administrator",
         OrgRole.EDITOR: "editor",
-        OrgRole.AGENT: "agent",
+        OrgRole.OPERATOR: "operator",
     }
 
     avatar = serializers.SerializerMethodField()

@@ -114,10 +114,12 @@ class ContactTest(TembaTest):
 
     @mock_mailroom
     def test_open_ticket(self, mr_mocks):
-        ticket = self.joe.open_ticket(self.admin, topic=self.org.default_topic, assignee=self.agent, note="Looks sus")
+        ticket = self.joe.open_ticket(
+            self.admin, topic=self.org.default_topic, assignee=self.operator, note="Looks sus"
+        )
 
         self.assertEqual(self.org.default_topic, ticket.topic)
-        self.assertEqual(self.agent, ticket.assignee)
+        self.assertEqual(self.operator, ticket.assignee)
         self.assertEqual(
             [
                 call(
@@ -127,7 +129,7 @@ class ContactTest(TembaTest):
                     [
                         modifiers.Ticket(
                             topic=modifiers.TopicRef(uuid=str(self.org.default_topic.uuid), name="General"),
-                            assignee=modifiers.UserRef(uuid=str(self.agent.uuid), name="Agnes"),
+                            assignee=modifiers.UserRef(uuid=str(self.operator.uuid), name="Agnes"),
                             note="Looks sus",
                         )
                     ],

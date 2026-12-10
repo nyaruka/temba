@@ -1178,7 +1178,7 @@ class MailroomClientTest(TembaTest):
         ticket2 = self.create_ticket(bob)
 
         mock_post.return_value = MockJsonResponse(200, {"changed_uuids": [str(ticket1.uuid)]})
-        response = self.client.ticket_change_assignee(self.org, self.admin, [ticket1, ticket2], self.agent, "ui")
+        response = self.client.ticket_change_assignee(self.org, self.admin, [ticket1, ticket2], self.operator, "ui")
 
         self.assertEqual({"changed_uuids": [str(ticket1.uuid)]}, response)
         mock_post.assert_called_once_with(
@@ -1188,7 +1188,7 @@ class MailroomClientTest(TembaTest):
                 "org_id": self.org.id,
                 "user_id": self.admin.id,
                 "ticket_uuids": [str(ticket1.uuid), str(ticket2.uuid)],
-                "assignee_id": self.agent.id,
+                "assignee_id": self.operator.id,
                 "via": "ui",
             },
         )

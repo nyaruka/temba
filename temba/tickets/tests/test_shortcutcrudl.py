@@ -18,7 +18,7 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
         source = KnowledgeSource.get_system(self.org, KnowledgeSource.TYPE_SHORTCUTS)
         create_url = reverse("tickets.shortcut_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
 
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("name", "text"))
 
@@ -97,7 +97,7 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("tickets.shortcut_update", args=[shortcut.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
 
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=["name", "text"])
 
@@ -143,7 +143,7 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
 
         delete_url = reverse("tickets.shortcut_delete", args=[shortcut1.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         response = self.assertDeleteFetch(delete_url, [self.editor, self.admin])
         self.assertContains(response, "You are about to delete")
@@ -180,7 +180,7 @@ class ShortcutCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("tickets.shortcut_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         # the page is the component driven shortcut list, which fetches the shortcuts itself
         for user in (self.editor, self.admin):

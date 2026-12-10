@@ -394,7 +394,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     # how field is displayed in the UI
     show_in_table = models.BooleanField(default=False)
     priority = models.PositiveIntegerField(default=0)
-    agent_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)
+    operator_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)
 
     # model managers
     objects = models.Manager()
@@ -421,7 +421,13 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
 
     @classmethod
     def create(
-        cls, org, user, name: str, value_type: str = TYPE_TEXT, featured: bool = False, agent_access: str = ACCESS_VIEW
+        cls,
+        org,
+        user,
+        name: str,
+        value_type: str = TYPE_TEXT,
+        featured: bool = False,
+        operator_access: str = ACCESS_VIEW,
     ):
         """
         Creates a new non-system field based on the given name
@@ -441,7 +447,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
             value_type=value_type,
             is_system=False,
             show_in_table=featured,
-            agent_access=agent_access,
+            operator_access=operator_access,
             created_by=user,
             modified_by=user,
         )
@@ -520,8 +526,8 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
 
         fields = org.fields.filter(deleted_on=None, is_proxy=False)
 
-        if viewable_by and org.get_user_role(viewable_by) == OrgRole.AGENT:
-            fields = fields.exclude(agent_access=cls.ACCESS_NONE)
+        if viewable_by and org.get_user_role(viewable_by) == OrgRole.OPERATOR:
+            fields = fields.exclude(operator_access=cls.ACCESS_NONE)
 
         return fields
 
@@ -549,7 +555,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         return dependents
 
     def get_access(self, user) -> str:
-        return self.agent_access if self.org.get_user_role(user) == OrgRole.AGENT else self.ACCESS_EDIT
+        return self.operator_access if self.org.get_user_role(user) == OrgRole.OPERATOR else self.ACCESS_EDIT
 
     def get_attrs(self):
         return {"icon": "info" if self.is_proxy else "fields", "type": "field"}

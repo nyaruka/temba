@@ -736,7 +736,7 @@ GROUP_PERMISSIONS = {
         "tickets.topic.*",
         "triggers.trigger.*",
     ),
-    "Agents": (
+    "Operators": (
         "contacts.contact_chat",
         "contacts.contact_interrupt",
         "notifications.notification_list",
@@ -756,7 +756,7 @@ GROUP_PERMISSIONS = {
 # extra permissions that only apply to API requests (wildcard notation not supported here)
 API_PERMISSIONS = {
     "Editors": ("orgs.org_list", "users.user_list"),
-    "Agents": (
+    "Operators": (
         "contacts.contact_create",
         "contacts.contact_list",
         "contacts.contact_update",

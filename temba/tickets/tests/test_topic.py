@@ -127,12 +127,12 @@ class TopicTest(TembaTest):
         team1 = Team.create(self.org, self.admin, "Sales & Support", topics=[topic1, topic2])
         team2 = Team.create(self.org, self.admin, "Nothing", topics=[])
         agent2 = self.create_user("agent2@textit.com")
-        self.org.add_user(agent2, OrgRole.AGENT, team=team1)
+        self.org.add_user(agent2, OrgRole.OPERATOR, team=team1)
         agent3 = self.create_user("agent3@textit.com")
-        self.org.add_user(agent3, OrgRole.AGENT, team=team2)
+        self.org.add_user(agent3, OrgRole.OPERATOR, team=team2)
 
         self.assertEqual({self.org.default_topic, topic1, topic2}, set(Topic.get_accessible(self.org, self.admin)))
-        self.assertEqual({self.org.default_topic, topic1, topic2}, set(Topic.get_accessible(self.org, self.agent)))
+        self.assertEqual({self.org.default_topic, topic1, topic2}, set(Topic.get_accessible(self.org, self.operator)))
         self.assertEqual({topic1, topic2}, set(Topic.get_accessible(self.org, agent2)))
         self.assertEqual(set(), set(Topic.get_accessible(self.org, agent3)))
         self.assertEqual(
