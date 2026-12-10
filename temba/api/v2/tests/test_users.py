@@ -84,6 +84,14 @@ class UsersEndpointTest(APITest):
         # filter by roles
         self.assertGet(endpoint_url + "?role=operator&role=editor", [self.editor], results=[self.operator, self.editor])
 
-        # non-existent roles ignored, including the old name for operators
-        self.assertGet(endpoint_url + "?role=caretaker&role=editor", [self.editor], results=[self.editor])
-        self.assertGet(endpoint_url + "?role=agent&role=editor", [self.editor], results=[self.editor])
+        # unknown roles are rejected, including the old name for operators
+        self.assertGet(
+            endpoint_url + "?role=caretaker&role=editor",
+            [self.editor],
+            errors={None: "role must be one of administrator, editor, operator, not caretaker"},
+        )
+        self.assertGet(
+            endpoint_url + "?role=agent",
+            [self.editor],
+            errors={None: "role must be one of administrator, editor, operator, not agent"},
+        )

@@ -3394,7 +3394,7 @@ class UsersEndpoint(ListAPIMixin, BaseEndpoint):
      * **email** - the email address of the user (string).
      * **first_name** - the first name of the user (string).
      * **last_name** - the last name of the user (string).
-     * **role** - the role of the user (string).
+     * **role** - the role of the user: `administrator`, `editor` or `operator` (string), filterable as `role`.
      * **team** - team user belongs to (object).
      * **created_on** - when this user was created (datetime).
 
@@ -3431,7 +3431,12 @@ class UsersEndpoint(ListAPIMixin, BaseEndpoint):
         roles = self.request.query_params.getlist("role")
         if roles:
             role_by_name = {name: role for role, name in UserReadSerializer.ROLES.items()}
-            roles = [role_by_name.get(r) for r in roles if r in role_by_name]
+            if invalid := [r for r in roles if r not in role_by_name]:
+                raise InvalidQueryError(
+                    "role must be one of %s, not %s" % (", ".join(role_by_name), ", ".join(invalid))
+                )
+
+            roles = [role_by_name[r] for r in roles]
         else:
             roles = None
 
@@ -3468,7 +3473,11 @@ class UsersEndpoint(ListAPIMixin, BaseEndpoint):
             "slug": "user-list",
             "params": [
                 {"name": "email", "required": False, "help": "Only return users with this email"},
-                {"name": "role", "required": False, "help": "Only return users with this role"},
+                {
+                    "name": "role",
+                    "required": False,
+                    "help": "Only return users with this role: administrator, editor or operator",
+                },
             ],
         }
 
