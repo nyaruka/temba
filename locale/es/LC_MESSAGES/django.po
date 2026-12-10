@@ -5982,8 +5982,8 @@ msgstr "Los correos electrónicos de notificación no se envían hasta que se ve
 msgid "Verify Email"
 msgstr "Verificar correo electrónico"
 
-msgid "Notifications always show when you log in. Emails that need urgent attention are sent whatever these settings."
-msgstr "Las notificaciones siempre se muestran al iniciar sesión. Los correos electrónicos que requieren atención urgente se envían independientemente de esta configuración."
+msgid "Choose which workspaces email you notifications. You'll still see them all when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
+msgstr "Elija qué espacios de trabajo le envían notificaciones por correo electrónico. Seguirá viéndolas todas al iniciar sesión, pero los correos electrónicos sobre problemas que ponen en riesgo un espacio de trabajo, como una suspensión, siempre se envían."
 
 msgid "The change couldn't be saved. Please try again."
 msgstr "No se pudo guardar el cambio. Inténtelo de nuevo."

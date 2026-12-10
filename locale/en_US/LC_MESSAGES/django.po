@@ -5943,7 +5943,7 @@ msgstr ""
 msgid "Verify Email"
 msgstr ""
 
-msgid "Notifications always show when you log in. Emails that need urgent attention are sent whatever these settings."
+msgid "Choose which workspaces email you notifications. You'll still see them all when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
 msgstr ""
 
 msgid "The change couldn't be saved. Please try again."
