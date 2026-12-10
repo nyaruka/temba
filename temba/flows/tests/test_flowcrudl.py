@@ -1971,16 +1971,21 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow1.tallies.create(scope="msgsin:date:2024-11-25", count=8)
         flow1.tallies.create(scope="msgsin:hour:9", count=3)
 
+        # and days can also be in the newer form of daily scope, with any day in both forms summed
+        flow1.tallies.create(scope="msgsin:date@2023-11-26", count=6)  # 1 day too old
+        flow1.tallies.create(scope="msgsin:date@2023-11-28", count=7)
+        flow1.tallies.create(scope="msgsin:date@2024-11-25", count=10)
+
         response = self.requestView(timeline_url, self.admin).json()
         self.assertEqual(["2023-11-27", "2024-11-18", "2024-11-25"], response["data"]["labels"])
-        self.assertEqual([54, 3, 8], response["data"]["datasets"][0]["data"])
+        self.assertEqual([61, 3, 18], response["data"]["datasets"][0]["data"])
 
         # when the year starts mid-week, that partial first week is left out
         mock_now.return_value = datetime(2024, 11, 27, 12, 5, 0, tzinfo=tzone.utc)
 
         response = self.requestView(timeline_url, self.admin).json()
         self.assertEqual(["2024-11-18", "2024-11-25"], response["data"]["labels"])
-        self.assertEqual([3, 8], response["data"]["datasets"][0]["data"])
+        self.assertEqual([3, 18], response["data"]["datasets"][0]["data"])
 
     @patch("django.utils.timezone.now")
     def test_engagement_progress(self, mock_now):
@@ -2046,10 +2051,12 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow1.tallies.create(scope="msgsin:date:2026-10-25", count=3)  # Sunday
         flow1.tallies.create(scope="msgsin:date:2026-10-19", count=2)  # Monday
         flow1.tallies.create(scope="msgsin:date:2026-10-24", count=1)  # Saturday
+        flow1.tallies.create(scope="msgsin:date@2026-10-25", count=5)  # Sunday, in the newer form of daily scope
+        flow1.tallies.create(scope="msgsin:date@2026-10-21", count=6)  # Wednesday
 
         response = self.requestView(dow_url, self.admin)
         resp_data = response.json()["data"]
-        self.assertEqual([7, 2, 0, 0, 0, 0, 1], resp_data["datasets"][0]["data"])
+        self.assertEqual([12, 2, 0, 6, 0, 0, 1], resp_data["datasets"][0]["data"])
 
         # test that labels are datetime objects starting from Sunday
         labels = resp_data["labels"]
