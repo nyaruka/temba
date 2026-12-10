@@ -622,9 +622,6 @@ class TicketCRUDL(SmartCRUDL):
 
             # request for a specific ticket
             if uuid:
-                if not is_uuid(uuid):  # malformed uuid can't match anything
-                    return []
-
                 return list(self._get_queryset(ordered=True).filter(uuid=uuid))
 
             # a refresh of tickets the client heard had changed - those that still belong in this folder, so the

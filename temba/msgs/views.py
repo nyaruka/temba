@@ -287,10 +287,8 @@ class BroadcastCRUDL(SmartCRUDL):
 
             return HttpResponseRedirect(self.get_success_url())
 
-    class Update(UUIDObjectMixin, ModalHeaderMixin, OrgObjPermsMixin, SmartWizardUpdateView):
+    class Update(ModalHeaderMixin, OrgObjPermsMixin, SmartWizardUpdateView):
         form_list = [("target", TargetForm), ("compose", ComposeForm), ("schedule", ScheduleForm)]
-        # Django's SingleObjectMixin doesn't default `slug_field` to the url kwarg like smartmin does
-        slug_field = "uuid"
         success_url = "@msgs.broadcast_scheduled"
         submit_button_name = _("Save")
         modal_header_bg = "#8e5ea7"

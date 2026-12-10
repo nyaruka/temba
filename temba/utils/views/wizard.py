@@ -1,9 +1,11 @@
 from formtools.wizard.views import SessionWizardView
-from smartmin.views import SmartView, derive_single_object_url_pattern, smart_url
+from smartmin.views import SmartView, smart_url
 
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 from django.views.generic.detail import SingleObjectMixin
+
+from .mixins import UUIDObjectMixin
 
 
 class SmartWizardView(SmartView, SessionWizardView):
@@ -74,12 +76,8 @@ class SmartWizardView(SmartView, SessionWizardView):
         raise ImproperlyConfigured("No redirect location found, override get_success_url to not use redirect urls")
 
 
-class SmartWizardUpdateView(SingleObjectMixin, SmartWizardView):
-    slug_url_kwarg = None
-
-    @classmethod
-    def derive_url_pattern(cls, path, action):
-        return derive_single_object_url_pattern(cls.slug_url_kwarg, path, action)
+class SmartWizardUpdateView(UUIDObjectMixin, SingleObjectMixin, SmartWizardView):
+    slug_field = "uuid"  # unlike smartmin's, Django's SingleObjectMixin doesn't default this to the URL kwarg
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
