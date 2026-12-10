@@ -6,6 +6,7 @@ from django.urls import re_path
 from django.utils.translation import gettext_lazy as _
 
 from temba.contacts.models import URN
+from temba.utils.views.mixins import uuid_group
 
 from ...models import ChannelType
 from .views import (
@@ -50,10 +51,8 @@ class WhatsAppType(ChannelType):
     def get_urls(self):
         return [
             self.get_claim_url(),
-            re_path(
-                r"^(?P<uuid>[a-z0-9\-]+)/request_code/$", RequestCode.as_view(channel_type=self), name="request_code"
-            ),
-            re_path(r"^(?P<uuid>[a-z0-9\-]+)/verify_code/$", VerifyCode.as_view(channel_type=self), name="verify_code"),
+            re_path(rf"^{uuid_group()}/request_code/$", RequestCode.as_view(channel_type=self), name="request_code"),
+            re_path(rf"^{uuid_group()}/verify_code/$", VerifyCode.as_view(channel_type=self), name="verify_code"),
             re_path(r"^connect/$", Connect.as_view(channel_type=self), name="connect"),
             re_path(r"^select_waba/$", SelectWABA.as_view(channel_type=self), name="select_waba"),
         ]

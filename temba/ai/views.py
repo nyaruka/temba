@@ -13,7 +13,7 @@ from temba import mailroom
 from temba.orgs.views.base import BaseDependencyDeleteModal, BaseListComponentView, BaseReadView, BaseUsagesModal
 from temba.orgs.views.mixins import OrgObjPermsMixin, OrgPermsMixin
 from temba.utils.fields import InputWidget, NameValidator, SelectWidget
-from temba.utils.views.mixins import PostOnlyMixin
+from temba.utils.views.mixins import PostOnlyMixin, UUIDObjectMixin
 from temba.utils.views.wizard import SmartWizardUpdateView, SmartWizardView
 
 from .models import LLM, LLMCredentialsError
@@ -233,9 +233,8 @@ class LLMCRUDL(SmartCRUDL):
         menu_path = "/settings/ai/new-model"
         submit_button_name = _("Create")
 
-    class Update(ModelWizardMixin, OrgObjPermsMixin, SmartWizardUpdateView):
+    class Update(UUIDObjectMixin, ModelWizardMixin, OrgObjPermsMixin, SmartWizardUpdateView):
         slug_field = "uuid"
-        slug_url_kwarg = "uuid"
         submit_button_name = _("Save")
         show_steps = False
 

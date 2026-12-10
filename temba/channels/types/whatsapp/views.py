@@ -16,6 +16,7 @@ from temba.channels.views import ChannelTypeMixin, UpdateChannelForm
 from temba.orgs.views.mixins import OrgObjPermsMixin, OrgPermsMixin
 from temba.utils.fields import InputWidget
 from temba.utils.text import truncate
+from temba.utils.views.mixins import UUIDObjectMixin
 
 from ...models import Channel
 from ...views import ClaimModalMixin, ClaimViewMixin
@@ -284,11 +285,10 @@ class SelectWABA(ClaimModalMixin, ChannelTypeMixin, OrgPermsMixin, SmartTemplate
             del self.request.session[self.channel_type.SESSION_USER_TOKEN]
 
 
-class RequestCode(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
+class RequestCode(UUIDObjectMixin, ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
     class Form(forms.Form):
         pass
 
-    slug_url_kwarg = "uuid"
     form_class = Form
     permission = "channels.channel_claim"
     fields = ()
@@ -343,13 +343,12 @@ class RequestCode(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, Smar
                 )
 
 
-class VerifyCode(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
+class VerifyCode(UUIDObjectMixin, ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
     class Form(forms.Form):
         code = forms.CharField(
             min_length=6, required=True, help_text=_("The 6-digit verification code."), widget=InputWidget()
         )
 
-    slug_url_kwarg = "uuid"
     success_url = "uuid@channels.channel_read"
     form_class = Form
     permission = "channels.channel_claim"

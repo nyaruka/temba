@@ -25,12 +25,35 @@ from temba.utils.fields import (
     SelectWidget,
 )
 from temba.utils.models import changed_fields, field_values
+from temba.utils.uuid import UUID_REGEX
 
 logger = logging.getLogger(__name__)
 
 TEMBA_MENU_SELECTION = "temba_menu_selection"
 TEMBA_CONTENT_ONLY = "X-Temba-Content-Only"
 TEMBA_VERSION = "X-Temba-Version"
+
+
+def uuid_group(name: str = "uuid") -> str:
+    """
+    A named URL group that only matches a UUID, so that anything else is a 404 rather than an invalid lookup
+    """
+    return rf"(?P<{name}>{UUID_REGEX.pattern})"
+
+
+class UUIDObjectMixin:
+    """
+    Mixin for views of a single object found by the UUID in its URL
+    """
+
+    slug_url_kwarg = "uuid"
+
+    @classmethod
+    def derive_url_pattern(cls, path, action):
+        if cls.slug_url_kwarg != "uuid":  # for subclasses that aren't found by UUID
+            return super().derive_url_pattern(path, action)
+
+        return rf"^{path}/{action}/{uuid_group()}/$"
 
 
 class NoNavMixin:

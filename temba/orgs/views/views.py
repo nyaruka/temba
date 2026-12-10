@@ -59,6 +59,7 @@ from temba.utils.views.mixins import (
     NoNavMixin,
     ScopedUpdateMixin,
     SpaMixin,
+    UUIDObjectMixin,
 )
 
 from ..models import DefinitionExport, Export, IntegrationType, Invitation, Org, OrgImport, OrgMembership, OrgRole, User
@@ -1876,8 +1877,7 @@ class ExportCRUDL(SmartCRUDL):
     model = Export
     actions = ("download",)
 
-    class Download(SpaMixin, ContextMenuMixin, OrgObjPermsMixin, SmartReadView):
-        slug_url_kwarg = "uuid"
+    class Download(UUIDObjectMixin, SpaMixin, ContextMenuMixin, OrgObjPermsMixin, SmartReadView):
         menu_path = "/settings/workspace"
         title = _("Export")
 

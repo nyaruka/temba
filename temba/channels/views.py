@@ -35,7 +35,15 @@ from temba.orgs.views.base import BaseDependencyDeleteModal, BaseListComponentVi
 from temba.orgs.views.mixins import OrgObjPermsMixin, OrgPermsMixin
 from temba.utils import audit, countries
 from temba.utils.fields import SelectWidget
-from temba.utils.views.mixins import ComponentFormMixin, ContextMenuMixin, ModalFormMixin, ScopedUpdateMixin, SpaMixin
+from temba.utils.views.mixins import (
+    ComponentFormMixin,
+    ContextMenuMixin,
+    ModalFormMixin,
+    ScopedUpdateMixin,
+    SpaMixin,
+    UUIDObjectMixin,
+    uuid_group,
+)
 
 from .models import Channel, ChannelHealth, ChannelLog
 
@@ -1075,7 +1083,9 @@ class ChannelCRUDL(SmartCRUDL):
             context["syncs"] = self.object.get_sync_history()
             return context
 
-    class FacebookWhitelist(ComponentFormMixin, ModalFormMixin, OrgObjPermsMixin, SmartModelActionView):
+    class FacebookWhitelist(
+        UUIDObjectMixin, ComponentFormMixin, ModalFormMixin, OrgObjPermsMixin, SmartModelActionView
+    ):
         class DomainForm(forms.Form):
             whitelisted_domain = forms.URLField(
                 required=True,
@@ -1083,7 +1093,6 @@ class ChannelCRUDL(SmartCRUDL):
                 help_text=_("Allows Messenger extensions on this domain, e.g. https://example.com."),
             )
 
-        slug_url_kwarg = "uuid"
         success_url = "uuid@channels.channel_read"
         form_class = DomainForm
 
@@ -1299,7 +1308,7 @@ class ChannelCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/logs/(?P<uuid>[0-9a-f-]{36})/$" % path
+            return rf"^{path}/logs/{uuid_group()}/$"
 
         def get_sheet_item(self) -> str | None:
             # a log to show beside the list, which has to be one of this channel's
@@ -1317,7 +1326,7 @@ class ChannelCRUDL(SmartCRUDL):
     class LogsRead(LogsSheetMixin, BaseReadView):
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/logs/(?P<uuid>[0-9a-f-]{36})/(?P<reftype>log|msg|call)/(?P<refid>[0-9a-f-]{36})/$" % path
+            return rf"^{path}/logs/{uuid_group()}/(?P<reftype>log|msg|call)/{uuid_group('refid')}/$"
 
         def get_sheet_item(self) -> str | None:
             self.owner  # a message or call that can't be found is a 404 rather than a redirect to one

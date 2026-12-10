@@ -3,8 +3,7 @@ from urllib.parse import quote_plus
 
 from django import forms
 from django.contrib import messages
-from django.core.exceptions import ValidationError
-from django.http import Http404, HttpResponseForbidden, HttpResponseRedirect
+from django.http import HttpResponseForbidden, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
@@ -80,10 +79,7 @@ class OrgObjPermsMixin(OrgPermsMixin):
     """
 
     def get_object_org(self):
-        try:
-            return self.get_object().org
-        except ValidationError:  # e.g. object URLs with invalid UUIDs
-            raise Http404()
+        return self.get_object().org
 
     def has_permission(self, request, *args, **kwargs) -> bool:
         has_perm = super().has_permission(request, *args, **kwargs)

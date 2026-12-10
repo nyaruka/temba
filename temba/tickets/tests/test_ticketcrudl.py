@@ -1050,10 +1050,9 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         all_url = reverse("tickets.ticket_folder", kwargs={"folder": "all"})
 
-        # a malformed ticket uuid in the path is treated as not found rather than blowing up
+        # a malformed ticket uuid in the path doesn't match the URL
         response = self.requestView(f"{all_url}notauuid", self.admin)
-        self.assertEqual(200, response.status_code)
-        self.assertEqual([], response.json()["results"])
+        self.assertEqual(404, response.status_code)
 
         # a malformed assignee is ignored, same as an unknown one
         response = self.requestView(f"{all_url}?assignee=notauuid", self.admin)
@@ -1082,11 +1081,9 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
             [str(ticket2.uuid), str(ticket1.uuid)], [t["ticket"]["uuid"] for t in response.json()["results"]]
         )
 
-        # and a malformed ticket uuid in a list view deep link doesn't blow up either
+        # and nor does one in a list view deep link
         response = self.requestView(f"{reverse('tickets.ticket_list')}all/notauuid/", self.admin)
-        self.assertEqual(200, response.status_code)
-        self.assertNotIn("uuid", response.context)
-        self.assertNotIn("nextUUID", response.context)
+        self.assertEqual(404, response.status_code)
 
     @mock_mailroom
     def test_search(self, mr_mocks):

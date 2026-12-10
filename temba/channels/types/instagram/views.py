@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from temba.orgs.views.mixins import OrgObjPermsMixin
 from temba.utils.text import truncate
+from temba.utils.views.mixins import UUIDObjectMixin
 
 from ...models import Channel
 from ...views import ChannelTypeMixin, ClaimViewMixin
@@ -167,7 +168,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
         return super().form_valid(form)
 
 
-class RefreshToken(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
+class RefreshToken(UUIDObjectMixin, ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, SmartFormView):
     class Form(forms.Form):
         user_access_token = forms.CharField(min_length=32, required=True)
         fb_user_id = forms.CharField(
@@ -175,7 +176,6 @@ class RefreshToken(ChannelTypeMixin, OrgObjPermsMixin, SmartModelActionView, Sma
             help_text=_("The Facebook user ID of the admin who connected the channel."),
         )
 
-    slug_url_kwarg = "uuid"
     success_url = "uuid@channels.channel_read"
     form_class = Form
     permission = "channels.channel_claim"

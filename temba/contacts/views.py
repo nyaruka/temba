@@ -40,7 +40,15 @@ from temba.users.models import User
 from temba.utils import json, on_transaction_commit
 from temba.utils.fields import CheckboxWidget, InputWidget, SelectWidget, TembaChoiceField
 from temba.utils.models.es import SearchSliceQuerySet
-from temba.utils.views.mixins import ContextMenuMixin, ModalFormMixin, NonAtomicMixin, ScopedUpdateMixin, SpaMixin
+from temba.utils.views.mixins import (
+    ContextMenuMixin,
+    ModalFormMixin,
+    NonAtomicMixin,
+    ScopedUpdateMixin,
+    SpaMixin,
+    UUIDObjectMixin,
+    uuid_group,
+)
 
 from .forms import ContactGroupForm, CreateContactForm, UpdateContactForm
 from .models import URN, Contact, ContactExport, ContactField, ContactGroup, ContactImport
@@ -601,7 +609,7 @@ class ContactCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return r"^%s/%s/(?P<uuid>[^/]+)/$" % (path, action)
+            return rf"^{path}/{action}/{uuid_group()}/$"
 
         def derive_menu_path(self):
             return f"/contact/group/{self.kwargs['uuid']}"
@@ -779,12 +787,11 @@ class ContactCRUDL(SmartCRUDL):
         def get_success_url(self):
             return f"{reverse('tickets.ticket_list')}all/{self.ticket.uuid}/"
 
-    class Interrupt(ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
+    class Interrupt(UUIDObjectMixin, ModalFormMixin, OrgObjPermsMixin, ScopedUpdateMixin, SmartUpdateView):
         """
         Interrupt this contact
         """
 
-        slug_url_kwarg = "uuid"
         fields = ()
         success_url = "hide"
         submit_button_name = _("Interrupt")

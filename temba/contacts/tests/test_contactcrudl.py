@@ -431,7 +431,9 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertContentMenu(open_tickets_url, self.admin, ["Export", "Usages"])
 
         # if a user tries to access a non-existent group, that's a 404
-        response = self.requestView(reverse("contacts.contact_group", args=["21343253"]), self.admin)
+        response = self.requestView(
+            reverse("contacts.contact_group", args=["e5dd2d29-4e1c-4a87-9c2f-ae3b9a7a1d64"]), self.admin
+        )
         self.assertEqual(404, response.status_code)
 
         # if a user tries to access a group in another org, they get a 403
@@ -520,7 +522,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(200, response.status_code)
 
         # invalid uuid should return 404
-        response = self.client.get(reverse("contacts.contact_read", args=["invalid-uuid"]))
+        response = self.client.get("/contact/read/invalid-uuid/")
         self.assertEqual(response.status_code, 404)
 
     def test_read_component(self):
