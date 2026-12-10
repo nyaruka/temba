@@ -1,3 +1,9 @@
+## v26.3.273 (2026-12-10)
+ * Validate broadcast IDs in the messages API
+ * Update Infobip setup instructions for the Messages API
+ * Only match UUIDs in the URLs of views found by UUID
+ * Fix failures card sparkline dipping on days with no sends and counting more failed than sent, and cap failures per day in channel health and the channel list's failing sparkline too
+
 ## v26.3.272 (2026-12-10)
  * Update dependencies
 
