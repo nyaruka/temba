@@ -825,7 +825,7 @@ class ChannelCRUDL(SmartCRUDL):
                 "failed": failed,
                 "rate": self.format_rate(failed / sent),
                 "tone": "bad" if failed / sent >= self.FAILURES_BAD_RATE else "",
-                "series": [round(f / s * 100, 1) if s else 0 for s, f in zip(daily["sent"], daily["failed"])],
+                "series": Channel.get_failure_rates(daily["sent"], daily["failed"]),
             }
 
         @staticmethod

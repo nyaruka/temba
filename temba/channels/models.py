@@ -950,15 +950,14 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
             for day in sorted(by_day[c.id], reverse=True):
                 if sent >= cls.FAILURE_RATE_MIN_SENT:
                     break
-                failed += by_day[c.id][day][0]
-                sent += by_day[c.id][day][1]
+                day_failed, day_sent = by_day[c.id][day]
+                failed += min(day_failed, day_sent)
+                sent += day_sent
                 since = day
 
             if sent >= cls.FAILURE_RATE_MIN_SENT or (sent and failed >= cls.FAILURE_RATE_MIN_FAILED):
                 failed_today, sent_today = todays[c.id]
-                failures[c.id] = RecentFailures(
-                    min(failed, sent), sent, since, min(failed_today, sent_today), sent_today
-                )
+                failures[c.id] = RecentFailures(failed, sent, since, min(failed_today, sent_today), sent_today)
 
         return failures
 
@@ -1063,18 +1062,17 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
     def get_daily_failures(self, num_days: int) -> dict:
         """
         Text messages sent each day over the last num_days including today, and how many of them failed, oldest first,
-        as lists of days, sent counts and failed counts
+        as lists of days, sent counts and failed counts. A day's failures are capped at what it sent, as a message
+        failed again after a resend is tallied again.
         """
         today = timezone.now().date()
         since = today - timedelta(days=num_days - 1)
         counts = self.get_daily_counts(since, today + timedelta(days=1), (self.TALLY_TEXT_OUT, self.TALLY_TEXT_FAILED))
 
         days = [since + timedelta(days=d) for d in range(num_days)]
-        return {
-            "days": days,
-            "sent": [counts.get((d, self.TALLY_TEXT_OUT), 0) for d in days],
-            "failed": [counts.get((d, self.TALLY_TEXT_FAILED), 0) for d in days],
-        }
+        sent = [counts.get((d, self.TALLY_TEXT_OUT), 0) for d in days]
+        failed = [min(counts.get((d, self.TALLY_TEXT_FAILED), 0), s) for d, s in zip(days, sent)]
+        return {"days": days, "sent": sent, "failed": failed}
 
     def get_speed(self) -> str | None:
         """
@@ -1171,11 +1169,25 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
             scopes = [s for s in self.TALLY_MSG_SCOPES if s.endswith(f":{direction}")]
             return [sum(counts.get((day, s), 0) for s in scopes) for day in days]
 
-        def failure_rate(day) -> float:
-            sent = counts.get((day, self.TALLY_TEXT_OUT), 0)
-            return round(min(counts.get((day, self.TALLY_TEXT_FAILED), 0) / sent, 1) * 100, 1) if sent else 0
+        sent = [counts.get((d, self.TALLY_TEXT_OUT), 0) for d in days]
+        failed = [counts.get((d, self.TALLY_TEXT_FAILED), 0) for d in days]
 
-        return {"in": series("in"), "out": series("out"), "failed": [failure_rate(d) for d in days]}
+        return {"in": series("in"), "out": series("out"), "failed": self.get_failure_rates(sent, failed)}
+
+    @staticmethod
+    def get_failure_rates(sent: list[int], failed: list[int]) -> list[float]:
+        """
+        The percentage of each day's sends which failed, for a sparkline. A day which sent nothing has no rate, so takes
+        the one before it rather than reading as a recovery, and days before the first send take that day's.
+        """
+        series, rate = [], None
+        for s, f in zip(sent, failed):
+            if s:
+                rate = round(min(f / s, 1) * 100, 1)
+            series.append(rate)
+
+        first = next((r for r in series if r is not None), 0)
+        return [first if r is None else r for r in series]
 
     def as_json(self, context=None) -> dict:
         """
