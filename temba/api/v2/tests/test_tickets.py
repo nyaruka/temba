@@ -25,7 +25,7 @@ class TicketsEndpointTest(APITest):
             ann, opened_by=self.admin, closed_on=datetime(2021, 1, 1, 12, 30, 45, 123456, tzone.utc)
         )
         ticket2 = self.create_ticket(bob, opened_in=flow, closed_on=datetime(2021, 1, 2, 12, 30, 45, 123456, tzone.utc))
-        ticket3 = self.create_ticket(bob, assignee=self.agent)
+        ticket3 = self.create_ticket(bob, assignee=self.operator)
 
         # on another org
         self.create_ticket(self.create_contact("Jim", urns=["twitter:jimmy"], org=self.org2))
@@ -33,11 +33,11 @@ class TicketsEndpointTest(APITest):
         # no filtering
         self.assertGet(
             endpoint_url,
-            [self.editor, self.admin, self.agent],
+            [self.editor, self.admin, self.operator],
             results=[
                 {
                     "uuid": str(ticket3.uuid),
-                    "assignee": {"email": "agent@textit.com", "name": "Agnes"},
+                    "assignee": {"email": "operator@textit.com", "name": "Agnes"},
                     "contact": {"uuid": str(bob.uuid), "name": "Bob"},
                     "status": "open",
                     "topic": {"uuid": str(self.org.default_topic.uuid), "name": "General"},

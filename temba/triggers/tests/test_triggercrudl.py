@@ -18,7 +18,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_menu(self):
         menu_url = reverse("triggers.trigger_menu")
 
-        self.assertRequestDisallowed(menu_url, [None, self.agent])
+        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(menu_url, self.editor, ["Active (0)", "Archived (0)", "New Trigger"])
 
         # create a trigger with no groups
@@ -66,7 +66,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertLoginRedirect(self.client.get(create_url))
 
-        self.login(self.agent)
+        self.login(self.operator)
         self.assertPermissionDenied(self.client.get(create_url))
 
         self.login(self.admin)
@@ -100,7 +100,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         group1 = self.create_group("Group 1", contacts=[])
         group2 = self.create_group("Group 2", contacts=[])
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
@@ -216,7 +216,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         self.create_flow("Flow 4", flow_type=Flow.TYPE_SURVEY)
         self.create_flow("Flow 5", is_system=True)
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
@@ -335,7 +335,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         create_url = reverse("triggers.trigger_create_inbound_call")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
@@ -405,7 +405,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         create_url = reverse("triggers.trigger_create_missed_call")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url, [self.editor, self.admin], form_fields=["flow", "groups", "exclude_groups"]
         )
@@ -445,7 +445,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         channel2 = self.create_channel("VP", "Viber Channel", "1234567")
         self.create_channel("A", "Android Channel", "+1234")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url, [self.editor, self.admin], form_fields=["flow", "channel", "groups", "exclude_groups"]
         )
@@ -503,7 +503,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         channel2 = self.create_channel("FB", "Facebook 2", "2345678")
         self.create_channel("A", "Android Channel", "+1234")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
@@ -580,7 +580,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         group1 = self.create_group("Group 1", contacts=[])
         group2 = self.create_group("Group 2", contacts=[])
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url, [self.editor, self.admin], form_fields=["flow", "channel", "groups", "exclude_groups"]
         )
@@ -646,7 +646,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         create_url = reverse("triggers.trigger_create_closed_ticket")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url, [self.editor, self.admin], form_fields=["flow", "groups", "exclude_groups"]
         )
@@ -679,7 +679,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("triggers.trigger_update", args=[trigger.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         response = self.assertUpdateFetch(
             update_url, [self.editor, self.admin], form_fields={"flow": flow1.id, "groups": [], "exclude_groups": []}
         )
@@ -719,7 +719,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("triggers.trigger_update", args=[trigger.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -791,7 +791,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("triggers.trigger_update", args=[trigger.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -861,7 +861,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("triggers.trigger_update", args=[trigger.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -985,7 +985,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
             self.org2, self.admin, Trigger.TYPE_KEYWORD, flow3, keywords=["other"], match_type=Trigger.MATCH_ONLY_WORD
         )
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         response = self.assertListFetch(list_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["archive"])
 
@@ -1113,7 +1113,7 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
 
         archived_url = reverse("triggers.trigger_archived")
 
-        self.assertRequestDisallowed(archived_url, [None, self.agent])
+        self.assertRequestDisallowed(archived_url, [None, self.operator])
         response = self.assertListFetch(archived_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "delete"])
 
@@ -1298,9 +1298,9 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         referral_url = reverse("triggers.trigger_folder", kwargs={"folder": "referral"})
         tickets_url = reverse("triggers.trigger_folder", kwargs={"folder": "tickets"})
 
-        self.assertRequestDisallowed(messages_url, [None, self.agent])
-        self.assertRequestDisallowed(referral_url, [None, self.agent])
-        self.assertRequestDisallowed(tickets_url, [None, self.agent])
+        self.assertRequestDisallowed(messages_url, [None, self.operator])
+        self.assertRequestDisallowed(referral_url, [None, self.operator])
+        self.assertRequestDisallowed(tickets_url, [None, self.operator])
 
         response = self.assertListFetch(messages_url, [self.editor, self.admin])
         self.assertEqual("/trigger/messages", response.headers[TEMBA_MENU_SELECTION])

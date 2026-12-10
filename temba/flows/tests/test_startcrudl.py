@@ -37,7 +37,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         other_org_flow = self.create_flow("Test", org=self.org2)
         self.create_flowstart(other_org_flow, self.admin2)
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         response = self.assertListFetch(
             list_url, [self.editor, self.admin], context_objects=[start4, start3, start2, start1]
         )
@@ -86,7 +86,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         read2_url = reverse("flows.flowstart_read", args=[start2.uuid])
         read3_url = reverse("flows.flowstart_read", args=[start3.uuid])
 
-        self.assertRequestDisallowed(read1_url, [None, self.agent])
+        self.assertRequestDisallowed(read1_url, [None, self.operator])
 
         # a manual start shows who started it and its recipients
         response = self.assertReadFetch(read1_url, [self.editor, self.admin], context_object=start1)
@@ -125,7 +125,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         start = self.create_flowstart(flow, self.admin)
 
         status_url = f"{reverse('flows.flowstart_status')}?id={start.id}&status=P"
-        self.assertRequestDisallowed(status_url, [self.agent])
+        self.assertRequestDisallowed(status_url, [self.operator])
         response = self.assertReadFetch(status_url, [self.editor, self.admin])
 
         # status returns json
@@ -154,7 +154,7 @@ class FlowStartCRUDLTest(TembaTest, CRUDLTestMixin):
         start = self.create_flowstart(flow, self.admin)
 
         interrupt_url = reverse("flows.flowstart_interrupt", args=[start.id])
-        self.assertRequestDisallowed(interrupt_url, [None, self.agent])
+        self.assertRequestDisallowed(interrupt_url, [None, self.operator])
 
         self.assertUpdateFetch(interrupt_url, [self.admin, self.editor])
         self.requestView(interrupt_url, self.admin, post_data={})

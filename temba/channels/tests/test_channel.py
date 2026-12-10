@@ -367,7 +367,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
     def test_activity(self):
         activity_url = reverse("channels.channel_activity", args=[self.tel_channel.uuid])
 
-        self.assertRequestDisallowed(activity_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(activity_url, [None, self.operator, self.admin2])
         self.assertReadFetch(activity_url, [self.editor, self.admin])
 
         self.tel_channel.created_on = datetime(2019, 6, 1, 0, 0, 0, 0, tzone.utc)
@@ -887,7 +887,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
     def test_syncs(self):
         syncs_url = reverse("channels.channel_syncs", args=[self.tel_channel.uuid])
 
-        self.assertRequestDisallowed(syncs_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(syncs_url, [None, self.operator, self.admin2])
 
         response = self.assertReadFetch(syncs_url, [self.editor, self.admin])
         self.assertEqual([], response.context["syncs"])
@@ -921,7 +921,7 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         wac = self.create_channel("WAC", "WhatsApp", "1234", config={"wa_waba_id": "1234"})
         templates_url = reverse("channels.channel_templates", args=[wac.uuid])
 
-        self.assertRequestDisallowed(templates_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(templates_url, [None, self.operator, self.admin2])
 
         self.create_template(
             "hello",

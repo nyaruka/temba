@@ -15,7 +15,7 @@ class UserTest(TembaTest):
     def test_model(self):
         user = User.create("jim@rapidpro.io", "Jim", "McFlow", password="super")
         self.org.add_user(user, OrgRole.EDITOR)
-        self.org2.add_user(user, OrgRole.AGENT)
+        self.org2.add_user(user, OrgRole.OPERATOR)
 
         self.assertEqual("Jim McFlow", user.name)
         self.assertEqual({"uuid": str(user.uuid), "name": "Jim McFlow"}, user.as_engine_ref())
@@ -91,12 +91,12 @@ class UserTest(TembaTest):
         self.assertIsNone(self.org2.get_user_role(admin))
 
         # which overrides any explicit membership
-        self.org.add_user(admin, OrgRole.AGENT)
+        self.org.add_user(admin, OrgRole.OPERATOR)
         self.assertEqual(OrgRole.ADMINISTRATOR, self.org.get_user_role(admin))
 
         # but only in orgs where the group is an admin group
-        self.org2.add_user(admin, OrgRole.AGENT)
-        self.assertEqual(OrgRole.AGENT, self.org2.get_user_role(admin))
+        self.org2.add_user(admin, OrgRole.OPERATOR)
+        self.assertEqual(OrgRole.OPERATOR, self.org2.get_user_role(admin))
         self.assertEqual([self.org, self.org2], list(admin.get_orgs().order_by("id")))
 
         # child orgs don't inherit the admin groups of their parent
@@ -109,24 +109,24 @@ class UserTest(TembaTest):
     def test_mfa(self):
         self.assertFalse(self.admin.is_mfa_enabled)
         self.assertFalse(self.editor.is_mfa_enabled)
-        self.assertFalse(self.agent.is_mfa_enabled)
+        self.assertFalse(self.operator.is_mfa_enabled)
 
         Authenticator.objects.create(user_id=self.admin.id, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
         Authenticator.objects.create(
             user_id=self.admin.id, type=Authenticator.Type.RECOVERY_CODES, data={"migrated_codes": ["abc", "edc"]}
         )
 
-        Authenticator.objects.create(user_id=self.agent.id, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
+        Authenticator.objects.create(user_id=self.operator.id, type=Authenticator.Type.TOTP, data={"secret": "sesame"})
 
         self.assertTrue(self.admin.is_mfa_enabled)
         self.assertFalse(self.editor.is_mfa_enabled)
-        self.assertTrue(self.agent.is_mfa_enabled)
+        self.assertTrue(self.operator.is_mfa_enabled)
 
         self.admin.disable_mfa()
 
         self.assertFalse(self.admin.is_mfa_enabled)
         self.assertFalse(self.editor.is_mfa_enabled)
-        self.assertTrue(self.agent.is_mfa_enabled)
+        self.assertTrue(self.operator.is_mfa_enabled)
 
     def test_has_org_perm(self):
         granter = self.create_user("jim@rapidpro.io")
@@ -138,37 +138,37 @@ class UserTest(TembaTest):
             (
                 self.org,
                 "contacts.contact_list",
-                {self.agent: False, self.admin: True, self.admin2: False, group_admin: True},
+                {self.operator: False, self.admin: True, self.admin2: False, group_admin: True},
             ),
             (
                 self.org2,
                 "contacts.contact_list",
-                {self.agent: False, self.admin: False, self.admin2: True, group_admin: False},
+                {self.operator: False, self.admin: False, self.admin2: True, group_admin: False},
             ),
             (
                 self.org2,
                 "contacts.contact_read",
-                {self.agent: False, self.admin: False, self.admin2: True, group_admin: False},
+                {self.operator: False, self.admin: False, self.admin2: True, group_admin: False},
             ),
             (
                 self.org,
                 "orgs.org_edit",
-                {self.agent: False, self.admin: True, self.admin2: False, group_admin: True},
+                {self.operator: False, self.admin: True, self.admin2: False, group_admin: True},
             ),
             (
                 self.org2,
                 "orgs.org_edit",
-                {self.agent: False, self.admin: False, self.admin2: True, group_admin: False},
+                {self.operator: False, self.admin: False, self.admin2: True, group_admin: False},
             ),
             (
                 self.org,
                 "orgs.org_grant",
-                {self.agent: False, self.admin: False, self.admin2: False, granter: True, group_admin: False},
+                {self.operator: False, self.admin: False, self.admin2: False, granter: True, group_admin: False},
             ),
             (
                 self.org,
                 "xxx.yyy_zzz",
-                {self.agent: False, self.admin: False, self.admin2: False, group_admin: False},
+                {self.operator: False, self.admin: False, self.admin2: False, group_admin: False},
             ),
         )
         for org, perm, checks in tests:
@@ -194,7 +194,7 @@ class UserTest(TembaTest):
 
         # release all but our admin
         self.editor.release(self.customer_support)
-        self.agent.release(self.customer_support)
+        self.operator.release(self.customer_support)
 
         # still a user left, our org remains active
         self.org.refresh_from_db()

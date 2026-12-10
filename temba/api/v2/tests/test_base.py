@@ -183,7 +183,7 @@ class EndpointsTest(APITest):
         self.assertEqual(response.status_code, 429)
 
         # if user is demoted to a role that can't use tokens, tokens shouldn't work for them
-        self.org.add_user(self.admin, OrgRole.AGENT)
+        self.org.add_user(self.admin, OrgRole.OPERATOR)
 
         self.assertEqual(request_by_token(campaigns_url, token1.key).status_code, 403)
         self.assertEqual(request_by_basic_auth(campaigns_url, self.admin.email, token1.key).status_code, 403)
@@ -354,7 +354,7 @@ class EndpointsTest(APITest):
         self.assertLoginRedirect(response)
 
         # agents can't access
-        self.login(self.agent)
+        self.login(self.operator)
         response = self.client.get(explorer_url)
         self.assertPermissionDenied(response)
 

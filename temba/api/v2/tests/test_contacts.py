@@ -24,7 +24,7 @@ class ContactsEndpointTest(APITest):
 
         self.assertGetNotPermitted(endpoint_url, [None])
         self.assertPostNotPermitted(endpoint_url, [None])
-        self.assertDeleteNotPermitted(endpoint_url, [None, self.agent])
+        self.assertDeleteNotPermitted(endpoint_url, [None, self.operator])
 
         # create some more contacts (in addition to Joe and Frank)
         contact1 = self.create_contact(
@@ -66,7 +66,7 @@ class ContactsEndpointTest(APITest):
         # no filtering
         response = self.assertGet(
             endpoint_url,
-            [self.editor, self.admin, self.agent],
+            [self.editor, self.admin, self.operator],
             results=[contact4, self.joe, contact2, contact1, self.frank],
             num_queries=self.BASE_SESSION_QUERIES + 6,
         )
@@ -146,7 +146,7 @@ class ContactsEndpointTest(APITest):
         with self.anonymous(self.org):
             response = self.assertGet(
                 endpoint_url,
-                [self.editor, self.admin, self.agent],
+                [self.editor, self.admin, self.operator],
                 results=[contact4, self.joe, contact2, contact1, self.frank],
                 num_queries=self.BASE_SESSION_QUERIES + 6,
             )
@@ -660,9 +660,9 @@ class ContactsEndpointTest(APITest):
     def test_as_agent(self):
         endpoint_url = reverse("api.v2.contacts") + ".json"
 
-        self.create_field("gender", "Gender", ContactField.TYPE_TEXT, agent_access=ContactField.ACCESS_NONE)
-        self.create_field("age", "Age", ContactField.TYPE_NUMBER, agent_access=ContactField.ACCESS_VIEW)
-        self.create_field("height", "Height", ContactField.TYPE_NUMBER, agent_access=ContactField.ACCESS_EDIT)
+        self.create_field("gender", "Gender", ContactField.TYPE_TEXT, operator_access=ContactField.ACCESS_NONE)
+        self.create_field("age", "Age", ContactField.TYPE_NUMBER, operator_access=ContactField.ACCESS_VIEW)
+        self.create_field("height", "Height", ContactField.TYPE_NUMBER, operator_access=ContactField.ACCESS_EDIT)
 
         contact = self.create_contact(
             "Bob", urns=["telegram:12345"], fields={"gender": "M", "age": "40", "height": "180"}
@@ -671,7 +671,7 @@ class ContactsEndpointTest(APITest):
         # fetching a contact returns only the fields that agents can access
         self.assertGet(
             endpoint_url + f"?uuid={contact.uuid}",
-            [self.agent],
+            [self.operator],
             results=[
                 {
                     "uuid": str(contact.uuid),
@@ -697,7 +697,7 @@ class ContactsEndpointTest(APITest):
         # can't edit the field that we don't have any access to
         self.assertPost(
             endpoint_url + f"?uuid={contact.uuid}",
-            self.agent,
+            self.operator,
             {"fields": {"gender": "M"}},
             errors={"fields": "Invalid contact field key: gender"},
         )
@@ -705,7 +705,7 @@ class ContactsEndpointTest(APITest):
         # nor the field that we have view access to
         self.assertPost(
             endpoint_url + f"?uuid={contact.uuid}",
-            self.agent,
+            self.operator,
             {"fields": {"age": "30"}},
             errors={"fields": "Editing of 'age' values disallowed for current user."},
         )
@@ -713,7 +713,7 @@ class ContactsEndpointTest(APITest):
         # but can edit the field we have edit access for
         self.assertPost(
             endpoint_url + f"?uuid={contact.uuid}",
-            self.agent,
+            self.operator,
             {"fields": {"height": "160"}},
         )
 

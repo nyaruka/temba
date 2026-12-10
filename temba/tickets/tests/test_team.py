@@ -9,13 +9,13 @@ class TeamTest(TembaTest):
         support = Topic.create(self.org, self.admin, "Support")
         team1 = Team.create(self.org, self.admin, "Sales & Support", topics=[sales, support])
         agent2 = self.create_user("tickets@textit.com")
-        self.org.add_user(self.agent, OrgRole.AGENT, team=team1)
-        self.org.add_user(agent2, OrgRole.AGENT, team=team1)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=team1)
+        self.org.add_user(agent2, OrgRole.OPERATOR, team=team1)
 
         self.assertEqual("Sales & Support", team1.name)
         self.assertEqual("Sales & Support", str(team1))
         self.assertEqual(f'<Team: id={team1.id} name="Sales & Support">', repr(team1))
-        self.assertEqual({self.agent, agent2}, set(team1.get_users()))
+        self.assertEqual({self.operator, agent2}, set(team1.get_users()))
         self.assertEqual({sales, support}, set(team1.topics.all()))
         self.assertFalse(team1.all_topics)
 
@@ -34,7 +34,7 @@ class TeamTest(TembaTest):
 
     def test_soft_delete(self):
         team1 = Team.create(self.org, self.admin, "Sales")
-        self.org.add_user(self.agent, OrgRole.AGENT, team=team1)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=team1)
 
         team1.soft_delete(self.admin)
         team1.refresh_from_db()
@@ -44,7 +44,7 @@ class TeamTest(TembaTest):
         self.assertEqual(0, team1.get_users().count())
 
         # check agent was re-assigned to default team
-        self.assertEqual({self.agent}, set(self.org.default_team.get_users()))
+        self.assertEqual({self.operator}, set(self.org.default_team.get_users()))
 
         # can't delete system team
         with self.assertRaises(AssertionError):

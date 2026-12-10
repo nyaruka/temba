@@ -33,16 +33,16 @@ class InvitationTest(TembaTest):
 
         # invite an agent user to a specific team
         sales = Team.create(self.org, self.admin, "Sales", topics=[])
-        invitation = Invitation.create(self.org, self.admin, "invitedagent@textit.com", OrgRole.AGENT, team=sales)
+        invitation = Invitation.create(self.org, self.admin, "invitedoperator@textit.com", OrgRole.OPERATOR, team=sales)
 
-        self.assertEqual(OrgRole.AGENT, invitation.role)
+        self.assertEqual(OrgRole.OPERATOR, invitation.role)
         self.assertEqual(sales, invitation.team)
 
         invitation.send()
-        new_agent = User.create("invitedagent@textit.com", "Bob", "", "Qwerty123", "en-US")
+        new_agent = User.create("invitedoperator@textit.com", "Bob", "", "Qwerty123", "en-US")
         invitation.accept(new_agent)
 
-        self.assertEqual({self.agent, new_agent}, set(self.org.get_users(roles=[OrgRole.AGENT])))
+        self.assertEqual({self.operator, new_agent}, set(self.org.get_users(roles=[OrgRole.OPERATOR])))
         self.assertEqual({new_agent}, set(sales.get_users()))
 
     def test_expire_task(self):

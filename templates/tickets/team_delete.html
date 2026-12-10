@@ -4,7 +4,7 @@
 {% block fields %}
   {% if has_agents %}
     {% blocktrans trimmed %}
-      Sorry, the <b>{{ object }}</b> team can't be deleted while it still has agents. Move the agents to another team first and then try again.
+      Sorry, the <b>{{ object }}</b> team can't be deleted while it still has operators. Move the operators to another team first and then try again.
     {% endblocktrans %}
   {% elif has_invitations %}
     {% blocktrans trimmed %}

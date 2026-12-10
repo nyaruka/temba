@@ -53,7 +53,7 @@ class ContactActionsEndpointTest(APITest):
         # try adding more contacts to group than this endpoint is allowed to operate on at one time
         self.assertPost(
             endpoint_url,
-            self.agent,
+            self.operator,
             {"contacts": [str(x) for x in range(101)], "action": "add", "group": "Testers"},
             errors={"contacts": "Ensure this field has no more than 100 elements."},
         )

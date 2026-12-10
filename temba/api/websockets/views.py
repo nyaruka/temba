@@ -269,7 +269,7 @@ class SubscriptionEndpoint(BaseEndpoint):
     def _org_allowed(self, request, org_uuid: str) -> bool:
         """
         ``org:<org-uuid>`` - shared state changes for the current workspace, i.e. renames of assets referenced across the
-        UI. Any member of the workspace may watch it. An agent may therefore learn the UUID and new name of any flow or
+        UI. Any member of the workspace may watch it. An operator may therefore learn the UUID and new name of any flow or
         group renamed while subscribed, which we accept: there's no listing, no attributes beyond the UUID and the new
         name, and nothing at all about assets that are never renamed.
         """
@@ -278,9 +278,9 @@ class SubscriptionEndpoint(BaseEndpoint):
     def _org_tickets_allowed(self, request, org_uuid: str) -> bool:
         """
         ``org:<org-uuid>:tickets`` - which of the current workspace's tickets changed, for the tickets page. Any user
-        who can list tickets may watch it. Events name tickets only by UUID, so an agent restricted to some topics
+        who can list tickets may watch it. Events name tickets only by UUID, so an operator restricted to some topics
         learns nothing about tickets outside them beyond that they exist and changed - a ticket list then reads the
-        ones it can see over http, scoped to that agent's topics.
+        ones it can see over http, scoped to that operator's topics.
         """
         return org_uuid == str(request.org.uuid) and request.user.has_org_perm(request.org, "tickets.ticket_list")
 
@@ -294,7 +294,7 @@ class SubscriptionEndpoint(BaseEndpoint):
         """
         ``history:<contact-uuid>:<ticket-uuid>`` - a ticket's history. The contact must belong to the workspace and be
         active, and the ticket must in turn belong to that contact - and so to the same workspace, since a ticket
-        always shares its contact's org - and the user must actually be allowed to view it: an agent on a
+        always shares its contact's org - and the user must actually be allowed to view it: an operator on a
         topic-restricted team can only see tickets in their team's topics, exactly as the ticketing UI scopes them, so
         we authorize through ``Ticket.get_accessible`` rather than just checking the ticket exists.
         """

@@ -8,7 +8,7 @@
       "first_name": "Marion",
       "last_name": "Berry",
       "name": "Marion Berry",
-      "role": "agent",
+      "role": "operator",
       "team": {
         "uuid": "15236c1e-9375-4f84-bb48-ec64283d1eb9",
         "name": "All Topics"
@@ -33,7 +33,7 @@
       "first_name": "Sarah",
       "last_name": "Smith",
       "name": "Sarah Smith",
-      "role": "agent",
+      "role": "operator",
       "team": {
         "uuid": "15236c1e-9375-4f84-bb48-ec64283d1eb9",
         "name": "All Topics"

@@ -12,7 +12,7 @@ class OrgPermsMixinTest(TembaTest):
         self.assertLoginRedirect(self.client.get(create_url))
 
         # no agent role access to this specific view
-        self.login(self.agent)
+        self.login(self.operator)
         self.assertPermissionDenied(self.client.get(create_url))
 
         # editor role does have access tho
@@ -69,7 +69,7 @@ class OrgPermsMixinTest(TembaTest):
         self.assertLoginRedirect(self.client.get(org2_update_url))
 
         # no agent role access to these views
-        self.login(self.agent)
+        self.login(self.operator)
         self.assertPermissionDenied(self.client.get(org1_read_url))
         self.assertPermissionDenied(self.client.get(org1_update_url))
         self.assertPermissionDenied(self.client.get(org2_read_url))

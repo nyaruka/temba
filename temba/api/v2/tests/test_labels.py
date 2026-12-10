@@ -10,9 +10,9 @@ class LabelsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.labels") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.agent])
-        self.assertPostNotPermitted(endpoint_url, [None, self.agent])
-        self.assertDeleteNotPermitted(endpoint_url + "?uuid=123", [None, self.agent])
+        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
+        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
+        self.assertDeleteNotPermitted(endpoint_url + "?uuid=123", [None, self.operator])
 
         frank = self.create_contact("Frank", urns=["tel:123456"])
         important = self.create_label("Important")

@@ -20,7 +20,7 @@ class GlobalCRUDLTest(TembaTest, CRUDLTestMixin):
         list_url = reverse("globals.global_list")
         unused_url = reverse("globals.global_unused")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         response = self.assertListFetch(
             list_url, [self.editor, self.admin], context_objects=[self.global2, self.global1]
         )
@@ -59,7 +59,7 @@ class GlobalCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_create(self):
         create_url = reverse("globals.global_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=["name", "value"])
 
         # try to submit with invalid name and missing value
@@ -105,7 +105,7 @@ class GlobalCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_update(self):
         update_url = reverse("globals.global_update", args=[self.global1.id])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=["value"])
 
         # try to submit with missing value
@@ -135,7 +135,7 @@ class GlobalCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_usages(self):
         detail_url = reverse("globals.global_usages", args=[self.global1.uuid])
 
-        self.assertRequestDisallowed(detail_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(detail_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(detail_url, [self.editor, self.admin], context_object=self.global1)
 
         self.assertEqual({"flow": [self.flow]}, {t: list(qs) for t, qs in response.context["dependents"].items()})
@@ -143,7 +143,7 @@ class GlobalCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_delete(self):
         delete_url = reverse("globals.global_delete", args=[self.global2.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         # fetch delete modal
         response = self.assertDeleteFetch(delete_url, [self.editor, self.admin])

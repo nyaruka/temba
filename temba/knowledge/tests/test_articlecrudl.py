@@ -30,7 +30,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         flows = Article.create(self.helpdesk, self.admin, "Flows")
         Article.create(self.helpdesk, self.admin, "Nodes", parent=flows)
@@ -146,7 +146,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
 
         # without a section named, we're making one: titled and described in plain text
         response = self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("title", "description"))
@@ -244,7 +244,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
 
         response = self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=("title", "body"))
 
@@ -350,7 +350,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(publish_url, [None, self.agent])
+        self.assertRequestDisallowed(publish_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -418,7 +418,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(sort_url, [None, self.agent])
+        self.assertRequestDisallowed(sort_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -516,7 +516,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(colors_url, [None, self.agent])
+        self.assertRequestDisallowed(colors_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -541,7 +541,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(upload_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(upload_url, [None, self.operator, self.admin2])
 
         self.login(self.admin)
 
@@ -593,7 +593,7 @@ class ArticleCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         response = self.assertDeleteFetch(delete_url, [self.editor, self.admin])
         self.assertContains(response, "You are about to delete the article")

@@ -28,15 +28,19 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(list_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.editor, self.operator])
 
-        response = self.assertListFetch(list_url, [self.admin], context_objects=[self.admin, self.agent, self.editor])
+        response = self.assertListFetch(
+            list_url, [self.admin], context_objects=[self.admin, self.editor, self.operator]
+        )
         self.assertNotContains(response, "(All Topics)")
 
         self.org.features += [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        response = self.assertListFetch(list_url, [self.admin], context_objects=[self.admin, self.agent, self.editor])
+        response = self.assertListFetch(
+            list_url, [self.admin], context_objects=[self.admin, self.editor, self.operator]
+        )
         self.assertEqual(response.context["admin_count"], 1)
         self.assertContains(response, "(All Topics)")
 
@@ -47,7 +51,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.requestView(list_url, self.customer_support, choose_org=self.org)
         self.assertEqual(
             set(list(response.context["object_list"])),
-            {self.admin, self.agent, self.editor, system_user},
+            {self.admin, self.operator, self.editor, system_user},
         )
         self.assertContains(response, "(All Topics)")
         self.assertEqual(response.context["admin_count"], 2)
@@ -62,9 +66,9 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(team_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(team_url, [None, self.editor, self.operator])
 
-        self.assertListFetch(team_url, [self.admin], context_objects=[self.agent])
+        self.assertListFetch(team_url, [self.admin], context_objects=[self.operator])
         self.assertContentMenu(team_url, self.admin, [])  # because it's a system team
 
         team = Team.create(self.org, self.admin, "My Team")
@@ -87,7 +91,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         system_user.is_system = True
         system_user.save(update_fields=("is_system",))
 
-        update_url = reverse("orgs.user_update", args=[self.agent.id])
+        update_url = reverse("orgs.user_update", args=[self.operator.id])
 
         # nobody can access if users feature not enabled
         response = self.requestView(update_url, self.admin)
@@ -96,7 +100,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(update_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(update_url, [None, self.editor, self.operator])
 
         # agent form includes permission fields
         self.assertUpdateFetch(
@@ -112,26 +116,26 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.assertUpdateSubmit(update_url, self.admin, {"role": "E"})
         self.assertRedirect(response, reverse("orgs.user_list"))
 
-        self.assertEqual({self.agent, self.editor}, set(self.org.get_users(roles=[OrgRole.EDITOR])))
+        self.assertEqual({self.operator, self.editor}, set(self.org.get_users(roles=[OrgRole.EDITOR])))
 
         # editor form does not include permission fields
         self.assertUpdateFetch(update_url, [self.admin], form_fields={"role": "E"})
 
         # and back to an agent
         self.assertUpdateSubmit(update_url, self.admin, {"role": "T"})
-        self.assertEqual({self.agent}, set(self.org.get_users(roles=[OrgRole.AGENT])))
+        self.assertEqual({self.operator}, set(self.org.get_users(roles=[OrgRole.OPERATOR])))
 
         # update agent with restricted permissions
         self.assertUpdateSubmit(update_url, self.admin, {"role": "T", "can_assign": False})
         self.org._membership_cache = {}
-        membership = self.org.get_membership(self.agent)
+        membership = self.org.get_membership(self.operator)
         self.assertFalse(membership.can_assign)
         self.assertFalse(membership.can_reply_non_own)
 
         # update agent with full permissions
         self.assertUpdateSubmit(update_url, self.admin, {"role": "T", "can_assign": True, "can_reply_non_own": True})
         self.org._membership_cache = {}
-        membership = self.org.get_membership(self.agent)
+        membership = self.org.get_membership(self.operator)
         self.assertTrue(membership.can_assign)
         self.assertTrue(membership.can_reply_non_own)
 
@@ -140,7 +144,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.save(update_fields=("features",))
         sales = Team.create(self.org, self.admin, "Sales", topics=[])
 
-        update_url = reverse("orgs.user_update", args=[self.agent.id])
+        update_url = reverse("orgs.user_update", args=[self.operator.id])
 
         self.assertUpdateFetch(
             update_url,
@@ -150,7 +154,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(update_url, self.admin, {"role": "T", "team": sales.id})
 
         self.org._membership_cache = {}
-        self.assertEqual(sales, self.org.get_membership(self.agent).team)
+        self.assertEqual(sales, self.org.get_membership(self.operator).team)
 
         # try updating ourselves...
         update_url = reverse("orgs.user_update", args=[self.admin.id])
@@ -189,7 +193,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         system_user.is_system = True
         system_user.save(update_fields=("is_system",))
 
-        delete_url = reverse("orgs.user_delete", args=[self.agent.id])
+        delete_url = reverse("orgs.user_delete", args=[self.operator.id])
 
         # nobody can access if users feature not enabled
         response = self.requestView(delete_url, self.admin)
@@ -198,7 +202,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator])
 
         # check can't delete user not in the current org
         self.assertRequestDisallowed(reverse("orgs.user_delete", args=[self.admin2.id]), [self.admin])
@@ -209,7 +213,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # submitting the delete doesn't actually delete the user - only removes them from the org
-        response = self.assertDeleteSubmit(delete_url, self.admin, object_unchanged=self.agent)
+        response = self.assertDeleteSubmit(delete_url, self.admin, object_unchanged=self.operator)
 
         self.assertRedirect(response, reverse("orgs.user_list"))
         self.assertEqual({self.editor, self.admin}, set(self.org.get_users()))

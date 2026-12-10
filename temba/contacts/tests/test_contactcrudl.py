@@ -72,7 +72,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_menu(self):
         menu_url = reverse("contacts.contact_menu")
 
-        self.assertRequestDisallowed(menu_url, [None, self.agent])
+        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(
             menu_url,
             self.admin,
@@ -91,7 +91,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_create(self, mr_mocks):
         create_url = reverse("contacts.contact_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("name", "phone"))
 
         # simulate validation failing because phone number taken
@@ -150,7 +150,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_list(self, mr_mocks):
         list_url = reverse("contacts.contact_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         joe = self.create_contact("Joe", phone="123", fields={"age": "20", "home": "Kigali"})
         self.create_contact("Frank", phone="124", fields={"age": "18"})
@@ -287,7 +287,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         blocked_url = reverse("contacts.contact_blocked")
 
-        self.assertRequestDisallowed(blocked_url, [None, self.agent])
+        self.assertRequestDisallowed(blocked_url, [None, self.operator])
         response = self.assertListFetch(blocked_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "archive"])
         self.assertContentMenu(blocked_url, self.admin, ["Export"])
@@ -316,7 +316,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         stopped_url = reverse("contacts.contact_stopped")
 
-        self.assertRequestDisallowed(stopped_url, [None, self.agent])
+        self.assertRequestDisallowed(stopped_url, [None, self.operator])
         response = self.assertListFetch(stopped_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "archive"])
         self.assertContentMenu(stopped_url, self.admin, ["Export"])
@@ -348,7 +348,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         archived_group = self.org.groups.get(group_type=ContactGroup.TYPE_DB_ARCHIVED)
 
-        self.assertRequestDisallowed(archived_url, [None, self.agent])
+        self.assertRequestDisallowed(archived_url, [None, self.operator])
         response = self.assertListFetch(archived_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "delete"])
         self.assertContentMenu(archived_url, self.admin, ["Export", "Delete All"])
@@ -405,7 +405,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         group3_url = reverse("contacts.contact_group", args=[group3.uuid])
         open_tickets_url = reverse("contacts.contact_group", args=[open_tickets.uuid])
 
-        self.assertRequestDisallowed(group1_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(group1_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(group1_url, [self.editor, self.admin])
 
         self.assertBulkActions(response, ["unlabel", "block", "send", "start-flow"])
@@ -450,7 +450,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         read_url = reverse("contacts.contact_read", args=[joe.uuid])
 
-        self.assertRequestDisallowed(read_url, [None, self.agent])
+        self.assertRequestDisallowed(read_url, [None, self.operator])
 
         self.assertContentMenu(read_url, self.editor, ["Start Flow", "Open Ticket"])
         self.assertContentMenu(read_url, self.admin, ["Start Flow", "Open Ticket"])
@@ -672,10 +672,10 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         chat_url = reverse("contacts.contact_chat", args=[contact.uuid])
 
         # restrict agent's ability to reply to unassigned tickets
-        OrgMembership.objects.filter(org=self.org, user=self.agent).update(can_reply_non_own=False)
+        OrgMembership.objects.filter(org=self.org, user=self.operator).update(can_reply_non_own=False)
         self.org._membership_cache = {}
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         # agent can't reply to an unassigned ticket
         response = self.client.post(
@@ -684,7 +684,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(403, response.status_code)
 
         # assign ticket to the agent
-        ticket.assignee = self.agent
+        ticket.assignee = self.operator
         ticket.save(update_fields=("assignee",))
 
         # agent CAN reply to a ticket assigned to them
@@ -704,17 +704,17 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         self.assertEqual(403, response.status_code)
 
         # unless they're also in one of the workspace's admin groups, which makes them an administrator
-        group = self.create_admin_group("Global Admins", orgs=[self.org], users=[self.agent])
+        group = self.create_admin_group("Global Admins", orgs=[self.org], users=[self.operator])
 
         response = self.client.post(
             chat_url, {"text": "Hello", "ticket": str(ticket.uuid)}, content_type="application/json"
         )
         self.assertEqual(200, response.status_code)
 
-        self.agent.groups.remove(group)
+        self.operator.groups.remove(group)
 
         # restore permission
-        OrgMembership.objects.filter(org=self.org, user=self.agent).update(can_reply_non_own=True)
+        OrgMembership.objects.filter(org=self.org, user=self.operator).update(can_reply_non_own=True)
         self.org._membership_cache = {}
 
         # agent can now reply to ticket assigned to someone else
@@ -879,7 +879,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         update_url = reverse("contacts.contact_update", args=[contact.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -1107,7 +1107,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_export(self, mr_mocks):
         export_url = reverse("contacts.contact_export")
 
-        self.assertRequestDisallowed(export_url, [None, self.agent])
+        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(export_url, [self.editor, self.admin], form_fields=("with_groups",))
         self.assertNotContains(response, "already an export in progress")
 
@@ -1152,7 +1152,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         timeline_url = reverse("contacts.contact_timeline", args=[contact1.uuid])
 
-        self.assertRequestDisallowed(timeline_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(timeline_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(timeline_url, [self.editor, self.admin])
         self.assertEqual([], response.json()["campaigns"])
         self.assertEqual([], response.json()["future"])
@@ -1837,7 +1837,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         general = self.org.default_topic
         open_url = reverse("contacts.contact_open_ticket", args=[contact.uuid])
 
-        self.assertRequestDisallowed(open_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(open_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(open_url, [self.editor, self.admin], form_fields=("topic", "assignee", "note"))
 
         # can submit with no assignee
@@ -1876,7 +1876,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         response = self.client.post(interrupt_url)
         self.assertLoginRedirect(response)
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         # can interrupt if agent
         response = self.client.post(interrupt_url)
@@ -1905,7 +1905,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         response = self.client.post(delete_url, {"uuid": contact.uuid})
         self.assertLoginRedirect(response)
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         # can't delete if just agent
         response = self.client.post(delete_url, {"uuid": contact.uuid})
@@ -1940,7 +1940,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         contact = self.create_contact("Joe", phone="+593979000111")
         start_url = f"{reverse('flows.flow_start', args=[])}?flow={sample_flows[0].id}&c={contact.uuid}"
 
-        self.assertRequestDisallowed(start_url, [None, self.agent])
+        self.assertRequestDisallowed(start_url, [None, self.operator])
         response = self.assertUpdateFetch(start_url, [self.editor, self.admin], form_fields=["flow", "contact_search"])
 
         self.assertEqual([background_flow] + sample_flows, list(response.context["form"].fields["flow"].queryset))

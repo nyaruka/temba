@@ -86,7 +86,7 @@ class CampaignEventCRUDLTest(TembaTest, CRUDLTestMixin):
 
         fires_url = reverse("campaigns.campaignevent_fires", args=[event.uuid])
 
-        self.assertRequestDisallowed(fires_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(fires_url, [None, self.operator, self.admin2])
 
         self.login(self.editor)
 
@@ -151,7 +151,7 @@ class CampaignEventCRUDLTest(TembaTest, CRUDLTestMixin):
             "compose",
         ]
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
 
         response = self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=form_fields)
         self.assertEqual(3, len(response.context["form"].fields["message_start_mode"].choices))
@@ -416,7 +416,7 @@ class CampaignEventCRUDLTest(TembaTest, CRUDLTestMixin):
         event.status = CampaignEvent.STATUS_READY
         event.save(update_fields=("status",))
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
 
         # should still work since compose carries its own language list
         response = self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=form_fields)
@@ -433,7 +433,7 @@ class CampaignEventCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("campaigns.campaignevent_update", args=[event1.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],

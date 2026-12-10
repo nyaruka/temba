@@ -28,7 +28,7 @@ class MediaEndpointTest(APITest):
         response = self.client.post(endpoint_url, {}, HTTP_X_FORWARDED_HTTPS="https")
         self.assertResponseError(response, "file", "No file was submitted.")
 
-        response = upload(self.agent, f"{settings.TESTDATA_DIR}/imports/simple.xlsx")
+        response = upload(self.operator, f"{settings.TESTDATA_DIR}/imports/simple.xlsx")
         self.assertResponseError(response, "file", "Unsupported file type.")
 
         with patch("temba.msgs.models.Media.MAX_UPLOAD_SIZE", 1024):

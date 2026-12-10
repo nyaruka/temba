@@ -127,25 +127,25 @@ export class ContactFields extends ContactStoreElement {
     }
   }
 
-  private isAgent(): boolean {
-    return this.role === 'T' || this.role?.toLowerCase() === 'agent';
+  private isOperator(): boolean {
+    return this.role === 'T' || this.role?.toLowerCase() === 'operator';
   }
 
-  private getAgentAccess(field: ContactField): 'none' | 'view' | 'edit' {
-    const access = field.agent_access?.toLowerCase();
+  private getOperatorAccess(field: ContactField): 'none' | 'view' | 'edit' {
+    const access = field.operator_access?.toLowerCase();
     if (access === 'n' || access === 'none') return 'none';
     if (access === 'e' || access === 'edit') return 'edit';
     return 'view';
   }
 
   private canViewField(field: ContactField): boolean {
-    return !this.isAgent() || this.getAgentAccess(field) !== 'none';
+    return !this.isOperator() || this.getOperatorAccess(field) !== 'none';
   }
 
   private canEditField(field: ContactField): boolean {
     return (
       !this.disabled &&
-      (!this.isAgent() || this.getAgentAccess(field) === 'edit')
+      (!this.isOperator() || this.getOperatorAccess(field) === 'edit')
     );
   }
 

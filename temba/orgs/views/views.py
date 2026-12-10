@@ -253,9 +253,9 @@ class UserCRUDL(SmartCRUDL):
         def derive_exclude(self):
             exclude = [] if Org.FEATURE_TEAMS in self.request.org.features else ["team"]
 
-            # only show agent-specific fields if the current user being edited is an agent
+            # only show operator-specific fields if the user being edited is an operator
             membership = self.request.org.get_membership(self.object, explicit_only=True)
-            if membership.role != OrgRole.AGENT:
+            if membership.role != OrgRole.OPERATOR:
                 exclude.extend(["can_assign", "can_reply_non_own"])
 
             return exclude
@@ -277,13 +277,13 @@ class UserCRUDL(SmartCRUDL):
         def save(self, obj):
             role = OrgRole.from_code(self.form.cleaned_data["role"])
             team = self.form.cleaned_data.get("team")
-            team = (team or self.request.org.default_team) if role == OrgRole.AGENT else None
+            team = (team or self.request.org.default_team) if role == OrgRole.OPERATOR else None
 
             can_assign = self.form.cleaned_data.get("can_assign", True)
             can_reply_non_own = self.form.cleaned_data.get("can_reply_non_own", True)
 
-            # non-agent roles always have full permissions
-            if role != OrgRole.AGENT:
+            # non-operator roles always have full permissions
+            if role != OrgRole.OPERATOR:
                 can_assign = True
                 can_reply_non_own = True
 
@@ -1774,7 +1774,7 @@ class InvitationCRUDL(SmartCRUDL):
 
         def save(self, obj):
             role = OrgRole.from_code(self.form.cleaned_data["role"])
-            team = (obj.team or self.request.org.default_team) if role == OrgRole.AGENT else None
+            team = (obj.team or self.request.org.default_team) if role == OrgRole.OPERATOR else None
 
             self.object = Invitation.create(self.request.org, self.request.user, obj.email, role, team=team)
 

@@ -38,7 +38,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(menu_url, [None, self.agent])
+        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(menu_url, self.admin, ["Shortcuts (0)", "Helpdesk", "New Source"])
 
         # user created sources are unpacked as their own items, ordered by name.. and no other org sources
@@ -67,7 +67,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(read_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
 
         # the system sources aren't served here - they have their own fixed URL pages
         response = self.requestView(
@@ -107,7 +107,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(shortcuts_url, [None, self.agent])
+        self.assertRequestDisallowed(shortcuts_url, [None, self.operator])
 
         # the page is the component driven shortcut list
         for user in (self.editor, self.admin):
@@ -133,7 +133,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
 
         response = self.assertCreateFetch(
             create_url, [self.editor, self.admin], form_fields=("name", "source_type", "url", "max_pages", "refresh")
@@ -205,7 +205,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
 
         # neither system source can be updated
         self.assertRequestDisallowed(
@@ -279,7 +279,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         # neither system source can be deleted
         self.assertRequestDisallowed(
@@ -311,7 +311,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(upload_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(upload_url, [None, self.operator, self.admin2])
 
         self.login(self.admin)
 
@@ -379,7 +379,7 @@ class KnowledgeSourceCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         response = self.assertDeleteFetch(delete_url, [self.editor, self.admin])
         self.assertContains(response, "You are about to delete")

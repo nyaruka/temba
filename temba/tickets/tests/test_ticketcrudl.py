@@ -22,11 +22,11 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # create other agent users in teams with limited topic access
         self.agent2 = self.create_user("agent2@textit.com")
         self.sales_only = Team.create(self.org, self.admin, "Sales", topics=[self.sales])
-        self.org.add_user(self.agent2, OrgRole.AGENT, team=self.sales_only)
+        self.org.add_user(self.agent2, OrgRole.OPERATOR, team=self.sales_only)
 
         self.agent3 = self.create_user("agent3@textit.com")
         self.support_only = Team.create(self.org, self.admin, "Support", topics=[self.support])
-        self.org.add_user(self.agent3, OrgRole.AGENT, team=self.support_only)
+        self.org.add_user(self.agent3, OrgRole.OPERATOR, team=self.support_only)
 
     def test_list_component(self):
         list_url = reverse("tickets.ticket_list")
@@ -62,7 +62,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertIn({"value": "tel", "name": "Phone Number"}, response.context["contact_urn_schemes"])
 
         # human agents can see contact details on tickets but can't edit them
-        self.login(self.agent)
+        self.login(self.operator)
         response = self.client.get(list_url, HTTP_X_TEMBA_SHEET="1")
         self.assertContains(response, 'id="card-details"')
         self.assertContains(response, "temba-contact-details")
@@ -86,12 +86,12 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # just a placeholder view for frontend components
         self.assertRequestDisallowed(list_url, [None])
-        self.assertListFetch(list_url, [self.editor, self.admin, self.agent, self.agent2, self.agent3])
+        self.assertListFetch(list_url, [self.editor, self.admin, self.operator, self.agent2, self.agent3])
 
         # link to our ticket within the All folder
         deep_link = f"{list_url}all/{ticket.uuid}/"
 
-        response = self.assertListFetch(deep_link, [self.editor, self.admin, self.agent, self.agent3])
+        response = self.assertListFetch(deep_link, [self.editor, self.admin, self.operator, self.agent3])
         self.assertEqual("All", response.context["title"])
         self.assertEqual("all", response.context["folder"])
 
@@ -118,7 +118,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("All", response.context["title"])
         self.assertEqual("all", response.context["folder"])
         self.assertNotIn("nextUUID", response.context)
-        self.assertEqual(OrgRole.AGENT.code, response.context["user_role"])
+        self.assertEqual(OrgRole.OPERATOR.code, response.context["user_role"])
 
         # an agent who is also in one of the workspace's admin groups is an administrator
         self.create_admin_group("Global Admins", orgs=[self.org], users=[self.agent2])
@@ -134,7 +134,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertRequestDisallowed(deep_link, [self.agent2])  # doesn't have access to that topic
 
-        response = self.assertListFetch(deep_link, [self.editor, self.admin, self.agent, self.agent3])
+        response = self.assertListFetch(deep_link, [self.editor, self.admin, self.operator, self.agent3])
         self.assertEqual("Support", response.context["title"])
         self.assertEqual(str(self.support.uuid), response.context["folder"])
 
@@ -145,7 +145,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # try to link to our ticket but with mismatched topic - redirected to All
         deep_link = f"{list_url}{self.sales.uuid}/{str(ticket.uuid)}/"
 
-        response = self.assertListFetch(deep_link, [self.agent])
+        response = self.assertListFetch(deep_link, [self.operator])
         self.assertEqual("all", response.context["folder"])
         self.assertEqual(str(ticket.uuid), response.context["uuid"])
 
@@ -154,7 +154,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # deep link with assignee filter on all folder passes assignee_uuid to context
         assignee_link = f"{list_url}all/?assignee={self.admin.uuid}"
-        response = self.assertListFetch(assignee_link, [self.agent])
+        response = self.assertListFetch(assignee_link, [self.operator])
         self.assertEqual("all", response.context["folder"])
         self.assertEqual(str(self.admin.uuid), response.context["assignee_uuid"])
         self.assertEqual(f"/ticket/folder/all/?assignee={self.admin.uuid}", response.context["list_url"])
@@ -176,7 +176,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # non-existent topic should give a 404
         bad_topic_link = f"{list_url}{uuid4()}/{ticket.uuid}/"
-        response = self.requestView(bad_topic_link, self.agent)
+        response = self.requestView(bad_topic_link, self.operator)
         self.assertEqual(404, response.status_code)
 
         response = self.client.get(
@@ -274,7 +274,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("tickets.ticket_update", args=[ticket.uuid])
 
         self.assertRequestDisallowed(update_url, [None, self.admin2])
-        self.assertUpdateFetch(update_url, [self.agent, self.editor, self.admin], form_fields=["topic"])
+        self.assertUpdateFetch(update_url, [self.operator, self.editor, self.admin], form_fields=["topic"])
 
         user_topic = Topic.objects.create(org=self.org, name="Hot Topic", created_by=self.admin, modified_by=self.admin)
 
@@ -316,12 +316,12 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # agents see analytics scoped to their team, so no response time chart (not tracked per team), no raw export
         # and no links from the leaderboard to other agents' tickets
-        response = self.assertReadFetch(analytics_url, [self.agent])
+        response = self.assertReadFetch(analytics_url, [self.operator])
         self.assertEqual(self.org.default_team, response.context["team"])
         self.assertContains(response, "Tickets Opened")
         self.assertNotContains(response, "Response Time")
         self.assertNotContains(response, "/ticket/all/?assignee=")
-        self.assertContentMenu(analytics_url, self.agent, [])
+        self.assertContentMenu(analytics_url, self.operator, [])
 
         # with no content menu the default header has nothing to fetch
         self.assertContains(response, '<temba-header-bar fit-content class="page-header-bar">')
@@ -398,7 +398,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # agent isn't topic restricted so gets search, but no export
         self.assertPageMenu(
             menu_url,
-            self.agent,
+            self.operator,
             [
                 "My Tickets (0)",
                 "Unassigned (1)",
@@ -459,7 +459,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         edit = response.json()["items"][0]
         self.assertEqual(("modax", True), (edit["type"], edit["as_button"]))
         self.assertEqual(f"/topic/update/{self.sales.uuid}/", edit["url"])
-        self.assertContentMenu(f"/ticket/{self.sales.uuid}/", self.agent, [])
+        self.assertContentMenu(f"/ticket/{self.sales.uuid}/", self.operator, [])
         self.assertContentMenu("/ticket/mine/", self.admin, [])
 
         # and the menu says which topics can be edited, for when the list switches between them
@@ -472,7 +472,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # no tickets yet so no contacts returned
         assert_tickets(all_url, self.admin, expected=[])
         assert_tickets(all_url, self.editor, expected=[])
-        assert_tickets(all_url, self.agent, expected=[])
+        assert_tickets(all_url, self.operator, expected=[])
         assert_tickets(all_url, self.agent2, expected=[])
         assert_tickets(all_url, self.agent3, expected=[])
         assert_tickets(all_url, self.customer_support, expected=[], choose_org=self.org)
@@ -499,7 +499,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         c3_t1 = self.create_ticket(contact3, closed_on=timezone.now(), outcome=Ticket.OUTCOME_IDLE, topic=self.sales)
         c3_t2 = self.create_ticket(contact3, closed_on=timezone.now())
 
-        self.create_outgoing_msg(contact3, "Yes", created_by=self.agent)
+        self.create_outgoing_msg(contact3, "Yes", created_by=self.operator)
 
         # tickets created back to back can land in the same millisecond, and the timestamp cursors below only have
         # millisecond resolution, so space out activity to keep paging deterministic
@@ -515,7 +515,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         assert_tickets(all_url, self.admin, expected=[c2_t1, c4_t1, c1_t1, c3_t2, c3_t1, c2_t2])
         assert_tickets(all_url, self.editor, expected=[c2_t1, c4_t1, c1_t1, c3_t2, c3_t1, c2_t2])
-        assert_tickets(all_url, self.agent, expected=[c2_t1, c4_t1, c1_t1, c3_t2, c3_t1, c2_t2])
+        assert_tickets(all_url, self.operator, expected=[c2_t1, c4_t1, c1_t1, c3_t2, c3_t1, c2_t2])
         assert_tickets(all_url, self.agent2, expected=[c4_t1, c3_t1])  # only sales topic
         assert_tickets(all_url, self.agent3, expected=[])
         assert_tickets(
@@ -638,11 +638,11 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
                     "type": "T",
                     "created_on": matchers.ISODatetime(),
                     "sender": {
-                        "id": self.agent.id,
+                        "id": self.operator.id,
                         "first_name": "Agnes",
                         "last_name": "",
-                        "email": "agent@textit.com",
-                        "uuid": str(self.agent.uuid),
+                        "email": "operator@textit.com",
+                        "uuid": str(self.operator.uuid),
                     },
                     "attachments": [],
                 },
@@ -672,7 +672,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # test filtering by assignee on the all folder
         assert_tickets(f"{all_url}?assignee={self.admin.uuid}", self.admin, expected=[c1_t1])
         assert_tickets(f"{all_url}?assignee={self.agent3.uuid}", self.admin, expected=[c4_t1])
-        assert_tickets(f"{all_url}?assignee={self.agent.uuid}", self.admin, expected=[])
+        assert_tickets(f"{all_url}?assignee={self.operator.uuid}", self.admin, expected=[])
 
         # each response carries its folder's count of open tickets, for the list to show
         def open_count(url, user):
@@ -683,7 +683,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(1, open_count(unassigned_url, self.admin))
         self.assertEqual(1, open_count(sales_url, self.admin))
         self.assertEqual(1, open_count(f"{all_url}?assignee={self.agent3.uuid}", self.admin))
-        self.assertEqual(0, open_count(f"{all_url}?assignee={self.agent.uuid}", self.admin))
+        self.assertEqual(0, open_count(f"{all_url}?assignee={self.operator.uuid}", self.admin))
         self.assertEqual(1, open_count(all_url, self.agent2))  # only sales topic
         self.assertEqual(1, open_count(sales_url, self.agent2))  # their one topic, as a folder
 
@@ -692,7 +692,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("1 open ticket", self.requestView(mine_url, self.admin).json()["count_label"])
         self.assertEqual(
             "0 open tickets",
-            self.requestView(f"{all_url}?assignee={self.agent.uuid}", self.admin).json()["count_label"],
+            self.requestView(f"{all_url}?assignee={self.operator.uuid}", self.admin).json()["count_label"],
         )
 
         # assignee filter is ignored on non-all folders
@@ -728,7 +728,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # assigned tickets
         assert_tickets(mine_url, self.admin, expected=[c1_t1])
         assert_tickets(mine_url, self.editor, expected=[])
-        assert_tickets(mine_url, self.agent, expected=[])
+        assert_tickets(mine_url, self.operator, expected=[])
         assert_tickets(mine_url, self.agent2, expected=[])
         assert_tickets(mine_url, self.agent3, expected=[])  # assigned to them but no access to sales topic
         assert_tickets(mine_url, self.customer_support, expected=[], choose_org=self.org)  # always empty for CS
@@ -744,14 +744,14 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # bad topic should be a 404
         assert_tickets(bad_topic_url, self.admin, expected=404)
-        assert_tickets(bad_topic_url, self.agent, expected=404)
+        assert_tickets(bad_topic_url, self.operator, expected=404)
         assert_tickets(bad_topic_url, self.agent2, expected=404)
         assert_tickets(bad_topic_url, self.agent3, expected=404)
 
         # deep linking to a single ticket returns just that ticket
         assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.admin, expected=[c1_t1])
         assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.editor, expected=[c1_t1])
-        assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.agent, expected=[c1_t1])
+        assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.operator, expected=[c1_t1])
         assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.agent2, expected=[])
         assert_tickets(f"{all_url}{str(c1_t1.uuid)}", self.agent3, expected=[])
 
@@ -1185,7 +1185,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("tickets.ticket_note", args=[ticket.uuid])
 
         self.assertRequestDisallowed(update_url, [None, self.admin2])
-        self.assertUpdateFetch(update_url, [self.agent, self.editor, self.admin], form_fields=["note"])
+        self.assertUpdateFetch(update_url, [self.operator, self.editor, self.admin], form_fields=["note"])
 
         self.assertUpdateSubmit(
             update_url,
@@ -1253,7 +1253,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # agent on a team with all topics sees the same as admins
-        self.login(self.agent)
+        self.login(self.operator)
 
         response = self.client.get(opened_url + "?since=2024-03-01&until=2024-05-01")
         self.assertEqual(
@@ -1284,7 +1284,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         opened_url = reverse("tickets.ticket_chart", args=["resptime"])
 
         # response times aren't tracked per team so agents can't fetch them
-        self.assertRequestDisallowed(opened_url, [None, self.agent])
+        self.assertRequestDisallowed(opened_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -1370,7 +1370,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         # including no replies at all
-        self.login(self.agent)
+        self.login(self.operator)
 
         response = self.client.get(replies_url + "?since=2024-03-01&until=2024-05-01")
         self.assertEqual(
@@ -1426,7 +1426,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
             response.json(),
         )
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         response = self.client.get(leaderboard_url + "?since=2024-03-01&until=2024-05-01")
         self.assertEqual({"results": []}, response.json())
@@ -1435,7 +1435,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         export_url = reverse("tickets.ticket_analytics_export")
 
         # raw stats are workspace-wide so agents can't export them
-        self.assertRequestDisallowed(export_url, [None, self.agent])
+        self.assertRequestDisallowed(export_url, [None, self.operator])
 
         self.login(self.editor)
 
@@ -1455,7 +1455,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_export(self):
         export_url = reverse("tickets.ticket_export")
 
-        self.assertRequestDisallowed(export_url, [None, self.agent])
+        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(
             export_url,
             [self.editor, self.admin],

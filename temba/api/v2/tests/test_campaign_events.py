@@ -16,9 +16,9 @@ class CampaignEventsEndpointTest(APITest):
     def test_endpoint(self, mr_mocks):
         endpoint_url = reverse("api.v2.campaign_events") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.agent])
-        self.assertPostNotPermitted(endpoint_url, [None, self.agent])
-        self.assertDeleteNotPermitted(endpoint_url, [None, self.agent])
+        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
+        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
+        self.assertDeleteNotPermitted(endpoint_url, [None, self.operator])
 
         joe = self.create_contact("Joe Blow", phone="+250788123123")
         frank = self.create_contact("Frank", urns=["facebook:123456"])

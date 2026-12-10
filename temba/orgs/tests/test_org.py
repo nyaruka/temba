@@ -103,7 +103,7 @@ class OrgTest(TembaTest):
 
     def test_get_membership(self):
         group_admin = self.create_user("gad@textit.com")
-        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin, self.agent])
+        self.create_admin_group("Global Admins", orgs=[self.org], users=[group_admin, self.operator])
 
         org = Org.objects.get(id=self.org.id)
 
@@ -116,14 +116,14 @@ class OrgTest(TembaTest):
 
         # admin group members are administrators, even if they have an explicit membership
         with self.assertNumQueries(1):
-            self.assertEqual(OrgRole.AGENT, org.get_membership(self.agent, explicit_only=True).role)
-            membership = org.get_membership(self.agent)
+            self.assertEqual(OrgRole.OPERATOR, org.get_membership(self.operator, explicit_only=True).role)
+            membership = org.get_membership(self.operator)
             self.assertIsNone(membership.id)
             self.assertEqual(OrgRole.ADMINISTRATOR, membership.role)
             self.assertIsNone(membership.team)
             self.assertTrue(membership.can_assign)
             self.assertTrue(membership.can_reply_non_own)
-            self.assertEqual(OrgRole.ADMINISTRATOR, org.get_user_role(self.agent))
+            self.assertEqual(OrgRole.ADMINISTRATOR, org.get_user_role(self.operator))
 
         self.assertIsNone(org.get_membership(group_admin, explicit_only=True))
         self.assertEqual(OrgRole.ADMINISTRATOR, org.get_membership(group_admin).role)
@@ -135,7 +135,7 @@ class OrgTest(TembaTest):
         self.assertIsNone(org.get_user_role(self.admin2))
 
     def test_get_owner(self):
-        self.org.created_by = self.agent
+        self.org.created_by = self.operator
         self.org.save(update_fields=("created_by",))
 
         # admins take priority
@@ -147,10 +147,10 @@ class OrgTest(TembaTest):
         self.assertEqual(self.editor, self.org.get_owner())
 
         OrgMembership.objects.filter(org=self.org, role_code=OrgRole.EDITOR.code).delete()
-        OrgMembership.objects.filter(org=self.org, role_code=OrgRole.AGENT.code).delete()
+        OrgMembership.objects.filter(org=self.org, role_code=OrgRole.OPERATOR.code).delete()
 
         # finally defaulting to org creator
-        self.assertEqual(self.agent, self.org.get_owner())
+        self.assertEqual(self.operator, self.org.get_owner())
 
     def test_format_datetime(self):
         self.org.timezone = ZoneInfo("America/Mexico_City")
@@ -1215,7 +1215,7 @@ class OrgDeleteTest(TembaTest):
         add(self.create_ticket(contacts[0], topic))
         add(self.create_ticket(contacts[0], opened_in=flows[0], closed_on=timezone.now()))
         team = add(Team.create(org, user, "Spam Only", topics=[topic]))
-        Invitation.create(org, user, "newagent@textit.com", OrgRole.AGENT, team=team)
+        Invitation.create(org, user, "newoperator@textit.com", OrgRole.OPERATOR, team=team)
 
         add(Shortcut.create(org, user, "Interested", "We're interested"))
 
@@ -1368,7 +1368,7 @@ class OrgDeleteTest(TembaTest):
         org1_child2 = self.org.children.get(name="Child 2")
 
         # add editor to second org as agent
-        self.org2.add_user(self.editor, OrgRole.AGENT)
+        self.org2.add_user(self.editor, OrgRole.OPERATOR)
 
         # add a user as an explicit member of first org only but who is also a group admin of second org
         group_admin = self.create_user("gad@textit.com")
@@ -1402,7 +1402,7 @@ class OrgDeleteTest(TembaTest):
 
         self.assertUserReleased(self.admin)
         self.assertUserActive(self.editor)  # because they're also in org #2
-        self.assertUserReleased(self.agent)
+        self.assertUserReleased(self.operator)
         self.assertUserReleased(self.admin)
         self.assertUserActive(self.admin2)
         self.assertUserActive(group_admin)  # because they still have access to org #2
@@ -1420,7 +1420,7 @@ class OrgDeleteTest(TembaTest):
         Org.objects.exclude(deleted_on=None).update(deleted_on=F("deleted_on") - timedelta(days=8))
 
         # a membership added after soft deletion shouldn't block deletion of the team it references
-        self.org.add_user(self.agent, OrgRole.AGENT, team=Team.objects.get(org=self.org, name="Spam Only"))
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=Team.objects.get(org=self.org, name="Spam Only"))
 
         purge_deleted_orgs()
 

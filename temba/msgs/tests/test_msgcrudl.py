@@ -19,7 +19,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         msg1 = self.create_incoming_msg(contact, "Hi")
         spam.toggle_label([msg1], add=True)
 
-        self.assertRequestDisallowed(menu_url, [None, self.agent])
+        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(
             menu_url,
             self.admin,
@@ -57,7 +57,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(inbox_url)
 
-        self.assertRequestDisallowed(inbox_url, [None, self.agent])
+        self.assertRequestDisallowed(inbox_url, [None, self.operator])
         response = self.assertListFetch(inbox_url, [self.editor, self.admin])
         self.assertContains(response, "temba-msg-list")
         self.assertEqual("/api/internal/messages.json?folder=inbox", response.context["list_url"])
@@ -171,7 +171,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(flows_url)
 
-        self.assertRequestDisallowed(flows_url, [None, self.agent])
+        self.assertRequestDisallowed(flows_url, [None, self.operator])
         response = self.assertListFetch(flows_url, [self.editor, self.admin])
 
         self.assertBulkActions(response, ["label", "archive"])
@@ -193,7 +193,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(archived_url)
 
-        self.assertRequestDisallowed(archived_url, [None, self.agent])
+        self.assertRequestDisallowed(archived_url, [None, self.operator])
         response = self.assertListFetch(archived_url + "?refresh=10000", [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "label", "delete"])
 
@@ -233,7 +233,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(outbox_url)
 
-        self.assertRequestDisallowed(outbox_url, [None, self.agent])
+        self.assertRequestDisallowed(outbox_url, [None, self.operator])
         response = self.assertListFetch(outbox_url, [self.editor, self.admin])
         self.assertBulkActions(response, [])
 
@@ -269,7 +269,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(sent_url)
 
-        self.assertRequestDisallowed(sent_url, [None, self.agent])
+        self.assertRequestDisallowed(sent_url, [None, self.operator])
         response = self.assertListFetch(sent_url, [self.editor, self.admin])
 
         self.assertFalse(response.context["list_searchable"])
@@ -295,7 +295,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         with self.assertNumQueries(7):
             self.client.get(failed_url)
 
-        self.assertRequestDisallowed(failed_url, [None, self.agent])
+        self.assertRequestDisallowed(failed_url, [None, self.operator])
         response = self.assertListFetch(failed_url, [self.editor, self.admin])
 
         self.assertBulkActions(response, ["resend"])
@@ -382,7 +382,7 @@ class MsgCRUDLTest(TembaTest, CRUDLTestMixin):
         testers = self.create_group("Testers", contacts=[])
         gender = self.create_field("gender", "Gender")
 
-        self.assertRequestDisallowed(export_url, [None, self.agent])
+        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(
             export_url + "?l=I",
             [self.editor, self.admin],

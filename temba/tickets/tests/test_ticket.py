@@ -28,14 +28,14 @@ class TicketTest(TembaTest):
         self.assertEqual(f"Ticket[uuid={ticket.uuid}, topic=General]", str(ticket))
 
         # test bulk assignment
-        Ticket.bulk_assign(self.org, self.admin, [ticket], self.agent)
+        Ticket.bulk_assign(self.org, self.admin, [ticket], self.operator)
 
         # test bulk un-assignment
         Ticket.bulk_assign(self.org, self.admin, [ticket], None)
 
         self.assertEqual(
             [
-                call(self.org, self.admin, [ticket], self.agent, via="ui"),
+                call(self.org, self.admin, [ticket], self.operator, via="ui"),
                 call(self.org, self.admin, [ticket], None, via="ui"),
             ],
             mr_mocks.calls["ticket_change_assignee"],
@@ -87,7 +87,7 @@ class TicketTest(TembaTest):
         support = Topic.create(self.org, self.admin, "Support")
         sales_team = Team.create(self.org, self.admin, "Sales Team", topics=[sales])
         agent2 = self.create_user("agent2@textit.com")
-        self.org.add_user(agent2, OrgRole.AGENT, team=sales_team)
+        self.org.add_user(agent2, OrgRole.OPERATOR, team=sales_team)
 
         general_ticket = self.create_ticket(self.create_contact("Ann"), topic=self.org.default_topic)
         sales_ticket = self.create_ticket(self.create_contact("Bob"), topic=sales)
@@ -99,7 +99,7 @@ class TicketTest(TembaTest):
         # staff, admins and agents on a team with all topics can view every ticket
         self.assertEqual(all_tickets, set(Ticket.get_accessible(self.org, self.customer_support)))
         self.assertEqual(all_tickets, set(Ticket.get_accessible(self.org, self.admin)))
-        self.assertEqual(all_tickets, set(Ticket.get_accessible(self.org, self.agent)))
+        self.assertEqual(all_tickets, set(Ticket.get_accessible(self.org, self.operator)))
 
         # an agent on a topic-restricted team only sees tickets in their topics - even one assigned to them in a topic
         # their team doesn't have access to is not visible
@@ -159,8 +159,8 @@ class TicketTest(TembaTest):
         # t1:O/None/General t2:O/None/General t3:O/None/General t4:O/None/Cats t5:O/None/Cats t6:O/None/General
         assert_counts(
             self.org,
-            assignee_open={None: 5, self.agent: 0, self.editor: 0, self.admin: 0},
-            assignee_closed={None: 0, self.agent: 0, self.editor: 0, self.admin: 0},
+            assignee_open={None: 5, self.operator: 0, self.editor: 0, self.admin: 0},
+            assignee_closed={None: 0, self.operator: 0, self.editor: 0, self.admin: 0},
             topic_open={general: 3, cats: 2},
             topic_closed={general: 0, cats: 0},
         )
@@ -172,15 +172,15 @@ class TicketTest(TembaTest):
             topic_closed={org2_general: 0},
         )
 
-        Ticket.bulk_assign(self.org, self.admin, [t1, t2], assignee=self.agent)
+        Ticket.bulk_assign(self.org, self.admin, [t1, t2], assignee=self.operator)
         Ticket.bulk_assign(self.org, self.admin, [t3], assignee=self.editor)
         Ticket.bulk_assign(self.org2, self.admin2, [t6], assignee=self.admin2)
 
         # t1:O/Agent/General t2:O/Agent/General t3:O/Editor/General t4:O/None/Cats t5:O/None/Cats t6:O/Admin2/General
         assert_counts(
             self.org,
-            assignee_open={None: 2, self.agent: 2, self.editor: 1, self.admin: 0},
-            assignee_closed={None: 0, self.agent: 0, self.editor: 0, self.admin: 0},
+            assignee_open={None: 2, self.operator: 2, self.editor: 1, self.admin: 0},
+            assignee_closed={None: 0, self.operator: 0, self.editor: 0, self.admin: 0},
             topic_open={general: 3, cats: 2},
             topic_closed={general: 0, cats: 0},
         )
@@ -198,8 +198,8 @@ class TicketTest(TembaTest):
         # t1:C/Agent/General t2:O/Agent/General t3:O/Editor/General t4:C/None/Cats t5:O/None/Cats t6:C/Admin2/General
         assert_counts(
             self.org,
-            assignee_open={None: 1, self.agent: 1, self.editor: 1, self.admin: 0},
-            assignee_closed={None: 1, self.agent: 1, self.editor: 0, self.admin: 0},
+            assignee_open={None: 1, self.operator: 1, self.editor: 1, self.admin: 0},
+            assignee_closed={None: 1, self.operator: 1, self.editor: 0, self.admin: 0},
             topic_open={general: 2, cats: 1},
             topic_closed={general: 1, cats: 1},
         )
@@ -216,8 +216,8 @@ class TicketTest(TembaTest):
         # t1:C/Admin/General t2:O/Agent/General t3:O/Editor/General t4:C/None/Cats t5:O/Admin/Cats t6:C/Admin2/General
         assert_counts(
             self.org,
-            assignee_open={None: 0, self.agent: 1, self.editor: 1, self.admin: 1},
-            assignee_closed={None: 1, self.agent: 0, self.editor: 0, self.admin: 1},
+            assignee_open={None: 0, self.operator: 1, self.editor: 1, self.admin: 1},
+            assignee_closed={None: 1, self.operator: 0, self.editor: 0, self.admin: 1},
             topic_open={general: 2, cats: 1},
             topic_closed={general: 1, cats: 1},
         )
@@ -228,8 +228,8 @@ class TicketTest(TembaTest):
         # t1:C/Admin/General t2:O/Agent/General t3:O/Editor/General t4:O/None/Cats t5:O/Admin/Cats t6:C/Admin2/General
         assert_counts(
             self.org,
-            assignee_open={None: 1, self.agent: 1, self.editor: 1, self.admin: 1},
-            assignee_closed={None: 0, self.agent: 0, self.editor: 0, self.admin: 1},
+            assignee_open={None: 1, self.operator: 1, self.editor: 1, self.admin: 1},
+            assignee_closed={None: 0, self.operator: 0, self.editor: 0, self.admin: 1},
             topic_open={general: 2, cats: 2},
             topic_closed={general: 0, cats: 1},
         )
@@ -238,8 +238,8 @@ class TicketTest(TembaTest):
 
         assert_counts(
             self.org,
-            assignee_open={None: 1, self.agent: 1, self.editor: 1, self.admin: 1},
-            assignee_closed={None: 0, self.agent: 0, self.editor: 0, self.admin: 1},
+            assignee_open={None: 1, self.operator: 1, self.editor: 1, self.admin: 1},
+            assignee_closed={None: 0, self.operator: 0, self.editor: 0, self.admin: 1},
             topic_open={general: 2, cats: 2},
             topic_closed={general: 0, cats: 1},
         )
@@ -251,8 +251,8 @@ class TicketTest(TembaTest):
         # t3:O/Editor/General t4:O/None/Cats t5:O/Admin/Cats
         assert_counts(
             self.org,
-            assignee_open={None: 1, self.agent: 0, self.editor: 1, self.admin: 1},
-            assignee_closed={None: 0, self.agent: 0, self.editor: 0, self.admin: 0},
+            assignee_open={None: 1, self.operator: 0, self.editor: 1, self.admin: 1},
+            assignee_closed={None: 0, self.operator: 0, self.editor: 0, self.admin: 0},
             topic_open={general: 1, cats: 2},
             topic_closed={general: 0, cats: 0},
         )
@@ -280,8 +280,8 @@ class TicketTest(TembaTest):
         self.enterContext(self.mockReadOnly(assert_models={OrgTally}))
 
         sales = Team.create(self.org, self.admin, "Sales")
-        self.org.add_user(self.agent, OrgRole.AGENT, team=sales)
-        self.org.add_user(self.editor, OrgRole.AGENT, team=sales)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=sales)
+        self.org.add_user(self.editor, OrgRole.OPERATOR, team=sales)
 
         def tally(scope: str, d: date, count: int):
             self.org.org_tallies.create(scope=f"tickets/{scope}@{d}", count=count)
@@ -294,13 +294,13 @@ class TicketTest(TembaTest):
 
         tally(f"teamreplies:{sales.id}", date(2022, 5, 4), 2)
         tally(f"userreplies:{self.editor.id}", date(2022, 5, 4), 1)
-        tally(f"userreplies:{self.agent.id}", date(2022, 5, 4), 1)
+        tally(f"userreplies:{self.operator.id}", date(2022, 5, 4), 1)
 
         tally("teamreplies:0", date(2022, 5, 5), 2)
         tally(f"userreplies:{self.admin.id}", date(2022, 5, 5), 2)
         tally("opened:0", date(2022, 5, 5), 1)
         tally(f"teamreplies:{sales.id}", date(2022, 5, 5), 1)
-        tally(f"userreplies:{self.agent.id}", date(2022, 5, 5), 1)
+        tally(f"userreplies:{self.operator.id}", date(2022, 5, 5), 1)
 
         # first reply times, by the day the ticket was opened
         for d, seconds in (
@@ -321,4 +321,4 @@ class TicketTest(TembaTest):
         self.assertExcelRow(workbook.active, 4, [date(2022, 5, 2), 0, 0, 40, 0, 0, 0, 0, 0, 0])
         self.assertExcelRow(workbook.active, 5, [date(2022, 5, 3), 1, 1, "", 1, 1, 0, 0, 0, 0])
         self.assertExcelRow(workbook.active, 6, [date(2022, 5, 4), 0, 2, "", 0, 0, 0, 1, 0, 1])
-        self.assertExcelRow(workbook.active, 7, [date(2022, 5, 5), 1, 3, "", 0, 2, 0, 1, 0, 0])
+        self.assertExcelRow(workbook.active, 7, [date(2022, 5, 5), 1, 3, "", 0, 2, 0, 0, 0, 1])

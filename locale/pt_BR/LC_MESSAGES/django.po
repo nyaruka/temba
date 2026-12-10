@@ -2217,11 +2217,11 @@ msgstr "Não é possível alterar o tipo de um campo usado por um grupo intelige
 msgid "Data Type"
 msgstr "Tipo de dado"
 
-msgid "Agent Access"
-msgstr "Acesso do agente"
+msgid "Operator Access"
+msgstr "Acesso de operadores"
 
-msgid "Whether agents can see or edit this field."
-msgstr "Se os agentes podem ver ou editar este campo."
+msgid "Whether operators can see or edit this field."
+msgstr "Se os operadores podem ver ou editar este campo."
 
 msgid "Update"
 msgstr "Atualizar"
@@ -3063,11 +3063,11 @@ msgstr "Administradores"
 msgid "Editors"
 msgstr "Editores"
 
-msgid "Agent"
-msgstr "Agente"
+msgid "Operator"
+msgstr "Operador"
 
-msgid "Agents"
-msgstr "Agentes"
+msgid "Operators"
+msgstr "Operadores"
 
 msgid "Case insensitive (e.g. A = a)"
 msgstr "Não diferencia maiúsculas de minúsculas (ex. A = a)"
@@ -3095,6 +3095,9 @@ msgstr "Prometheus"
 
 msgid "Shared Channels"
 msgstr "Canais compartilhados"
+
+msgid "Agents"
+msgstr "Agentes"
 
 msgid "Unrestricted Webhooks"
 msgstr "Webhooks sem restrições"
@@ -5319,8 +5322,8 @@ msgstr "Deletar atalho"
 msgid "No shortcuts"
 msgstr "Nenhum atalho"
 
-msgid "Canned responses that agents can use to quickly reply to tickets."
-msgstr "Respostas prontas que os agentes podem usar para responder rapidamente aos tickets."
+msgid "Canned responses that users can use to quickly reply to tickets."
+msgstr "Respostas prontas que os usuários podem usar para responder rapidamente aos tickets."
 
 msgid "Servicing"
 msgstr "Atendendo"
@@ -6247,8 +6250,8 @@ msgid "You are about to delete the shortcut <b>%(object)s</b>. There is no way t
 msgstr "Você está prestes a deletar o atalho <b>%(object)s</b>. Não é possível reverter isso. Você tem certeza?"
 
 #, python-format
-msgid "Sorry, the <b>%(object)s</b> team can't be deleted while it still has agents. Move the agents to another team first and then try again."
-msgstr "Desculpe, a equipe <b>%(object)s</b> não pode ser deletada enquanto ainda tiver agentes. Mova os agentes para outra equipe primeiro e então tente novamente."
+msgid "Sorry, the <b>%(object)s</b> team can't be deleted while it still has operators. Move the operators to another team first and then try again."
+msgstr "Desculpe, a equipe <b>%(object)s</b> não pode ser excluída enquanto ainda tiver operadores. Mova os operadores para outra equipe primeiro e tente novamente."
 
 #, python-format
 msgid "Sorry, the <b>%(object)s</b> team can't be deleted while it still has pending invitations. Cancel the invitations and then try again."
@@ -6261,8 +6264,8 @@ msgstr "Você está prestes a deletar a equipe <b>%(object)s</b>. Não é possí
 msgid "Ticket search is not currently supported for teams that are restricted to specific topics."
 msgstr "A pesquisa de tickets não é suportada atualmente para equipes restritas a tópicos específicos."
 
-msgid "Agent users can be organized into teams to restrict which ticket topics they can access."
-msgstr "Usuários agentes podem ser organizados em equipes para restringir a quais tópicos de ticket eles têm acesso."
+msgid "Operator users can be organized into teams to restrict which ticket topics they can access."
+msgstr "Usuários operadores podem ser organizados em equipes para restringir a quais tópicos de ticket eles têm acesso."
 
 msgid "No teams"
 msgstr "Nenhuma equipe"
@@ -6300,8 +6303,8 @@ msgstr "Você está em dia"
 msgid "No tickets"
 msgstr "Nenhum ticket"
 
-msgid "All agents"
-msgstr "Todos os agentes"
+msgid "All users"
+msgstr "Todos os usuários"
 
 msgid "Oldest"
 msgstr "Mais antigos"
@@ -6318,8 +6321,8 @@ msgstr "Não há tickets aqui esperando por você. Os novos aparecerão aqui ass
 msgid "No tickets yet"
 msgstr "Ainda não há tickets"
 
-msgid "When a conversation needs more than a flow can handle, use the Open Ticket action to hand it over to an agent. Tickets show up here, ready to be picked up and answered."
-msgstr "Quando uma conversa precisar de mais do que um fluxo consegue resolver, use a ação Abrir Ticket para transferi-la para um agente. Os tickets aparecem aqui, prontos para serem assumidos e respondidos."
+msgid "When a conversation needs more than a flow can handle, use the Open Ticket action to hand it over to a person. Tickets show up here, ready to be picked up and answered."
+msgstr "Quando uma conversa precisar de mais do que um fluxo consegue resolver, use a ação Abrir Ticket para transferi-la para uma pessoa. Os tickets aparecem aqui, prontos para serem assumidos e respondidos."
 
 #, python-format
 msgid "Sorry, the <b>%(object)s</b> topic can't be deleted while it still has tickets. Move the tickets to another topic first and then try again."

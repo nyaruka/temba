@@ -23,7 +23,7 @@ const DETAIL = {
     name: 'Age',
     value_type: 'numeric',
     featured: false,
-    agent_access: 'view'
+    operator_access: 'view'
   },
   usages: {
     flows: [

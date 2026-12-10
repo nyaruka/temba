@@ -15,4 +15,4 @@ class OrgRoleTest(TembaTest):
 
     def test_group(self):
         self.assertEqual(Group.objects.get(name="Editors"), OrgRole.EDITOR.group)
-        self.assertEqual(Group.objects.get(name="Agents"), OrgRole.AGENT.group)
+        self.assertEqual(Group.objects.get(name="Operators"), OrgRole.OPERATOR.group)

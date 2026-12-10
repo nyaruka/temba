@@ -56,7 +56,7 @@ class WebhookCRUDLTest(TembaTest, CRUDLTestMixin):
         log_url = reverse("flows.flow_webhook", args=[uuid1])
         error_log_url = reverse("flows.flow_webhook", args=[uuid2])
 
-        self.assertRequestDisallowed(webhooks_url, [None, self.agent])
+        self.assertRequestDisallowed(webhooks_url, [None, self.operator])
         response = self.requestView(webhooks_url, self.editor)
         self.assertEqual(200, response.status_code)
         self.assertEqual([UUID(uuid2), UUID(uuid1)], [l.uuid for l in response.context["object_list"]])
@@ -81,7 +81,7 @@ class WebhookCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(404, self.requestView(f"{webhooks_url}?after=xyz", self.admin).status_code)
 
         # view the individual log item
-        self.assertRequestDisallowed(log_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(log_url, [None, self.operator, self.admin2])
         response = self.requestView(log_url, self.editor)
         self.assertEqual(200, response.status_code)
         self.assertContains(response, "200")

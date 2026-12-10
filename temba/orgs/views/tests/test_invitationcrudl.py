@@ -17,10 +17,10 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(list_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.editor, self.operator])
 
         inv1 = Invitation.create(self.org, self.admin, "bob@textit.com", OrgRole.EDITOR)
-        inv2 = Invitation.create(self.org, self.admin, "jim@textit.com", OrgRole.AGENT, team=self.org.default_team)
+        inv2 = Invitation.create(self.org, self.admin, "jim@textit.com", OrgRole.OPERATOR, team=self.org.default_team)
 
         response = self.assertListFetch(list_url, [self.admin], context_objects=[inv2, inv1])
         self.assertNotContains(response, "(All Topics)")
@@ -47,7 +47,7 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_CHILD_ORGS, Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(create_url, [None, self.agent, self.editor])
+        self.assertRequestDisallowed(create_url, [None, self.operator, self.editor])
         self.assertCreateFetch(create_url, [self.admin], form_fields={"email": None, "role": "E"})
 
         # try submitting without email
@@ -96,9 +96,9 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"email": "newagent@textit.com", "role": "T"},
+            {"email": "newoperator@textit.com", "role": "T"},
             new_obj_query=Invitation.objects.filter(
-                org=self.org, email="newagent@textit.com", role_code="T", team=self.org.default_team
+                org=self.org, email="newoperator@textit.com", role_code="T", team=self.org.default_team
             ),
         )
 
@@ -111,15 +111,15 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"email": "otheragent@textit.com", "role": "T", "team": sales.id},
+            {"email": "otheroperator@textit.com", "role": "T", "team": sales.id},
             new_obj_query=Invitation.objects.filter(
-                org=self.org, email="otheragent@textit.com", role_code="T", team=sales
+                org=self.org, email="otheroperator@textit.com", role_code="T", team=sales
             ),
         )
 
     def test_delete(self):
         inv1 = Invitation.create(self.org, self.admin, "bob@textit.com", OrgRole.EDITOR)
-        inv2 = Invitation.create(self.org, self.admin, "jim@textit.com", OrgRole.AGENT)
+        inv2 = Invitation.create(self.org, self.admin, "jim@textit.com", OrgRole.OPERATOR)
 
         delete_url = reverse("orgs.invitation_delete", args=[inv1.id])
 
@@ -130,7 +130,7 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.agent])
+        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator])
 
         response = self.assertDeleteFetch(delete_url, [self.admin], as_modal=True)
         self.assertContains(

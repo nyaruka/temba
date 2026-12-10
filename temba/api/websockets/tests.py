@@ -330,14 +330,14 @@ class EndpointsTest(APITestMixin, TembaTest):
         self.assertEqual({"result": {"expired": True}}, response.json())
 
         # an agent's role lacks the flow editor permission, so they can't watch any flow
-        self.login(self.agent)
+        self.login(self.operator)
         assertForbidden(f"flow:{flow.uuid}")
 
     def test_subscribe_org(self):
         def subscribe(socket):
             return self.post("api.websockets.subscribe", {"channel": socket, "client": "conn-1"})
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         response = subscribe(f"org:{self.org.uuid}")
         self.assertEqual(200, response.status_code)
@@ -358,7 +358,7 @@ class EndpointsTest(APITestMixin, TembaTest):
             return self.post("api.websockets.subscribe", {"channel": socket, "client": "conn-1"})
 
         # anyone who can list tickets may watch which of the workspace's tickets change
-        for user in (self.agent, self.editor, self.admin):
+        for user in (self.operator, self.editor, self.admin):
             self.login(user)
 
             response = subscribe(f"org:{self.org.uuid}:tickets")
@@ -411,12 +411,12 @@ class EndpointsTest(APITestMixin, TembaTest):
         sales = Topic.create(self.org, self.admin, "Sales")
         support = Topic.create(self.org, self.admin, "Support")
         sales_team = Team.create(self.org, self.admin, "Sales Team", topics=[sales])
-        self.org.add_user(self.agent, OrgRole.AGENT, team=sales_team)
+        self.org.add_user(self.operator, OrgRole.OPERATOR, team=sales_team)
 
         contact = self.create_contact("Ann", phone="+1234", org=self.org)
         sales_ticket = self.create_ticket(contact, topic=sales)
         support_ticket = self.create_ticket(contact, topic=support, closed_on=timezone.now())
-        assigned_ticket = self.create_ticket(contact, topic=support, assignee=self.agent, closed_on=timezone.now())
+        assigned_ticket = self.create_ticket(contact, topic=support, assignee=self.operator, closed_on=timezone.now())
 
         def subscribe(socket, *, client="conn-1"):
             return self.post("api.websockets.subscribe", {"channel": socket, "client": client})
@@ -434,7 +434,7 @@ class EndpointsTest(APITestMixin, TembaTest):
         def sub_refresh(socket, *, client="conn-1"):
             return self.post("api.websockets.sub_refresh", {"channel": socket, "client": client})
 
-        self.login(self.agent)
+        self.login(self.operator)
 
         # the contact's own history is still allowed (not topic-scoped)
         assertAllowed(f"history:{contact.uuid}")

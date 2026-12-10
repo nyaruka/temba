@@ -24,14 +24,14 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_create(self):
         create_url = reverse("contacts.contactfield_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
 
         # for a deploy that doesn't have locations feature, don't show location field types
         with override_settings(FEATURES={}):
             response = self.assertCreateFetch(
                 create_url,
                 [self.editor, self.admin],
-                form_fields=["name", "value_type", "agent_access"],
+                form_fields=["name", "value_type", "operator_access"],
             )
             self.assertEqual(
                 [("T", "Text"), ("N", "Number"), ("D", "Date & Time")],
@@ -41,7 +41,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
-            form_fields=["name", "value_type", "agent_access"],
+            form_fields=["name", "value_type", "operator_access"],
         )
         self.assertEqual(
             [("T", "Text"), ("N", "Number"), ("D", "Date & Time"), ("S", "State"), ("I", "District"), ("W", "Ward")],
@@ -52,7 +52,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "", "value_type": "T", "agent_access": "E"},
+            {"name": "", "value_type": "T", "operator_access": "E"},
             form_errors={"name": "This field is required."},
         )
 
@@ -60,7 +60,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "???", "value_type": "T", "agent_access": "E"},
+            {"name": "???", "value_type": "T", "operator_access": "E"},
             form_errors={"name": "Can only contain letters, numbers and hypens."},
         )
 
@@ -68,7 +68,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "HAS", "value_type": "T", "agent_access": "E"},
+            {"name": "HAS", "value_type": "T", "operator_access": "E"},
             form_errors={"name": "Can't be a reserved word."},
         )
 
@@ -76,7 +76,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "AGE", "value_type": "N", "agent_access": "E"},
+            {"name": "AGE", "value_type": "N", "operator_access": "E"},
             form_errors={"name": "Must be unique."},
         )
 
@@ -84,9 +84,9 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "Goats", "value_type": "N", "agent_access": "E"},
+            {"name": "Goats", "value_type": "N", "operator_access": "E"},
             new_obj_query=ContactField.user_fields.filter(
-                org=self.org, name="Goats", value_type="N", show_in_table=False, agent_access="E"
+                org=self.org, name="Goats", value_type="N", show_in_table=False, operator_access="E"
             ),
             success_status=200,
         )
@@ -97,9 +97,9 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertCreateSubmit(
             create_url,
             self.admin,
-            {"name": "Age", "value_type": "N", "agent_access": "N"},
+            {"name": "Age", "value_type": "N", "operator_access": "N"},
             new_obj_query=ContactField.user_fields.filter(
-                org=self.org, name="Age", value_type="N", agent_access="N", deleted_on=None
+                org=self.org, name="Age", value_type="N", operator_access="N", deleted_on=None
             ),
             success_status=200,
         )
@@ -112,21 +112,21 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_update(self):
         update_url = reverse("contacts.contactfield_update", args=[self.age.key])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
 
         # for a deploy that doesn't have locations feature, don't show location field types
         with override_settings(FEATURES={}):
             response = self.assertUpdateFetch(
                 update_url,
                 [self.editor, self.admin],
-                form_fields={"name": "Age", "value_type": "N", "agent_access": "V"},
+                form_fields={"name": "Age", "value_type": "N", "operator_access": "V"},
             )
             self.assertEqual(3, len(response.context["form"].fields["value_type"].choices))
 
         response = self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
-            form_fields={"name": "Age", "value_type": "N", "agent_access": "V"},
+            form_fields={"name": "Age", "value_type": "N", "operator_access": "V"},
         )
         self.assertEqual(6, len(response.context["form"].fields["value_type"].choices))
 
@@ -134,7 +134,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "Age", "value_type": "N", "agent_access": "V"},
+            {"name": "Age", "value_type": "N", "operator_access": "V"},
             success_status=200,
         )
 
@@ -142,7 +142,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "", "value_type": "N", "agent_access": "V"},
+            {"name": "", "value_type": "N", "operator_access": "V"},
             form_errors={"name": "This field is required."},
             object_unchanged=self.age,
         )
@@ -151,7 +151,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "???", "value_type": "N", "agent_access": "V"},
+            {"name": "???", "value_type": "N", "operator_access": "V"},
             form_errors={"name": "Can only contain letters, numbers and hypens."},
             object_unchanged=self.age,
         )
@@ -160,7 +160,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "GENDER", "value_type": "N", "agent_access": "V"},
+            {"name": "GENDER", "value_type": "N", "operator_access": "V"},
             form_errors={"name": "Must be unique."},
             object_unchanged=self.age,
         )
@@ -170,7 +170,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "Age In Years", "value_type": "T", "agent_access": "E"},
+            {"name": "Age In Years", "value_type": "T", "operator_access": "E"},
             success_status=200,
         )
 
@@ -178,14 +178,14 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("Age In Years", self.age.name)
         self.assertEqual("T", self.age.value_type)
         self.assertTrue(self.age.show_in_table)
-        self.assertEqual("E", self.age.agent_access)
+        self.assertEqual("E", self.age.operator_access)
 
         # simulate an org which has reached the limit for fields - should still be able to update a field
         with override_settings(ORG_LIMIT_DEFAULTS={"fields": 2}):
             self.assertUpdateSubmit(
                 update_url,
                 self.admin,
-                {"name": "Age 2", "value_type": "T", "agent_access": "E"},
+                {"name": "Age 2", "value_type": "T", "operator_access": "E"},
                 success_status=200,
             )
 
@@ -204,14 +204,14 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
-            form_fields={"name": "Registered", "value_type": "D", "agent_access": "V"},
+            form_fields={"name": "Registered", "value_type": "D", "operator_access": "V"},
         )
 
         # try to submit with different type
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "Registered", "value_type": "T", "agent_access": "V"},
+            {"name": "Registered", "value_type": "T", "operator_access": "V"},
             form_errors={"value_type": "Can't change type of date field being used by campaign events."},
             object_unchanged=registered,
         )
@@ -220,7 +220,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "Registered On", "value_type": "D", "agent_access": "V"},
+            {"name": "Registered On", "value_type": "D", "operator_access": "V"},
             success_status=200,
         )
 
@@ -238,14 +238,14 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
-            form_fields={"name": "Birth", "value_type": "N", "agent_access": "V"},
+            form_fields={"name": "Birth", "value_type": "N", "operator_access": "V"},
         )
 
         # try to submit with different type
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "Birth", "value_type": "T", "agent_access": "V"},
+            {"name": "Birth", "value_type": "T", "operator_access": "V"},
             form_errors={"value_type": "Can't change type of field being used by a smart group."},
             object_unchanged=birth,
         )
@@ -254,7 +254,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertUpdateSubmit(
             update_url,
             self.admin,
-            {"name": "YearsOld", "value_type": "N", "agent_access": "V"},
+            {"name": "YearsOld", "value_type": "N", "operator_access": "V"},
             success_status=200,
         )
         birth.refresh_from_db()
@@ -265,7 +265,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("contacts.contactfield_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         # the temba-field-list component fetches the fields itself
         response = self.assertListFetch(list_url, [self.editor, self.admin])
@@ -292,7 +292,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
         detail_url = reverse("contacts.contactfield_detail", args=[field.key])
 
-        self.assertRequestDisallowed(detail_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(detail_url, [None, self.operator, self.admin2])
 
         self.login(self.editor)
 
@@ -305,7 +305,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
                     "name": "Joined",
                     "value_type": "D",
                     "featured": False,
-                    "agent_access": "V",
+                    "operator_access": "V",
                 },
                 "usages": {
                     "flows": [{"uuid": str(flow.uuid), "name": "Flow", "url": f"/flow/editor/{flow.uuid}/"}],
@@ -354,7 +354,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_update_priority(self):
         priority_url = reverse("contacts.contactfield_update_priority")
 
-        self.assertRequestDisallowed(priority_url, [None, self.agent])
+        self.assertRequestDisallowed(priority_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -435,7 +435,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
         usages_url = reverse("contacts.contactfield_usages", args=[field.key])
 
-        self.assertRequestDisallowed(usages_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(usages_url, [None, self.operator, self.admin2])
         response = self.assertReadFetch(usages_url, [self.editor, self.admin], context_object=field)
 
         self.assertEqual(
@@ -462,7 +462,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         delete_joined_url = reverse("contacts.contactfield_delete", args=[joined_on.key])
         delete_age_url = reverse("contacts.contactfield_delete", args=[self.age.key])
 
-        self.assertRequestDisallowed(delete_gender_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_gender_url, [None, self.operator, self.admin2])
 
         # a field with no dependents can be deleted
         response = self.assertDeleteFetch(delete_gender_url, [self.editor, self.admin])

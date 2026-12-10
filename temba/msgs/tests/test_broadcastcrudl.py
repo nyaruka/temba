@@ -103,7 +103,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
             process=False,
         )
 
-        self.assertRequestDisallowed(create_url, [None, self.agent])
+        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("contact_search",))
 
         # initialize form based on a contact
@@ -308,7 +308,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("msgs.broadcast_update", args=[broadcast.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=("contact_search",))
         self.login(self.admin)
 
@@ -582,7 +582,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("msgs.broadcast_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.agent])
+        self.assertRequestDisallowed(list_url, [None, self.operator])
         self.assertListFetch(list_url, [self.editor, self.admin])
         self.assertContentMenu(list_url, self.editor, ["New Broadcast"])
         self.assertContentMenu(list_url, self.admin, ["New Broadcast"])
@@ -606,7 +606,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_scheduled(self):
         scheduled_url = reverse("msgs.broadcast_scheduled")
 
-        self.assertRequestDisallowed(scheduled_url, [None, self.agent])
+        self.assertRequestDisallowed(scheduled_url, [None, self.operator])
         self.assertListFetch(scheduled_url, [self.editor, self.admin])
         self.assertContentMenu(scheduled_url, self.editor, ["New Broadcast"])
         self.assertContentMenu(scheduled_url, self.admin, ["New Broadcast"])
@@ -656,7 +656,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
 
         delete_url = reverse("msgs.broadcast_scheduled_delete", args=[broadcast.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.agent, self.admin2])
+        self.assertRequestDisallowed(delete_url, [None, self.operator, self.admin2])
 
         # fetch the delete modal
         response = self.assertDeleteFetch(delete_url, [self.editor, self.admin], as_modal=True)
@@ -681,7 +681,7 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         interrupt_url = reverse("msgs.broadcast_interrupt", args=[broadcast.uuid])
-        self.assertRequestDisallowed(interrupt_url, [None, self.agent])
+        self.assertRequestDisallowed(interrupt_url, [None, self.operator])
         self.requestView(interrupt_url, self.admin, post_data={})
 
         broadcast.refresh_from_db()

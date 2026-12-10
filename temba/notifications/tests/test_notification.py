@@ -309,7 +309,7 @@ class NotificationTest(TembaTest):
 
     def test_tickets_opened(self):
         # mailroom will create these notifications
-        Notification.create_all(self.org, "tickets:opened", scope="", users=[self.agent, self.editor])
+        Notification.create_all(self.org, "tickets:opened", scope="", users=[self.operator, self.editor])
 
         self.assert_notifications(
             expected_json={
@@ -318,13 +318,13 @@ class NotificationTest(TembaTest):
                 "is_seen": False,
             },
             expected_target="/ticket/unassigned/",
-            expected_users={self.agent, self.editor},
+            expected_users={self.operator, self.editor},
             email=False,
         )
 
     def test_tickets_activity(self):
         # mailroom will create these notifications
-        Notification.create_all(self.org, "tickets:activity", scope="", users=[self.agent, self.editor])
+        Notification.create_all(self.org, "tickets:activity", scope="", users=[self.operator, self.editor])
 
         self.assert_notifications(
             expected_json={
@@ -333,7 +333,7 @@ class NotificationTest(TembaTest):
                 "is_seen": False,
             },
             expected_target="/ticket/mine/",
-            expected_users={self.agent, self.editor},
+            expected_users={self.operator, self.editor},
             email=False,
         )
 
@@ -712,8 +712,8 @@ class NotificationTest(TembaTest):
         Notification.create_all(
             imp.org, "import:finished", scope=f"contact:{imp.id}", users=[self.editor], contact_import=imp, medium="UE"
         )
-        Notification.create_all(self.org, "tickets:opened", scope="", users=[self.agent, self.editor], medium="UE")
-        Notification.create_all(self.org, "tickets:activity", scope="", users=[self.agent, self.editor], medium="UE")
+        Notification.create_all(self.org, "tickets:opened", scope="", users=[self.operator, self.editor], medium="UE")
+        Notification.create_all(self.org, "tickets:activity", scope="", users=[self.operator, self.editor], medium="UE")
         Notification.create_all(self.org, "tickets:reply", scope="12", users=[self.editor], medium="E")  # email only
         Notification.create_all(
             self.org2, "tickets:activity", scope="", users=[self.editor], medium="UE"
@@ -722,37 +722,37 @@ class NotificationTest(TembaTest):
         def assert_count(org, user, expected: int):
             self.assertEqual(expected, Notification.get_unseen_count(org, user))
 
-        assert_count(self.org, self.agent, 2)
+        assert_count(self.org, self.operator, 2)
         assert_count(self.org, self.editor, 3)
-        assert_count(self.org2, self.agent, 0)
+        assert_count(self.org2, self.operator, 0)
         assert_count(self.org2, self.editor, 1)
 
-        Notification.mark_seen(self.org, self.agent, "tickets:activity", scope="")
+        Notification.mark_seen(self.org, self.operator, "tickets:activity", scope="")
 
-        assert_count(self.org, self.agent, 1)
+        assert_count(self.org, self.operator, 1)
         assert_count(self.org, self.editor, 3)
-        assert_count(self.org2, self.agent, 0)
+        assert_count(self.org2, self.operator, 0)
         assert_count(self.org2, self.editor, 1)
 
         Notification.objects.filter(org=self.org, user=self.editor, notification_type="tickets:opened").delete()
 
-        assert_count(self.org, self.agent, 1)
+        assert_count(self.org, self.operator, 1)
         assert_count(self.org, self.editor, 2)
-        assert_count(self.org2, self.agent, 0)
+        assert_count(self.org2, self.operator, 0)
         assert_count(self.org2, self.editor, 1)
 
         ItemCount.squash()
 
-        assert_count(self.org, self.agent, 1)
+        assert_count(self.org, self.operator, 1)
         assert_count(self.org, self.editor, 2)
-        assert_count(self.org2, self.agent, 0)
+        assert_count(self.org2, self.operator, 0)
         assert_count(self.org2, self.editor, 1)
 
         Notification.mark_seen(self.org, self.editor)
 
-        assert_count(self.org, self.agent, 1)
+        assert_count(self.org, self.operator, 1)
         assert_count(self.org, self.editor, 0)
-        assert_count(self.org2, self.agent, 0)
+        assert_count(self.org2, self.operator, 0)
         assert_count(self.org2, self.editor, 1)
 
     def test_trim_task(self):

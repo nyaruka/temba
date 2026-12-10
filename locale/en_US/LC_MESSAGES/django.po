@@ -2190,10 +2190,10 @@ msgstr ""
 msgid "Data Type"
 msgstr ""
 
-msgid "Agent Access"
+msgid "Operator Access"
 msgstr ""
 
-msgid "Whether agents can see or edit this field."
+msgid "Whether operators can see or edit this field."
 msgstr ""
 
 msgid "Update"
@@ -3036,10 +3036,10 @@ msgstr ""
 msgid "Editors"
 msgstr ""
 
-msgid "Agent"
+msgid "Operator"
 msgstr ""
 
-msgid "Agents"
+msgid "Operators"
 msgstr ""
 
 msgid "Case insensitive (e.g. A = a)"
@@ -3067,6 +3067,9 @@ msgid "Prometheus"
 msgstr ""
 
 msgid "Shared Channels"
+msgstr ""
+
+msgid "Agents"
 msgstr ""
 
 msgid "Unrestricted Webhooks"
@@ -5279,7 +5282,7 @@ msgstr ""
 msgid "No shortcuts"
 msgstr ""
 
-msgid "Canned responses that agents can use to quickly reply to tickets."
+msgid "Canned responses that users can use to quickly reply to tickets."
 msgstr ""
 
 msgid "Servicing"
@@ -6202,7 +6205,7 @@ msgid "You are about to delete the shortcut <b>%(object)s</b>. There is no way t
 msgstr ""
 
 #, python-format
-msgid "Sorry, the <b>%(object)s</b> team can't be deleted while it still has agents. Move the agents to another team first and then try again."
+msgid "Sorry, the <b>%(object)s</b> team can't be deleted while it still has operators. Move the operators to another team first and then try again."
 msgstr ""
 
 #, python-format
@@ -6216,7 +6219,7 @@ msgstr ""
 msgid "Ticket search is not currently supported for teams that are restricted to specific topics."
 msgstr ""
 
-msgid "Agent users can be organized into teams to restrict which ticket topics they can access."
+msgid "Operator users can be organized into teams to restrict which ticket topics they can access."
 msgstr ""
 
 msgid "No teams"
@@ -6255,7 +6258,7 @@ msgstr ""
 msgid "No tickets"
 msgstr ""
 
-msgid "All agents"
+msgid "All users"
 msgstr ""
 
 msgid "Oldest"
@@ -6273,7 +6276,7 @@ msgstr ""
 msgid "No tickets yet"
 msgstr ""
 
-msgid "When a conversation needs more than a flow can handle, use the Open Ticket action to hand it over to an agent. Tickets show up here, ready to be picked up and answered."
+msgid "When a conversation needs more than a flow can handle, use the Open Ticket action to hand it over to a person. Tickets show up here, ready to be picked up and answered."
 msgstr ""
 
 #, python-format
