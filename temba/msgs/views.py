@@ -41,7 +41,7 @@ from temba.utils.views.mixins import (
     SpaMixin,
     StaffOnlyMixin,
     UUIDObjectMixin,
-    uuid_group,
+    uuid_param,
 )
 from temba.utils.views.wizard import SmartWizardUpdateView, SmartWizardView
 
@@ -743,7 +743,7 @@ class MsgCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/{uuid_group('label_uuid')}/$"
+            return rf"^{path}/{action}/{uuid_param('label_uuid')}/$"
 
         @cached_property
         def label(self):

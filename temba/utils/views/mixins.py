@@ -34,9 +34,9 @@ TEMBA_CONTENT_ONLY = "X-Temba-Content-Only"
 TEMBA_VERSION = "X-Temba-Version"
 
 
-def uuid_group(name: str = "uuid") -> str:
+def uuid_param(name: str = "uuid") -> str:
     """
-    A named URL group that only matches a UUID, so that anything else is a 404 rather than an invalid lookup
+    A URL parameter that only matches a UUID, so that anything else is a 404 rather than an invalid lookup
     """
     return rf"(?P<{name}>{UUID_REGEX.pattern})"
 
@@ -53,7 +53,7 @@ class UUIDObjectMixin:
         if cls.slug_url_kwarg != "uuid":  # for subclasses that aren't found by UUID
             return super().derive_url_pattern(path, action)
 
-        return rf"^{path}/{action}/{uuid_group()}/$"
+        return rf"^{path}/{action}/{uuid_param()}/$"
 
 
 class NoNavMixin:

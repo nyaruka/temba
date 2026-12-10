@@ -43,7 +43,7 @@ from temba.utils.views.mixins import (
     ScopedUpdateMixin,
     SpaMixin,
     UUIDObjectMixin,
-    uuid_group,
+    uuid_param,
 )
 
 from .forms import ShortcutForm, TeamForm, TopicForm
@@ -384,7 +384,7 @@ class TicketCRUDL(SmartCRUDL):
         @classmethod
         def derive_url_pattern(cls, path, action):
             folders = "|".join(TicketFolder.all().keys())
-            return rf"^ticket/((?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_group()}/)?)?$"
+            return rf"^ticket/((?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_param()}/)?)?$"
 
         def derive_menu_path(self):
             folder, ticket, in_page = self.tickets_path
@@ -542,7 +542,7 @@ class TicketCRUDL(SmartCRUDL):
         @classmethod
         def derive_url_pattern(cls, path, action):
             folders = "|".join(TicketFolder.all().keys())
-            return rf"^{path}/{action}/(?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_group()})?$"
+            return rf"^{path}/{action}/(?P<folder>{folders}|{UUID_REGEX.pattern})/({uuid_param()})?$"
 
         @cached_property
         def folder(self) -> TicketFolder:

@@ -42,7 +42,7 @@ from temba.utils.views.mixins import (
     ScopedUpdateMixin,
     SpaMixin,
     UUIDObjectMixin,
-    uuid_group,
+    uuid_param,
 )
 
 from .models import Channel, ChannelHealth, ChannelLog
@@ -1308,7 +1308,7 @@ class ChannelCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/logs/{uuid_group()}/$"
+            return rf"^{path}/logs/{uuid_param()}/$"
 
         def get_sheet_item(self) -> str | None:
             # a log to show beside the list, which has to be one of this channel's
@@ -1326,7 +1326,7 @@ class ChannelCRUDL(SmartCRUDL):
     class LogsRead(LogsSheetMixin, BaseReadView):
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/logs/{uuid_group()}/(?P<reftype>log|msg|call)/{uuid_group('refid')}/$"
+            return rf"^{path}/logs/{uuid_param()}/(?P<reftype>log|msg|call)/{uuid_param('refid')}/$"
 
         def get_sheet_item(self) -> str | None:
             self.owner  # a message or call that can't be found is a 404 rather than a redirect to one

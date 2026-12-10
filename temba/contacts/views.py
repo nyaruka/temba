@@ -47,7 +47,7 @@ from temba.utils.views.mixins import (
     ScopedUpdateMixin,
     SpaMixin,
     UUIDObjectMixin,
-    uuid_group,
+    uuid_param,
 )
 
 from .forms import ContactGroupForm, CreateContactForm, UpdateContactForm
@@ -609,7 +609,7 @@ class ContactCRUDL(SmartCRUDL):
 
         @classmethod
         def derive_url_pattern(cls, path, action):
-            return rf"^{path}/{action}/{uuid_group()}/$"
+            return rf"^{path}/{action}/{uuid_param()}/$"
 
         def derive_menu_path(self):
             return f"/contact/group/{self.kwargs['uuid']}"
