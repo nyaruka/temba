@@ -228,6 +228,13 @@ def _temba_init_worker(counter, *args, **kwargs):
 class TembaParallelTestSuite(ParallelTestSuite):
     init_worker = _temba_init_worker
 
+    def __init__(self, subsuites, *args, **kwargs):
+        # workers take subsuites (test classes) in order as they free up, so start the biggest first, otherwise one
+        # discovered late can leave a single worker running long after the others have finished
+        subsuites = sorted(subsuites, key=lambda s: s.countTestCases(), reverse=True)
+
+        super().__init__(subsuites, *args, **kwargs)
+
 
 class TembaTestRunner(DiscoverRunner):
     parallel_test_suite = TembaParallelTestSuite
