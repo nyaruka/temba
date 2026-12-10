@@ -1063,18 +1063,17 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
     def get_daily_failures(self, num_days: int) -> dict:
         """
         Text messages sent each day over the last num_days including today, and how many of them failed, oldest first,
-        as lists of days, sent counts and failed counts
+        as lists of days, sent counts and failed counts. A day's failures are capped at what it sent, as a message
+        failed again after a resend is tallied again.
         """
         today = timezone.now().date()
         since = today - timedelta(days=num_days - 1)
         counts = self.get_daily_counts(since, today + timedelta(days=1), (self.TALLY_TEXT_OUT, self.TALLY_TEXT_FAILED))
 
         days = [since + timedelta(days=d) for d in range(num_days)]
-        return {
-            "days": days,
-            "sent": [counts.get((d, self.TALLY_TEXT_OUT), 0) for d in days],
-            "failed": [counts.get((d, self.TALLY_TEXT_FAILED), 0) for d in days],
-        }
+        sent = [counts.get((d, self.TALLY_TEXT_OUT), 0) for d in days]
+        failed = [min(counts.get((d, self.TALLY_TEXT_FAILED), 0), s) for d, s in zip(days, sent)]
+        return {"days": days, "sent": sent, "failed": failed}
 
     def get_speed(self) -> str | None:
         """

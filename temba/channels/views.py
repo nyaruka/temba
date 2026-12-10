@@ -817,8 +817,24 @@ class ChannelCRUDL(SmartCRUDL):
                 "failed": failed,
                 "rate": self.format_rate(failed / sent),
                 "tone": "bad" if failed / sent >= self.FAILURES_BAD_RATE else "",
-                "series": [round(f / s * 100, 1) if s else 0 for s, f in zip(daily["sent"], daily["failed"])],
+                "series": self.get_failure_series(daily["sent"], daily["failed"]),
             }
+
+        @staticmethod
+        def get_failure_series(sent: list[int], failed: list[int]) -> list[float]:
+            """
+            The percentage of each day's sends which failed, for the failures card's sparkline. A day which sent nothing
+            has no rate, so takes the one before it rather than reading as a recovery, and days before the first send
+            take that day's.
+            """
+            series, rate = [], None
+            for s, f in zip(sent, failed):
+                if s:
+                    rate = round(f / s * 100, 1)
+                series.append(rate)
+
+            first = next((r for r in series if r is not None), 0)
+            return [first if r is None else r for r in series]
 
         @staticmethod
         def format_rate(rate: float) -> str:
