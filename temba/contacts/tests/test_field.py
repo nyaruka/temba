@@ -18,6 +18,21 @@ class ContactFieldTest(TembaTest):
 
         self.other_org_field = self.create_field("other", "Other", priority=10, org=self.org2)
 
+    def test_save_keeps_agent_access_in_step(self):
+        field = ContactField.create(self.org, self.admin, "Secret", operator_access=ContactField.ACCESS_NONE)
+        self.assertEqual(ContactField.ACCESS_NONE, field.agent_access)
+
+        field.operator_access = ContactField.ACCESS_EDIT
+        field.save(update_fields=("operator_access",))
+        field.refresh_from_db()
+        self.assertEqual(ContactField.ACCESS_EDIT, field.agent_access)
+
+        # saves of other fields leave it alone
+        field.name = "Hush"
+        field.save(update_fields=("name",))
+        field.refresh_from_db()
+        self.assertEqual(ContactField.ACCESS_EDIT, field.agent_access)
+
     def test_get_or_create(self):
         # name can be generated
         field1 = ContactField.get_or_create(self.org, self.admin, "join_date")
