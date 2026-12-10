@@ -1,3 +1,6 @@
+## v26.3.272 (2026-12-10)
+ * Update dependencies
+
 ## v26.3.271 (2026-12-09)
  * Let users manage notification emails per workspace from their account settings
 
