@@ -397,7 +397,6 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
     operator_access = models.CharField(
         max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW, db_default=ACCESS_VIEW
     )
-    agent_access = models.CharField(max_length=1, choices=ACCESS_CHOICES, default=ACCESS_VIEW)  # being replaced
 
     # model managers
     objects = models.Manager()
@@ -556,15 +555,6 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         dependents["group"] = self.dependent_groups.filter(deleted_on=None)
         dependents["campaign_event"] = self.campaign_events.filter(deleted_on=None)
         return dependents
-
-    def save(self, *args, **kwargs):
-        # keep the column operator_access is replacing in step, so it's right for anything still reading it
-        self.agent_access = self.operator_access
-
-        if (update_fields := kwargs.get("update_fields")) and "operator_access" in update_fields:
-            kwargs["update_fields"] = (*update_fields, "agent_access")
-
-        super().save(*args, **kwargs)
 
     def get_access(self, user) -> str:
         return self.operator_access if self.org.get_user_role(user) == OrgRole.OPERATOR else self.ACCESS_EDIT
