@@ -5986,8 +5986,8 @@ msgstr "Os e-mails de notificação não são enviados até que seu endereço de
 msgid "Verify Email"
 msgstr "Verificar e-mail"
 
-msgid "Choose which workspaces email you notifications. You'll still see them all when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
-msgstr "Escolha quais áreas de trabalho enviam notificações para o seu e-mail. Você continuará vendo todas ao fazer login, mas e-mails sobre problemas que colocam uma área de trabalho em risco, como uma suspensão, são sempre enviados."
+msgid "Choose which workspaces you get notification emails for. You'll still see all notifications when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
+msgstr "Escolha de quais áreas de trabalho você recebe notificações por e-mail. Você continuará vendo todas as notificações ao fazer login, mas e-mails sobre problemas que colocam uma área de trabalho em risco, como uma suspensão, são sempre enviados."
 
 msgid "The change couldn't be saved. Please try again."
 msgstr "Não foi possível salvar a alteração. Tente novamente."

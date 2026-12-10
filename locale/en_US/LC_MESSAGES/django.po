@@ -5943,7 +5943,7 @@ msgstr ""
 msgid "Verify Email"
 msgstr ""
 
-msgid "Choose which workspaces email you notifications. You'll still see them all when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
+msgid "Choose which workspaces you get notification emails for. You'll still see all notifications when you log in, but emails about problems that put a workspace at risk, such as suspension, are always sent."
 msgstr ""
 
 msgid "The change couldn't be saved. Please try again."
