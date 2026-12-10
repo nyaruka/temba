@@ -1,3 +1,8 @@
+## v26.3.275 (2026-12-10)
+ * Merge daily incoming message flow tallies into the msgsin:date@ form
+ * Rename Agent user role to Operator and add operator_access alongside agent_access
+ * Reject unknown roles in the users endpoint filter
+
 ## v26.3.274 (2026-12-10)
  * Clarify the help text on the email notification settings page
  * Read daily incoming message flow tallies in both scope forms
