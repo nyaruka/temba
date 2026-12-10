@@ -981,14 +981,8 @@ msgstr "Channel Hash"
 msgid "%(link)s is a global communications platform with direct connections to mobile networks around the world. Connect a number you have with Infobip to send and receive SMS, and MMS where your number supports it."
 msgstr "%(link)s é uma plataforma global de comunicações com conexões diretas a redes móveis do mundo todo. Conecte um número que você tem com a Infobip para enviar e receber SMS, e MMS quando o seu número permitir."
 
-msgid "To finish configuring this channel, you'll need to set the following callback URLs on the Infobip website under your account."
-msgstr "Para concluir a configuração deste canal, você precisará definir as seguintes URLs de retorno de chamada no site da Infobip na sua conta."
-
-msgid "This endpoint should be called with a POST by Infobip when new messages are received to your number. You can set the receive URL on your Infobip account in the customer portal."
-msgstr "Este endpoint deve ser chamado com uma requisição POST pelo Infobip quando novas mensagens forem recebidas no seu número. Você pode definir a URL de recebimento na sua conta do Infobip no portal do cliente."
-
-msgid "This endpoint should be called with a POST by Infobip when a message has been to the final recipient. (delivery reports) The callback webhook will be sent with the outgoing message, but you can set the delivery callback URL on your Infobip account in the customer portal."
-msgstr "Este endpoint deve ser chamado com uma requisição POST pelo Infobip quando uma mensagem chegar ao destinatário final. (relatórios de entrega) O webhook de retorno será enviado com a mensagem enviada, mas você pode definir a URL de retorno de entrega na sua conta do Infobip no portal do cliente."
+msgid "To finish configuring this channel, you'll need to set up webhooks on your Infobip account so that it sends this channel the messages your number receives, and reports on the messages it sends."
+msgstr "Para concluir a configuração deste canal, você precisará configurar webhooks na sua conta da Infobip para que ela envie a este canal as mensagens que o seu número recebe e informe sobre as mensagens que ele envia."
 
 msgid "Base URL"
 msgstr "URL Base"
@@ -4678,6 +4672,27 @@ msgstr "Para começar, você vai precisar do seu número, junto com o channel ha
 
 msgid "To get started, you'll need your number along with an API key and your account's base URL, both of which are on the API keys page of the Infobip web interface."
 msgstr "Para começar, você vai precisar do seu número, junto com uma chave de API e a URL base da sua conta, ambas na página de chaves de API da interface web da Infobip."
+
+msgid "Add a security setting"
+msgstr "Adicione uma configuração de segurança"
+
+msgid "Webhooks for this channel must be signed, so it can check that they come from Infobip. Under Subscriptions management in the Infobip web interface, add a security setting with <code>HMAC</code> authentication, the <code>SHA-256</code> algorithm and this secret."
+msgstr "Os webhooks deste canal precisam ser assinados, para que ele possa verificar que vêm da Infobip. Em Subscriptions management na interface web da Infobip, adicione uma configuração de segurança com autenticação <code>HMAC</code>, o algoritmo <code>SHA-256</code> e este segredo."
+
+msgid "Receive messages"
+msgstr "Receba mensagens"
+
+msgid "Add a notification profile with this URL and the security setting above. Then add a subscription for your number that sends inbound messages on the <code>SMS</code> and <code>MMS</code> channels to that profile."
+msgstr "Adicione um perfil de notificação com esta URL e a configuração de segurança acima. Em seguida, adicione uma assinatura para o seu número que envie a esse perfil as mensagens recebidas nos canais <code>SMS</code> e <code>MMS</code>."
+
+msgid "Under Subscriptions management in the Infobip web interface, add a notification profile with this URL. Then add a subscription for your number that sends inbound messages on the <code>SMS</code> and <code>MMS</code> channels to that profile."
+msgstr "Em Subscriptions management na interface web da Infobip, adicione um perfil de notificação com esta URL. Em seguida, adicione uma assinatura para o seu número que envie a esse perfil as mensagens recebidas nos canais <code>SMS</code> e <code>MMS</code>."
+
+msgid "Sign delivery reports"
+msgstr "Assine os relatórios de entrega"
+
+msgid "Each message sent asks Infobip to report its delivery to the same URL, but Infobip only signs those reports if a notification profile with exactly that URL exists on its own. Add a second notification profile with the URL and security setting above, and don't add it to any subscription."
+msgstr "Cada mensagem enviada pede à Infobip que informe a entrega na mesma URL, mas a Infobip só assina esses relatórios se existir, por conta própria, um perfil de notificação com exatamente essa URL. Adicione um segundo perfil de notificação com a URL e a configuração de segurança acima, e não o adicione a nenhuma assinatura."
 
 msgid "To get started, you'll need an Instagram professional account that's connected to a Facebook Page you manage, with access to its messages allowed."
 msgstr "Para começar, você vai precisar de uma conta profissional do Instagram conectada a uma Página do Facebook que você gerencia, com o acesso às mensagens permitido."
