@@ -18,7 +18,7 @@ interface PickerUser {
  * Picks a user, shown as the user themselves - their avatar and name, with an
  * arrow - rather than as a form field. Opening it shows a searchable list of
  * users, led by an option for none in particular when allLabel is set, e.g.
- * All agents or Unassigned. Its value is the picked user's uuid (or email,
+ * All users or Unassigned. Its value is the picked user's uuid (or email,
  * for callers that only know that), empty for none, and it fires change when
  * that changes - selected has the whole user.
  */
