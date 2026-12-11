@@ -1,3 +1,8 @@
+## v26.3.277 (2026-12-11)
+ * Speed up the Django test suite and CI by making the test harness do less per test and running tests with a worker per core
+ * Only reuse a login in requestView when a fresh one would choose the same org
+ * Speed up the components CI by measuring component coverage through instrumenting the source, and collect it on PRs again
+
 ## v26.3.276 (2026-12-11)
  * Read daily incoming message flow tallies only in their msgsin:date@ form
  * Stop using ContactField.agent_access and delete the Agents auth group
