@@ -60,10 +60,12 @@ class CRUDLTestMixin:
             return False
 
         cookie = self.client.cookies.get(settings.SESSION_COOKIE_NAME)
-        if not cookie or cookie.value != last[2]:
+        if not cookie or cookie.value != last[2] or dict(self.client.session) != last[3]:
             return False
 
-        return dict(self.client.session) == last[3]
+        # the org a fresh login would choose now, which a change to the user's orgs since can have changed
+        org = choose_org or user.orgs.filter(deleted_on=None).order_by("-created_on").first()
+        return last[3].get("org_id") == (org.id if org else None)
 
     def process_wizard(self, view_name, url, form_data):
         response = None
