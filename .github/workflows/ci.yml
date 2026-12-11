@@ -115,21 +115,11 @@ jobs:
           push: filter
           refFilterForPush: refs/heads/main
           eventFilterForPush: push
-          # collecting coverage adds over half again to the time the tests take, so it's only collected, and its
-          # threshold checked, on main
-          runCmd: |
-            set -e
-            bun install --frozen-lockfile
-            if [ "$COVERAGE" = "true" ]; then
-              bun run test:coverage && bun run check-coverage
-            else
-              bun run test
-            fi
+          runCmd: bun install --frozen-lockfile && bun run test:coverage && bun run check-coverage
           # screenshot tests render dates so keep the timezone pinned
           env: |
             CI=true
             TZ=UTC
-            COVERAGE=${{ github.event_name == 'push' }}
 
   check-django:
     name: Check Django
