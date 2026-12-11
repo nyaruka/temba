@@ -18,6 +18,8 @@
     "format:eslint": "eslint --ext .ts . --fix --ignore-path .gitignore --ignore-pattern \"src/locales/\"",
     "format:prettier": "prettier \"**/*.js\" \"**/*.ts\" \"!src/locales/**\" --config .prettierrc --write --ignore-path .gitignore",
     "format": "bun run format:eslint && bun run format:prettier",
+    "format:check": "eslint --ext .ts . --ignore-path .gitignore --ignore-pattern \"src/locales/\" && prettier --check \"**/*.js\" \"**/*.ts\" \"!src/locales/**\" --config .prettierrc --ignore-path .gitignore",
+    "check": "bun run format:check && bun run check-locales && bun run build",
     "test": "wtr --node-resolve",
     "test:fast": "wtr --node-resolve --fast",
     "test:coverage": "NODE_OPTIONS=\"$NODE_OPTIONS --max-old-space-size=6144\" wtr --node-resolve --coverage",
