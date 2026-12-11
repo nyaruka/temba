@@ -40,7 +40,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_api_tokens(self):
         endpoint_url = reverse("api.internal.api_tokens") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -95,7 +94,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_locations(self):
         endpoint_url = reverse("api.internal.locations") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -142,7 +140,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_ai_models(self):
         endpoint_url = reverse("api.internal.ai_models") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -194,7 +191,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_calls(self):
         endpoint_url = reverse("api.internal.calls") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -258,7 +254,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_messages(self):
         endpoint_url = reverse("api.internal.messages") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -394,9 +389,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_contacts(self, mr_mocks):
         endpoint_url = reverse("api.internal.contacts") + ".json"
 
-        # anonymous users can't read; agents hold the contacts.contact_list api perm (as for /api/v2/contacts)
-        self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None])
         self.assertDeleteNotAllowed(endpoint_url)
 
         joe = self.create_contact("Joe", phone="+1234567001", fields={"gender": "male"})
@@ -665,7 +657,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_campaigns(self):
         endpoint_url = reverse("api.internal.campaigns") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -745,7 +736,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_channels(self):
         endpoint_url = reverse("api.internal.channels") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -911,8 +901,6 @@ class EndpointsTest(APITestMixin, TembaTest):
 
         endpoint_url = reverse("api.internal.channel_logs") + f".json?channel={channel.uuid}"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator, self.editor])
-
         # newest first, a page at a time, each linking to its page
         self.login(self.admin)
         page1 = self.client.get(endpoint_url).json()
@@ -943,7 +931,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_flows(self):
         endpoint_url = reverse("api.internal.flows") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1026,7 +1013,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_flow_labels(self):
         endpoint_url = reverse("api.internal.flow_labels") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1113,7 +1099,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_assets(self):
         endpoint_url = reverse("api.internal.assets") + ".json"
 
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertGetNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1288,7 +1273,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_articles(self):
         endpoint_url = reverse("api.internal.articles") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1355,7 +1339,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_shortcuts(self):
         endpoint_url = reverse("api.internal.shortcuts") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1403,7 +1386,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_templates(self):
         endpoint_url = reverse("api.internal.templates") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1553,7 +1535,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_broadcasts(self):
         endpoint_url = reverse("api.internal.broadcasts") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1674,7 +1655,6 @@ class EndpointsTest(APITestMixin, TembaTest):
     def test_triggers(self):
         endpoint_url = reverse("api.internal.triggers") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 
@@ -1834,7 +1814,6 @@ class EndpointsTest(APITestMixin, TembaTest):
         system.is_system = True
         system.save(update_fields=("is_system",))
 
-        self.assertGetNotPermitted(endpoint_url, [None])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 

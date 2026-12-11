@@ -48,7 +48,7 @@ class ChipTypeTest(CRUDLTestMixin, TembaTest):
         update_url = reverse("channels.channel_update", args=[channel.id])
         config_url = reverse("channels.channel_configuration", args=[channel.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.admin],

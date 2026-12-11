@@ -12,8 +12,6 @@ class FieldsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.fields") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         nick_name = self.create_field("nick_name", "Nick Name", operator_access=ContactField.ACCESS_EDIT)

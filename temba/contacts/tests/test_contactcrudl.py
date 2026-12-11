@@ -72,7 +72,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_menu(self):
         menu_url = reverse("contacts.contact_menu")
 
-        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(
             menu_url,
             self.admin,
@@ -91,7 +90,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_create(self, mr_mocks):
         create_url = reverse("contacts.contact_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("name", "phone"))
 
         # simulate validation failing because phone number taken
@@ -149,8 +147,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     @mock_mailroom
     def test_list(self, mr_mocks):
         list_url = reverse("contacts.contact_list")
-
-        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         joe = self.create_contact("Joe", phone="123", fields={"age": "20", "home": "Kigali"})
         self.create_contact("Frank", phone="124", fields={"age": "18"})
@@ -287,7 +283,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         blocked_url = reverse("contacts.contact_blocked")
 
-        self.assertRequestDisallowed(blocked_url, [None, self.operator])
         response = self.assertListFetch(blocked_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "archive"])
         self.assertContentMenu(blocked_url, self.admin, ["Export"])
@@ -316,7 +311,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         stopped_url = reverse("contacts.contact_stopped")
 
-        self.assertRequestDisallowed(stopped_url, [None, self.operator])
         response = self.assertListFetch(stopped_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "archive"])
         self.assertContentMenu(stopped_url, self.admin, ["Export"])
@@ -348,7 +342,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         archived_group = self.org.groups.get(group_type=ContactGroup.TYPE_DB_ARCHIVED)
 
-        self.assertRequestDisallowed(archived_url, [None, self.operator])
         response = self.assertListFetch(archived_url, [self.editor, self.admin])
         self.assertBulkActions(response, ["restore", "delete"])
         self.assertContentMenu(archived_url, self.admin, ["Export", "Delete All"])
@@ -405,7 +398,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         group3_url = reverse("contacts.contact_group", args=[group3.uuid])
         open_tickets_url = reverse("contacts.contact_group", args=[open_tickets.uuid])
 
-        self.assertRequestDisallowed(group1_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(group1_url, [self.admin2])
         response = self.assertReadFetch(group1_url, [self.editor, self.admin])
 
         self.assertBulkActions(response, ["unlabel", "block", "send", "start-flow"])
@@ -449,8 +442,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         joe = self.create_contact("Joe", phone="123")
 
         read_url = reverse("contacts.contact_read", args=[joe.uuid])
-
-        self.assertRequestDisallowed(read_url, [None, self.operator])
 
         self.assertContentMenu(read_url, self.editor, ["Start Flow", "Open Ticket"])
         self.assertContentMenu(read_url, self.admin, ["Start Flow", "Open Ticket"])
@@ -828,8 +819,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         chat_search_url = reverse("contacts.contact_chat_search", args=[contact.uuid])
 
-        self.assertRequestDisallowed(chat_search_url, [None])
-
         self.login(self.editor)
 
         # empty text returns empty results
@@ -879,7 +868,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         update_url = reverse("contacts.contact_update", args=[contact.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -1107,7 +1096,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_export(self, mr_mocks):
         export_url = reverse("contacts.contact_export")
 
-        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(export_url, [self.editor, self.admin], form_fields=("with_groups",))
         self.assertNotContains(response, "already an export in progress")
 
@@ -1152,7 +1140,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
 
         timeline_url = reverse("contacts.contact_timeline", args=[contact1.uuid])
 
-        self.assertRequestDisallowed(timeline_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(timeline_url, [self.admin2])
         response = self.assertReadFetch(timeline_url, [self.editor, self.admin])
         self.assertEqual([], response.json()["campaigns"])
         self.assertEqual([], response.json()["future"])
@@ -1837,7 +1825,7 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         general = self.org.default_topic
         open_url = reverse("contacts.contact_open_ticket", args=[contact.uuid])
 
-        self.assertRequestDisallowed(open_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(open_url, [self.admin2])
         self.assertUpdateFetch(open_url, [self.editor, self.admin], form_fields=("topic", "assignee", "note"))
 
         # can submit with no assignee
@@ -1940,7 +1928,6 @@ class ContactCRUDLTest(CRUDLTestMixin, TembaTest):
         contact = self.create_contact("Joe", phone="+593979000111")
         start_url = f"{reverse('flows.flow_start', args=[])}?flow={sample_flows[0].id}&c={contact.uuid}"
 
-        self.assertRequestDisallowed(start_url, [None, self.operator])
         response = self.assertUpdateFetch(start_url, [self.editor, self.admin], form_fields=["flow", "contact_search"])
 
         self.assertEqual([background_flow] + sample_flows, list(response.context["form"].fields["flow"].queryset))

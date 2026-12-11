@@ -30,7 +30,6 @@ class IncidentCRUDLTest(TembaTest, CRUDLTestMixin):
         Incident.objects.create(org=self.org, incident_type="foo:gone", scope="")
 
         # main list items are the ended incidents
-        self.assertRequestDisallowed(list_url, [None, self.editor, self.operator])
         response = self.assertListFetch(list_url, [self.admin], context_objects=[incident3, incident1])
 
         # with ongoing ones in separate list

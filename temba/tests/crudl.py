@@ -161,14 +161,6 @@ class CRUDLTestMixin:
 
         return self.requestView(url, user, post_data={}, checks=checks)
 
-    def assertStaffOnly(self, url: str, choose_org=None):
-        self.requestView(url, None, checks=[LoginRedirect()], choose_org=choose_org)
-        self.requestView(url, self.operator, checks=[LoginRedirect()], choose_org=choose_org)
-        self.requestView(url, self.editor, checks=[LoginRedirect()], choose_org=choose_org)
-        self.requestView(url, self.admin, checks=[LoginRedirect()], choose_org=choose_org)
-
-        return self.requestView(url, self.customer_support, checks=[StatusCode(200)], choose_org=choose_org)
-
     def assertPageMenu(self, url, user, items: list, *, choose_org=None):
         response = self.requestView(
             url, user, checks=[StatusCode(200), ContentType("application/json")], choose_org=choose_org
@@ -450,18 +442,6 @@ class FormErrors(BaseCheck):
 class NoFormErrors(BaseCheck):
     def check(self, test_cls, response, msg_prefix):
         test_cls.assertNoFormErrors(response)
-
-
-class LoginRedirect(BaseCheck):
-    """
-    Anonymous users should be redirected to login, authenticated users without permission should get a 403.
-    """
-
-    def check(self, test_cls, response, msg_prefix):
-        if response.wsgi_request.user.is_authenticated:
-            test_cls.assertPermissionDenied(response, msg=f"{msg_prefix}: expected permission denied")
-        else:
-            test_cls.assertLoginRedirect(response, msg=f"{msg_prefix}: expected login redirect")
 
 
 class StatusCode(BaseCheck):

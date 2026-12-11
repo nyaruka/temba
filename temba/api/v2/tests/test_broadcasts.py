@@ -16,8 +16,6 @@ class BroadcastsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.broadcasts") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         self.create_channel("FBA", "Facebook Channel", "billy_bob")

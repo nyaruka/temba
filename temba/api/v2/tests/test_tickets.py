@@ -12,7 +12,6 @@ class TicketsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.tickets") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 

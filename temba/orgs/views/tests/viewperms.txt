@@ -1,0 +1,386 @@
+# web view | permission | roles | overridden by
+ai.llm_connect | ai.llm_connect | A - -
+ai.llm_delete | ai.llm_delete | A - -
+ai.llm_list | ai.llm_list | A E -
+ai.llm_translate | ai.llm_translate | A E -
+ai.llm_update | ai.llm_update | A - -
+ai.llm_usages | ai.llm_read | A E -
+airtime.airtimetransfer_list | airtime.airtimetransfer_list | A E -
+airtime.airtimetransfer_read | airtime.airtimetransfer_read | A E -
+api.apitoken_create | api.apitoken_create | A E - | APITokenCRUDL.Create
+api.apitoken_delete | api.apitoken_delete | - - - | APITokenCRUDL.Delete
+api.apitoken_list | api.apitoken_list | A E -
+api.v2.explorer | api.apitoken_explorer | A E -
+api.v2.explorer | api.apitoken_explorer | A E -
+apks.apk_create | (staff) | - - -
+apks.apk_list | (staff) | - - -
+apks.apk_update | (staff) | - - -
+archives.archive_message | archives.archive_message | A E -
+archives.archive_read | archives.archive_read | A E -
+archives.archive_run | archives.archive_run | A E -
+campaigns.campaign_activate | campaigns.campaign_activate | A E -
+campaigns.campaign_archive | campaigns.campaign_archive | A E -
+campaigns.campaign_archived | campaigns.campaign_list | A E -
+campaigns.campaign_create | campaigns.campaign_create | A E -
+campaigns.campaign_delete | campaigns.campaign_delete | A E -
+campaigns.campaign_events | campaigns.campaign_read | A E -
+campaigns.campaign_list | campaigns.campaign_list | A E -
+campaigns.campaign_menu | campaigns.campaign_menu | A E -
+campaigns.campaign_read | campaigns.campaign_read | A E -
+campaigns.campaign_update | campaigns.campaign_update | A E -
+campaigns.campaignevent_create | campaigns.campaignevent_create | A E -
+campaigns.campaignevent_delete | campaigns.campaignevent_delete | A E -
+campaigns.campaignevent_fires | campaigns.campaignevent_read | A E -
+campaigns.campaignevent_update | campaigns.campaignevent_update | A E -
+channels.channel_activity | channels.channel_read | A E -
+channels.channel_claim | channels.channel_claim | A - -
+channels.channel_claim_all | channels.channel_claim | A - -
+channels.channel_configuration | channels.channel_configuration | A - -
+channels.channel_delete | channels.channel_delete | A - -
+channels.channel_facebook_whitelist | channels.channel_facebook_whitelist | A - -
+channels.channel_list | channels.channel_list | A E -
+channels.channel_logs_list | channels.channel_logs | A - -
+channels.channel_logs_read | channels.channel_logs | A - -
+channels.channel_read | channels.channel_read | A E -
+channels.channel_syncs | channels.channel_read | A E -
+channels.channel_templates | channels.channel_read | A E -
+channels.channel_update | channels.channel_update | A - -
+channels.types.africastalking.claim | channels.channel_claim | A - -
+channels.types.android.claim | channels.channel_claim | A - -
+channels.types.arabiacell.claim | channels.channel_claim | A - -
+channels.types.bandwidth.claim | channels.channel_claim | A - -
+channels.types.burstsms.claim | channels.channel_claim | A - -
+channels.types.chip.claim | channels.channel_claim | A - -
+channels.types.clickatell.claim | channels.channel_claim | A - -
+channels.types.clickmobile.claim | channels.channel_claim | A - -
+channels.types.clicksend.claim | channels.channel_claim | A - -
+channels.types.dartmedia.claim | channels.channel_claim | A - -
+channels.types.dialog360.claim | channels.channel_claim | A - -
+channels.types.external.claim | channels.channel_claim | A - -
+channels.types.facebook.claim | channels.channel_claim | A - -
+channels.types.facebook.refresh_token | channels.channel_claim | A - -
+channels.types.firebase.claim | channels.channel_claim | A - -
+channels.types.freshchat.claim | channels.channel_claim | A - -
+channels.types.globe.claim | channels.channel_claim | A - -
+channels.types.high_connection.claim | channels.channel_claim | A - -
+channels.types.hormuud.claim | channels.channel_claim | A - -
+channels.types.i2sms.claim | channels.channel_claim | A - -
+channels.types.infobip.claim | channels.channel_claim | A - -
+channels.types.instagram.claim | channels.channel_claim | A - -
+channels.types.instagram.refresh_token | channels.channel_claim | A - -
+channels.types.jasmin.claim | channels.channel_claim | A - -
+channels.types.jiochat.claim | channels.channel_claim | A - -
+channels.types.justcall.claim | channels.channel_claim | A - -
+channels.types.kaleyra.claim | channels.channel_claim | A - -
+channels.types.kannel.claim | channels.channel_claim | A - -
+channels.types.line.claim | channels.channel_claim | A - -
+channels.types.m3tech.claim | channels.channel_claim | A - -
+channels.types.macrokiosk.claim | channels.channel_claim | A - -
+channels.types.messagebird.claim | channels.channel_claim | A - -
+channels.types.mnotify.claim | channels.channel_claim | A - -
+channels.types.mtarget.claim | channels.channel_claim | A - -
+channels.types.mtn.claim | channels.channel_claim | A - -
+channels.types.playmobile.claim | channels.channel_claim | A - -
+channels.types.plivo.claim | channels.channel_claim | A - -
+channels.types.plivo.connect | channels.channel_claim | A - -
+channels.types.plivo.search | channels.channel_claim | A - -
+channels.types.rocketchat.claim | channels.channel_claim | A - -
+channels.types.signalwire.claim | channels.channel_claim | A - -
+channels.types.slack.claim | channels.channel_claim | A - -
+channels.types.somleng.claim | channels.channel_claim | A - -
+channels.types.start.claim | channels.channel_claim | A - -
+channels.types.telegram.claim | channels.channel_claim | A - -
+channels.types.telesom.claim | channels.channel_claim | A - -
+channels.types.thinq.claim | channels.channel_claim | A - -
+channels.types.turn.claim | channels.channel_claim | A - -
+channels.types.twilio.claim | channels.channel_claim | A - -
+channels.types.twilio.connect | channels.channel_claim | A - -
+channels.types.twilio.search | channels.channel_claim | A - -
+channels.types.twilio_messaging_service.claim | channels.channel_claim | A - -
+channels.types.twilio_whatsapp.claim | channels.channel_claim | A - -
+channels.types.viber.claim | channels.channel_claim | A - -
+channels.types.vk.claim | channels.channel_claim | A - -
+channels.types.vonage.claim | channels.channel_claim | A - -
+channels.types.vonage.connect | channels.channel_claim | A - -
+channels.types.vonage.search | channels.channel_claim | A - -
+channels.types.wavy.claim | channels.channel_claim | A - -
+channels.types.wechat.claim | channels.channel_claim | A - -
+channels.types.whatsapp.claim | channels.channel_claim | A - -
+channels.types.whatsapp.connect | channels.channel_claim | A - -
+channels.types.whatsapp.request_code | channels.channel_claim | A - -
+channels.types.whatsapp.select_waba | channels.channel_claim | A - -
+channels.types.whatsapp.verify_code | channels.channel_claim | A - -
+channels.types.yo.claim | channels.channel_claim | A - -
+channels.types.zenvia_sms.claim | channels.channel_claim | A - -
+channels.types.zenvia_whatsapp.claim | channels.channel_claim | A - -
+contacts.contact_archived | contacts.contact_list | A E -
+contacts.contact_blocked | contacts.contact_list | A E -
+contacts.contact_chat | contacts.contact_chat | A E T
+contacts.contact_chat_search | contacts.contact_chat | A E T
+contacts.contact_create | contacts.contact_create | A E -
+contacts.contact_delete | contacts.contact_delete | A E -
+contacts.contact_export | contacts.contact_export | A E -
+contacts.contact_group | contacts.contact_list | A E -
+contacts.contact_interrupt | contacts.contact_interrupt | A E T
+contacts.contact_list | contacts.contact_list | A E -
+contacts.contact_menu | contacts.contact_menu | A E -
+contacts.contact_omnibox | contacts.contact_omnibox | A E -
+contacts.contact_open_ticket | contacts.contact_open_ticket | A E -
+contacts.contact_read | contacts.contact_read | A E -
+contacts.contact_search | contacts.contact_list | A E -
+contacts.contact_stopped | contacts.contact_list | A E -
+contacts.contact_timeline | contacts.contact_read | A E -
+contacts.contact_update | contacts.contact_update | A E -
+contacts.contactfield_create | contacts.contactfield_create | A E -
+contacts.contactfield_delete | contacts.contactfield_delete | A E - | FieldLookupMixin
+contacts.contactfield_detail | contacts.contactfield_read | A E - | FieldLookupMixin
+contacts.contactfield_list | contacts.contactfield_list | A E -
+contacts.contactfield_update | contacts.contactfield_update | A E - | FieldLookupMixin
+contacts.contactfield_update_priority | contacts.contactfield_update_priority | A E -
+contacts.contactfield_usages | contacts.contactfield_read | A E - | FieldLookupMixin
+contacts.contactgroup_create | contacts.contactgroup_create | A E -
+contacts.contactgroup_delete | contacts.contactgroup_delete | A E -
+contacts.contactgroup_update | contacts.contactgroup_update | A E -
+contacts.contactgroup_usages | contacts.contactgroup_read | A E -
+contacts.contactimport_create | contacts.contactimport_create | A E -
+contacts.contactimport_preview | contacts.contactimport_preview | A E -
+contacts.contactimport_read | contacts.contactimport_read | A E -
+dashboard.dashboard_home | orgs.org_dashboard | A - -
+dashboard.dashboard_message_history | orgs.org_dashboard | A - -
+dashboard.dashboard_workspace_stats | orgs.org_dashboard | A - -
+flows.flow_activity | flows.flow_editor | A E -
+flows.flow_archived | flows.flow_list | A E -
+flows.flow_assets | flows.flow_assets | A E -
+flows.flow_change_language | flows.flow_editor | A E -
+flows.flow_copy | flows.flow_copy | A E -
+flows.flow_create | flows.flow_create | A E -
+flows.flow_delete | flows.flow_delete | A E -
+flows.flow_editor | flows.flow_editor | A E -
+flows.flow_engagement_dow | flows.flow_results | A E -
+flows.flow_engagement_hod | flows.flow_results | A E -
+flows.flow_engagement_progress | flows.flow_results | A E -
+flows.flow_engagement_timeline | flows.flow_results | A E -
+flows.flow_export_results | flows.flow_results | A E -
+flows.flow_filter | flows.flow_list | A E -
+flows.flow_interrupt | flows.flow_start | A E -
+flows.flow_list | flows.flow_list | A E -
+flows.flow_menu | flows.flow_menu | A E -
+flows.flow_preview_start | flows.flow_start | A E -
+flows.flow_recent_contacts | flows.flow_editor | A E -
+flows.flow_result_chart | flows.flow_results | A E -
+flows.flow_results | flows.flow_results | A E -
+flows.flow_revisions | flows.flow_editor | A E -
+flows.flow_simulate | flows.flow_editor | A E -
+flows.flow_start | flows.flow_start | A E -
+flows.flow_update | flows.flow_update | A E -
+flows.flow_webhook | flows.flow_webhooks | A E -
+flows.flow_webhooks | flows.flow_webhooks | A E -
+flows.flowlabel_create | flows.flowlabel_create | A E -
+flows.flowlabel_delete | flows.flowlabel_delete | A E -
+flows.flowlabel_update | flows.flowlabel_update | A E -
+flows.flowstart_interrupt | flows.flowstart_update | A E -
+flows.flowstart_list | flows.flowstart_list | A E -
+flows.flowstart_read | flows.flowstart_read | A E -
+flows.flowstart_status | flows.flowstart_list | A E -
+globals.global_create | globals.global_create | A E -
+globals.global_delete | globals.global_delete | A E -
+globals.global_list | globals.global_list | A E -
+globals.global_unused | globals.global_list | A E -
+globals.global_update | globals.global_update | A E -
+globals.global_usages | globals.global_read | A E -
+integrations.dtone.account | orgs.org_manage_integrations | A - -
+ivr.call_list | ivr.call_list | A E -
+knowledge.article_colors | knowledge.article_colors | A E -
+knowledge.article_create | knowledge.article_create | A E -
+knowledge.article_delete | knowledge.article_delete | A E -
+knowledge.article_list | knowledge.article_list | A E -
+knowledge.article_publish | knowledge.article_publish | A E -
+knowledge.article_sort | knowledge.article_sort | A E -
+knowledge.article_update | knowledge.article_update | A E -
+knowledge.article_upload | knowledge.article_upload | A E -
+knowledge.helpdeskimport_create | knowledge.helpdeskimport_create | A E -
+knowledge.helpdeskimport_status | knowledge.helpdeskimport_status | A E -
+knowledge.helpsite_domain | knowledge.helpsite_domain | A E -
+knowledge.helpsite_update | knowledge.helpsite_update | A E -
+knowledge.helpsite_verify | knowledge.helpsite_verify | A E -
+knowledge.knowledgeitem_delete | knowledge.knowledgeitem_delete | A E -
+knowledge.knowledgesource_create | knowledge.knowledgesource_create | A E -
+knowledge.knowledgesource_delete | knowledge.knowledgesource_delete | A E -
+knowledge.knowledgesource_menu | knowledge.knowledgesource_menu | A E -
+knowledge.knowledgesource_read | knowledge.knowledgesource_read | A E -
+knowledge.knowledgesource_shortcuts | knowledge.knowledgesource_read | A E -
+knowledge.knowledgesource_update | knowledge.knowledgesource_update | A E -
+knowledge.knowledgesource_upload | knowledge.knowledgesource_upload | A E -
+locations.adminboundary_alias | locations.adminboundary_alias | A E -
+locations.adminboundary_boundaries | locations.adminboundary_boundaries | A E -
+locations.adminboundary_geometry | locations.adminboundary_geometry | A E -
+msgs.broadcast_create | msgs.broadcast_create | A E -
+msgs.broadcast_interrupt | msgs.broadcast_update | A E -
+msgs.broadcast_list | msgs.broadcast_list | A E -
+msgs.broadcast_preview | msgs.broadcast_create | A E -
+msgs.broadcast_scheduled | msgs.broadcast_scheduled | A E -
+msgs.broadcast_scheduled_delete | msgs.broadcast_scheduled_delete | A E -
+msgs.broadcast_update | msgs.broadcast_update | A E -
+msgs.label_create | msgs.label_create | A E -
+msgs.label_delete | msgs.label_delete | A E -
+msgs.label_update | msgs.label_update | A E -
+msgs.label_usages | msgs.label_read | A E -
+msgs.media_list | (staff) | - - -
+msgs.media_upload | msgs.media_create | A E -
+msgs.msg_archived | msgs.msg_list | A E -
+msgs.msg_export | msgs.msg_export | A E -
+msgs.msg_failed | msgs.msg_list | A E -
+msgs.msg_filter | msgs.msg_list | A E -
+msgs.msg_flow | msgs.msg_list | A E -
+msgs.msg_inbox | msgs.msg_list | A E -
+msgs.msg_menu | msgs.msg_menu | A E -
+msgs.msg_outbox | msgs.msg_list | A E -
+msgs.msg_sent | msgs.msg_list | A E -
+notifications.incident_list | notifications.incident_list | A - -
+notifications.notification_read | notifications.notification_read | A - - | NotificationCRUDL.Read
+orgs.export_download | orgs.export_download | A E -
+orgs.invitation_create | orgs.invitation_create | A - -
+orgs.invitation_delete | orgs.invitation_delete | A - -
+orgs.invitation_list | orgs.invitation_list | A - -
+orgs.org_create | orgs.org_create | A - -
+orgs.org_delete | orgs.org_delete | A - -
+orgs.org_edit | orgs.org_edit | A - -
+orgs.org_export | orgs.org_export | A E -
+orgs.org_flow_smtp | orgs.org_flow_smtp | A - -
+orgs.org_languages | (per request) | ? ? ? | OrgCRUDL.Languages
+orgs.org_list | orgs.org_list | A - -
+orgs.org_locations | orgs.org_locations | A - -
+orgs.org_menu | orgs.org_menu | A E T | OrgCRUDL.Menu
+orgs.org_prometheus | orgs.org_prometheus | A - -
+orgs.org_resthooks | orgs.org_resthooks | A E -
+orgs.org_switch | orgs.org_switch | A E T
+orgs.org_update | orgs.org_update | A - -
+orgs.org_workspace | orgs.org_workspace | A E -
+orgs.orgimport_create | orgs.orgimport_create | A E -
+orgs.orgimport_read | orgs.orgimport_read | A E -
+orgs.user_delete | users.user_update | A - -
+orgs.user_list | users.user_list | A - -
+orgs.user_team | users.user_list | A - -
+orgs.user_update | users.user_update | A - -
+staff.org_list | (staff) | - - -
+staff.org_read | (staff) | - - -
+staff.org_service | (staff) | - - -
+staff.org_suspend | (staff) | - - -
+staff.org_update | (staff) | - - -
+staff.user_delete | (staff) | - - -
+staff.user_list | (staff) | - - -
+staff.user_read | (staff) | - - -
+staff.user_update | (staff) | - - -
+templates.template_list | templates.template_list | A E -
+templates.template_read | templates.template_read | A E -
+templates.template_refresh | templates.template_list | A E -
+templates.template_usages | templates.template_read | A E -
+tickets.shortcut_create | tickets.shortcut_create | A E -
+tickets.shortcut_delete | tickets.shortcut_delete | A E -
+tickets.shortcut_list | tickets.shortcut_list | A E -
+tickets.shortcut_update | tickets.shortcut_update | A E -
+tickets.team_create | tickets.team_create | A - -
+tickets.team_delete | tickets.team_delete | A - -
+tickets.team_list | tickets.team_list | A - -
+tickets.team_update | tickets.team_update | A - -
+tickets.ticket_analytics | tickets.ticket_analytics | A E T
+tickets.ticket_analytics_export | tickets.ticket_analytics_export | A E -
+tickets.ticket_chart | tickets.ticket_analytics | A E T
+tickets.ticket_export | tickets.ticket_export | A E -
+tickets.ticket_folder | tickets.ticket_list | A E T
+tickets.ticket_leaderboard | tickets.ticket_analytics | A E T
+tickets.ticket_list | tickets.ticket_list | A E T
+tickets.ticket_menu | tickets.ticket_menu | A E T
+tickets.ticket_note | tickets.ticket_note | A E T
+tickets.ticket_search | tickets.ticket_list | A E T | TicketCRUDL.Search
+tickets.ticket_update | tickets.ticket_update | A E T
+tickets.topic_create | tickets.topic_create | A E -
+tickets.topic_delete | tickets.topic_delete | A E -
+tickets.topic_update | tickets.topic_update | A E -
+triggers.trigger_archived | triggers.trigger_list | A E -
+triggers.trigger_create | triggers.trigger_create | A E -
+triggers.trigger_create_catchall | triggers.trigger_create | A E -
+triggers.trigger_create_closed_ticket | triggers.trigger_create | A E -
+triggers.trigger_create_inbound_call | triggers.trigger_create | A E -
+triggers.trigger_create_keyword | triggers.trigger_create | A E -
+triggers.trigger_create_missed_call | triggers.trigger_create | A E -
+triggers.trigger_create_new_conversation | triggers.trigger_create | A E -
+triggers.trigger_create_referral | triggers.trigger_create | A E -
+triggers.trigger_create_schedule | triggers.trigger_create | A E -
+triggers.trigger_folder | triggers.trigger_list | A E -
+triggers.trigger_list | triggers.trigger_list | A E -
+triggers.trigger_menu | triggers.trigger_menu | A E -
+triggers.trigger_update | triggers.trigger_update | A E -
+
+# API endpoint | method | permission | roles | with checks added by
+api.internal.ai_models | GET | ai.llm_list | A E -
+api.internal.api_tokens | GET | api.apitoken_list | A E -
+api.internal.articles | GET | knowledge.article_list | A E -
+api.internal.assets | POST | flows.flow_editor | A E -
+api.internal.broadcasts | GET | msgs.broadcast_list | A E -
+api.internal.calls | GET | ivr.call_list | A E -
+api.internal.campaigns | GET | campaigns.campaign_list | A E -
+api.internal.channel_logs | GET | channels.channel_logs | A - -
+api.internal.channels | GET | channels.channel_list | A E -
+api.internal.contacts | GET | contacts.contact_list | A E T
+api.internal.contacts | POST | contacts.contact_create | A E T
+api.internal.flow_labels | GET | flows.flowlabel_list | A E -
+api.internal.flows | GET | flows.flow_list | A E -
+api.internal.llms | GET | ai.llm_list | A E -
+api.internal.locations | GET | locations.adminboundary_list | A E T
+api.internal.messages | GET | msgs.msg_list | A E -
+api.internal.notifications | GET | notifications.notification_list | A E T
+api.internal.notifications | DELETE | notifications.notification_delete | A - -
+api.internal.orgs | GET | orgs.org_list | A E T
+api.internal.shortcuts | GET | tickets.shortcut_list | A E T
+api.internal.templates | GET | templates.template_list | A E -
+api.internal.triggers | GET | triggers.trigger_list | A E -
+api.v2.archives | GET | archives.archive_list | A E -
+api.v2.articles | GET | knowledge.article_list | A E - | ArticlesEndpoint
+api.v2.articles | POST | knowledge.article_create | A E - | ArticlesEndpoint
+api.v2.articles | DELETE | knowledge.article_delete | A E - | ArticlesEndpoint
+api.v2.boundaries | GET | locations.adminboundary_list | A E T
+api.v2.broadcasts | GET | msgs.broadcast_list | A E -
+api.v2.broadcasts | POST | msgs.broadcast_create | A E -
+api.v2.campaign_events | GET | campaigns.campaignevent_list | A E -
+api.v2.campaign_events | POST | campaigns.campaignevent_create | A E -
+api.v2.campaign_events | DELETE | campaigns.campaignevent_delete | A E -
+api.v2.campaigns | GET | campaigns.campaign_list | A E -
+api.v2.campaigns | POST | campaigns.campaign_create | A E -
+api.v2.channel_events | GET | channels.channelevent_list | A E -
+api.v2.channels | GET | channels.channel_list | A E -
+api.v2.contact_actions | POST | contacts.contact_update | A E T
+api.v2.contacts | GET | contacts.contact_list | A E T
+api.v2.contacts | POST | contacts.contact_create | A E T
+api.v2.contacts | DELETE | contacts.contact_delete | A E -
+api.v2.definitions | GET | orgs.org_export | A E -
+api.v2.fields | GET | contacts.contactfield_list | A E T
+api.v2.fields | POST | contacts.contactfield_create | A E -
+api.v2.flow_starts | GET | flows.flowstart_list | A E -
+api.v2.flow_starts | POST | flows.flowstart_create | A E -
+api.v2.flows | GET | flows.flow_list | A E -
+api.v2.globals | GET | globals.global_list | A E -
+api.v2.globals | POST | globals.global_create | A E -
+api.v2.groups | GET | contacts.contactgroup_list | A E T
+api.v2.groups | POST | contacts.contactgroup_create | A E -
+api.v2.groups | DELETE | contacts.contactgroup_delete | A E -
+api.v2.labels | GET | msgs.label_list | A E -
+api.v2.labels | POST | msgs.label_create | A E -
+api.v2.labels | DELETE | msgs.label_delete | A E -
+api.v2.media | POST | msgs.media_create | A E T
+api.v2.message_actions | POST | msgs.msg_update | A E -
+api.v2.messages | GET | msgs.msg_list | A E -
+api.v2.messages | POST | msgs.msg_create | A E T
+api.v2.org | GET | orgs.org_read | A E T
+api.v2.resthook_events | GET | api.webhookevent_list | A E -
+api.v2.resthook_subscribers | GET | api.resthooksubscriber_list | A E -
+api.v2.resthook_subscribers | POST | api.resthooksubscriber_create | A E -
+api.v2.resthook_subscribers | DELETE | api.resthooksubscriber_delete | A E -
+api.v2.resthooks | GET | api.resthook_list | A E -
+api.v2.runs | GET | flows.flowrun_list | A E -
+api.v2.ticket_actions | POST | tickets.ticket_update | A E T
+api.v2.tickets | GET | tickets.ticket_list | A E T
+api.v2.topics | GET | tickets.topic_list | A E T
+api.v2.topics | POST | tickets.topic_create | A E -
+api.v2.users | GET | users.user_list | A E T
+api.v2.workspace | GET | orgs.org_read | A E T

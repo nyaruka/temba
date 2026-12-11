@@ -13,15 +13,9 @@ class ResthooksEndpointTest(APITest):
         subs_url = reverse("api.v2.resthook_subscribers") + ".json"
         events_url = reverse("api.v2.resthook_events") + ".json"
 
-        self.assertGetNotPermitted(hooks_url, [None, self.operator])
         self.assertPostNotAllowed(hooks_url)
         self.assertDeleteNotAllowed(hooks_url)
 
-        self.assertGetNotPermitted(subs_url, [None, self.operator])
-        self.assertPostNotPermitted(subs_url, [None, self.operator])
-        self.assertDeleteNotPermitted(subs_url, [None, self.operator])
-
-        self.assertGetNotPermitted(events_url, [None, self.operator])
         self.assertPostNotAllowed(events_url)
         self.assertDeleteNotAllowed(events_url)
 

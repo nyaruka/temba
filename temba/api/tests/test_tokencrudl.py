@@ -9,7 +9,6 @@ class APITokenCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_list(self):
         tokens_url = reverse("api.apitoken_list")
 
-        self.assertRequestDisallowed(tokens_url, [None, self.operator])
         response = self.assertListFetch(tokens_url, [self.editor, self.admin], context_objects=[])
 
         # the temba-apitoken-list component fetches the tokens itself from the internal API
@@ -35,7 +34,7 @@ class APITokenCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_create(self):
         create_url = reverse("api.apitoken_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.operator, self.customer_support])
+        self.assertRequestDisallowed(create_url, [self.operator, self.customer_support])
 
         response = self.requestView(create_url, self.admin)
         self.assertEqual(200, response.status_code)

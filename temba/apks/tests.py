@@ -27,18 +27,18 @@ class ApkCRUDLTest(CRUDLTestMixin, TembaTest):
     def test_list(self):
         list_url = reverse("apks.apk_list")
 
-        response = self.assertStaffOnly(list_url)
+        response = self.assertReadFetch(list_url, [self.customer_support])
 
         self.assertContains(response, "Relayer Application APK")
 
     def test_create(self):
         create_url = reverse("apks.apk_create")
 
-        self.assertStaffOnly(create_url)
+        self.assertReadFetch(create_url, [self.customer_support])
 
     def test_update(self):
         update_url = reverse("apks.apk_update", args=[self.apk.id])
 
-        response = self.assertStaffOnly(update_url)
+        response = self.assertReadFetch(update_url, [self.customer_support])
 
         self.assertContains(response, "Relayer Application APK")

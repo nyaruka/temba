@@ -210,7 +210,6 @@ class HelpdeskImportCRUDLTest(ImportTypesMixin, TembaTest, CRUDLTestMixin):
         create_url = reverse("knowledge.helpdeskimport_create", args=["test"])
         self.assertEqual("/helpdeskimport/create/test/", create_url)
 
-        self.assertRequestDisallowed(create_url, [None, self.operator])
         self.assertCreateFetch(create_url, [self.editor, self.admin], form_fields=("key",))
 
         # a kind of import that isn't registered, or isn't offered to this workspace, isn't there
@@ -252,8 +251,6 @@ class HelpdeskImportCRUDLTest(ImportTypesMixin, TembaTest, CRUDLTestMixin):
     def test_status(self):
         status_url = reverse("knowledge.helpdeskimport_status")
         self.assertEqual("/helpdeskimport/status/", status_url)
-
-        self.assertRequestDisallowed(status_url, [None, self.operator])
 
         response = self.requestView(status_url, self.editor)
         self.assertEqual({"results": []}, response.json())

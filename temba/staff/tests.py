@@ -19,7 +19,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org2.parent = self.org
         self.org2.save(update_fields=("parent",))
 
-        response = self.assertStaffOnly(read_url)
+        response = self.assertReadFetch(read_url, [self.customer_support])
 
         # we should have a child in our context
         self.assertEqual(1, len(response.context["children"]))
@@ -65,8 +65,8 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         manage_url = reverse("staff.org_list")
         update_url = reverse("staff.org_update", args=[self.org.id])
 
-        self.assertStaffOnly(manage_url)
-        self.assertStaffOnly(update_url)
+        self.assertReadFetch(manage_url, [self.customer_support])
+        self.assertReadFetch(update_url, [self.customer_support])
 
         def assertOrgFilter(query: str, expected_orgs: list):
             response = self.client.get(manage_url + query)
@@ -270,8 +270,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_suspend(self):
         suspend_url = reverse("staff.org_suspend", args=[self.org.id])
 
-        self.assertStaffOnly(suspend_url)
-
         # staff are warned that queued messages will be cancelled
         response = self.requestView(suspend_url, self.customer_support)
         self.assertContains(response, "will cancel any messages waiting to be sent")
@@ -372,8 +370,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("staff.user_list")
 
-        self.assertStaffOnly(list_url)
-
         response = self.requestView(list_url, self.customer_support)
         self.assertEqual(8, len(response.context["object_list"]))
         self.assertEqual("/staff/users/all", response.headers[TEMBA_MENU_SELECTION])
@@ -400,8 +396,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         read_url = reverse("staff.user_read", args=[self.editor.id])
 
         # this is a customer support only view
-        self.assertStaffOnly(read_url)
-
         # we should have option to unverify
         self.assertContentMenu(read_url, self.customer_support, ["Edit", "Unverify", "Delete"])
 
@@ -414,8 +408,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("staff.user_update", args=[self.editor.id])
 
         # this is a customer support only view
-        self.assertStaffOnly(update_url)
-
         response = self.requestView(update_url, self.customer_support)
         self.assertEqual(200, response.status_code)
 
@@ -485,7 +477,7 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         delete_url = reverse("staff.user_delete", args=[self.editor.id])
 
         # this is a customer support only view
-        self.assertStaffOnly(delete_url)
+        self.assertReadFetch(delete_url, [self.customer_support])
 
         response = self.requestView(delete_url, self.customer_support)
         self.assertEqual(200, response.status_code)

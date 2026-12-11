@@ -14,7 +14,6 @@ class MessageActionsEndpointTest(APITest):
         endpoint_url = reverse("api.v2.message_actions") + ".json"
 
         self.assertGetNotAllowed(endpoint_url)
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         # create some messages to act on

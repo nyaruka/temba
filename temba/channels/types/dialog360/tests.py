@@ -128,7 +128,7 @@ class Dialog360TypeTest(CRUDLTestMixin, TembaTest):
         )
         update_url = reverse("channels.channel_update", args=[channel.id])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.admin],

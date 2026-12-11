@@ -15,8 +15,6 @@ class OpenAITypeTest(TembaTest, CRUDLTestMixin):
     def test_connect(self, mock_client):
         connect_url = reverse("ai.llm_connect")
 
-        self.assertRequestDisallowed(connect_url, [self.editor, self.operator])
-
         response = self.requestView(connect_url, self.admin, status=200)
         response = self.process_wizard("connect", connect_url, {"provider": {"provider": "openai"}})
         self.assertContains(response, "You can find your API key at https://platform.openai.com/account/api-key")

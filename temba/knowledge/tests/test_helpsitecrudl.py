@@ -34,8 +34,6 @@ class HelpSiteCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(update_url, [None, self.operator])
-
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -273,7 +271,6 @@ class HelpSiteCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.enable_agents(self.org)
 
-        self.assertRequestDisallowed(domain_url, [None, self.operator])
         self.assertUpdateFetch(domain_url, [self.editor, self.admin], form_fields={"is_enabled": False, "domain": None})
 
         site = HelpSite.objects.get(source=self.helpdesk)
@@ -376,8 +373,6 @@ class HelpSiteCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertRedirect(response, reverse("orgs.org_workspace"))
 
         self.enable_agents(self.org)
-
-        self.assertRequestDisallowed(verify_url, [None, self.operator])
 
         self.login(self.editor)
 

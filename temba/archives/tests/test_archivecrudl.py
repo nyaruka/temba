@@ -22,9 +22,6 @@ class ArchiveCRUDLTest(TembaTest, CRUDLTestMixin):
         runs_url = reverse("archives.archive_run")
         msgs_url = reverse("archives.archive_message")
 
-        self.assertRequestDisallowed(runs_url, [None, self.operator])
-        self.assertRequestDisallowed(msgs_url, [None, self.operator])
-
         response = self.assertListFetch(runs_url, [self.editor, self.admin], context_objects=[d3])
         self.assertContains(response, f"/archive/read/{d3.uuid}/")
 

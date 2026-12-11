@@ -13,7 +13,6 @@ class FlowsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.flows") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
         self.assertPostNotAllowed(endpoint_url)
         self.assertDeleteNotAllowed(endpoint_url)
 

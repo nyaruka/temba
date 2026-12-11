@@ -26,10 +26,6 @@ class ArticlesEndpointTest(APITest):
     def test_endpoint(self, mr_mocks):
         endpoint_url = reverse("api.v2.articles") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
-        self.assertDeleteNotPermitted(endpoint_url + "?uuid=123", [None, self.operator])
-
         # nobody can use it if the agents feature isn't enabled
         self.assertGetNotPermitted(endpoint_url, [self.editor, self.admin])
         self.assertPostNotPermitted(endpoint_url, [self.editor, self.admin])

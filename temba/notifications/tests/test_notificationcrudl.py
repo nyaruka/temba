@@ -22,7 +22,7 @@ class NotificationCRUDLTest(TembaTest, CRUDLTestMixin):
 
         read_url = reverse("notifications.notification_read", args=[notification.id])
 
-        self.assertRequestDisallowed(read_url, [None, self.admin])
+        self.assertRequestDisallowed(read_url, [self.admin])
 
         self.login(self.editor)
         response = self.client.get(read_url)

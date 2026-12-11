@@ -24,8 +24,6 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_create(self):
         create_url = reverse("contacts.contactfield_create")
 
-        self.assertRequestDisallowed(create_url, [None, self.operator])
-
         # for a deploy that doesn't have locations feature, don't show location field types
         with override_settings(FEATURES={}):
             response = self.assertCreateFetch(
@@ -112,7 +110,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_update(self):
         update_url = reverse("contacts.contactfield_update", args=[self.age.key])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.operator, self.admin2])
 
         # for a deploy that doesn't have locations feature, don't show location field types
         with override_settings(FEATURES={}):
@@ -265,8 +263,6 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_list(self):
         list_url = reverse("contacts.contactfield_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.operator])
-
         # the temba-field-list component fetches the fields itself
         response = self.assertListFetch(list_url, [self.editor, self.admin])
         self.assertContains(response, "temba-field-list")
@@ -292,7 +288,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
         detail_url = reverse("contacts.contactfield_detail", args=[field.key])
 
-        self.assertRequestDisallowed(detail_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(detail_url, [self.operator, self.admin2])
 
         self.login(self.editor)
 
@@ -353,8 +349,6 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_update_priority(self):
         priority_url = reverse("contacts.contactfield_update_priority")
-
-        self.assertRequestDisallowed(priority_url, [None, self.operator])
 
         self.login(self.admin)
 
@@ -435,7 +429,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
 
         usages_url = reverse("contacts.contactfield_usages", args=[field.key])
 
-        self.assertRequestDisallowed(usages_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(usages_url, [self.operator, self.admin2])
         response = self.assertReadFetch(usages_url, [self.editor, self.admin], context_object=field)
 
         self.assertEqual(
@@ -462,7 +456,7 @@ class ContactFieldCRUDLTest(TembaTest, CRUDLTestMixin):
         delete_joined_url = reverse("contacts.contactfield_delete", args=[joined_on.key])
         delete_age_url = reverse("contacts.contactfield_delete", args=[self.age.key])
 
-        self.assertRequestDisallowed(delete_gender_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(delete_gender_url, [self.operator, self.admin2])
 
         # a field with no dependents can be deleted
         response = self.assertDeleteFetch(delete_gender_url, [self.editor, self.admin])

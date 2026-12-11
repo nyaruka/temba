@@ -18,7 +18,6 @@ class ContactActionsEndpointTest(APITest):
         endpoint_url = reverse("api.v2.contact_actions") + ".json"
 
         self.assertGetNotAllowed(endpoint_url)
-        self.assertPostNotPermitted(endpoint_url, [None])
         self.assertDeleteNotAllowed(endpoint_url)
 
         for contact in Contact.objects.all():

@@ -116,7 +116,7 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
 
         read_url = reverse("orgs.orgimport_read", args=[org_import.uuid])
 
-        self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(read_url, [self.admin2])
         response = self.assertReadFetch(read_url, [self.admin, self.editor], context_object=org_import)
         self.assertContains(response, "Finished successfully")
 

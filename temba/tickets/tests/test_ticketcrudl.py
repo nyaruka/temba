@@ -85,7 +85,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         ticket = self.create_ticket(self.contact, assignee=self.admin, topic=self.support)
 
         # just a placeholder view for frontend components
-        self.assertRequestDisallowed(list_url, [None])
         self.assertListFetch(list_url, [self.editor, self.admin, self.operator, self.agent2, self.agent3])
 
         # link to our ticket within the All folder
@@ -273,7 +272,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("tickets.ticket_update", args=[ticket.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(update_url, [self.operator, self.editor, self.admin], form_fields=["topic"])
 
         user_topic = Topic.objects.create(org=self.org, name="Hot Topic", created_by=self.admin, modified_by=self.admin)
@@ -286,8 +285,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_analytics(self):
         analytics_url = reverse("tickets.ticket_analytics")
-
-        self.assertRequestDisallowed(analytics_url, [None])
 
         # should be able to fetch analytics
         response = self.assertReadFetch(analytics_url, [self.editor, self.admin])
@@ -361,7 +358,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         # agent3 is assigned a ticket in a topic their team doesn't have access to
         self.create_ticket(self.create_contact("Eve"), assignee=self.agent3, topic=self.sales)
 
-        self.assertRequestDisallowed(menu_url, [None])
         self.assertPageMenu(
             menu_url,
             self.admin,
@@ -1096,7 +1092,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         search_url = reverse("tickets.ticket_search")
 
         # search isn't available to agents in topic-restricted teams
-        self.assertRequestDisallowed(search_url, [None, self.agent2])
+        self.assertRequestDisallowed(search_url, [self.agent2])
 
         self.login(self.admin)
 
@@ -1184,7 +1180,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("tickets.ticket_note", args=[ticket.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(update_url, [self.operator, self.editor, self.admin], form_fields=["note"])
 
         self.assertUpdateSubmit(
@@ -1284,7 +1280,7 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
         opened_url = reverse("tickets.ticket_chart", args=["resptime"])
 
         # response times aren't tracked per team so agents can't fetch them
-        self.assertRequestDisallowed(opened_url, [None, self.operator])
+        self.assertRequestDisallowed(opened_url, [self.operator])
 
         self.login(self.admin)
 
@@ -1386,8 +1382,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
 
         leaderboard_url = reverse("tickets.ticket_leaderboard")
 
-        self.assertRequestDisallowed(leaderboard_url, [None])
-
         self.login(self.admin)
 
         response = self.client.get(leaderboard_url + "?since=2024-03-01&until=2024-05-01")
@@ -1434,9 +1428,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_analytics_export(self):
         export_url = reverse("tickets.ticket_analytics_export")
 
-        # raw stats are workspace-wide so agents can't export them
-        self.assertRequestDisallowed(export_url, [None, self.operator])
-
         self.login(self.editor)
 
         response = self.client.get(export_url)
@@ -1455,7 +1446,6 @@ class TicketCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_export(self):
         export_url = reverse("tickets.ticket_export")
 
-        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(
             export_url,
             [self.editor, self.admin],

@@ -46,8 +46,6 @@ class MessagesEndpointTest(APITest):
     def test_endpoint(self, mr_mocks):
         endpoint_url = reverse("api.v2.messages") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
-        self.assertPostNotPermitted(endpoint_url, [None])
         self.assertDeleteNotAllowed(endpoint_url)
 
         joe = self.create_contact("Joe Blow", phone="+250788123123")

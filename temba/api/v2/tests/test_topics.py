@@ -12,8 +12,6 @@ class TopicsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.topics") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         # create some topics

@@ -17,8 +17,6 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(list_url, [None, self.editor, self.operator])
-
         inv1 = Invitation.create(self.org, self.admin, "bob@textit.com", OrgRole.EDITOR)
         inv2 = Invitation.create(self.org, self.admin, "jim@textit.com", OrgRole.OPERATOR, team=self.org.default_team)
 
@@ -47,7 +45,6 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_CHILD_ORGS, Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(create_url, [None, self.operator, self.editor])
         self.assertCreateFetch(create_url, [self.admin], form_fields={"email": None, "role": "E"})
 
         # try submitting without email
@@ -129,8 +126,6 @@ class InvitationCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
-
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator])
 
         response = self.assertDeleteFetch(delete_url, [self.admin], as_modal=True)
         self.assertContains(

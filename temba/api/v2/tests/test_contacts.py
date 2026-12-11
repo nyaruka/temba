@@ -22,10 +22,6 @@ class ContactsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.contacts") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None])
-        self.assertPostNotPermitted(endpoint_url, [None])
-        self.assertDeleteNotPermitted(endpoint_url, [None, self.operator])
-
         # create some more contacts (in addition to Joe and Frank)
         contact1 = self.create_contact(
             "Ann", phone="0788000001", language="fra", fields={"nickname": "Annie", "gender": "female"}

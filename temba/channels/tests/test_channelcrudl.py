@@ -45,7 +45,6 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
     def test_list(self):
         list_url = reverse("channels.channel_list")
-        self.assertRequestDisallowed(list_url, [None, self.operator])
 
         # editors can see the list but can't add channels
         response = self.assertListFetch(list_url, [self.editor], context_objects=[])
@@ -149,8 +148,6 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_claim(self):
         # the old claim pages open the picker on the list page
         for claim_url in (reverse("channels.channel_claim"), reverse("channels.channel_claim_all")):
-            self.assertRequestDisallowed(claim_url, [None, self.operator, self.editor])
-
             self.login(self.admin)
             response = self.client.get(claim_url)
             self.assertEqual(302, response.status_code)
@@ -220,9 +217,6 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_configuration(self):
         config_url = reverse("channels.channel_configuration", args=[self.ex_channel.uuid])
 
-        # can't view configuration if not logged in
-        self.assertRequestDisallowed(config_url, [None, self.operator, self.editor])
-
         self.login(self.admin)
 
         response = self.client.get(config_url)
@@ -259,7 +253,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         vonage_url = reverse("channels.channel_update", args=[vonage_channel.id])
         telegram_url = reverse("channels.channel_update", args=[telegram_channel.id])
 
-        self.assertRequestDisallowed(android_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(android_url, [self.admin2])
 
         # fields shown depend on scheme and role
         self.assertUpdateFetch(
@@ -422,7 +416,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         webchat_channel = self.create_channel("CHP", "WebChat", "123")
         webchat_logs_url = reverse("channels.channel_logs_list", args=[webchat_channel.uuid])
 
-        self.assertRequestDisallowed(logs_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin2])
 
         # requested as a page, it redirects to the channel's page with the logs sheet open
         self.login(self.admin)
@@ -439,7 +433,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.client.defaults["HTTP_X_TEMBA_SHEET"] = "1"
 
-        self.assertRequestDisallowed(logs_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin2])
 
         # in a sheet it's a shell for the log list, which fetches the logs itself
         response = self.assertReadFetch(logs_url, [self.admin], context_object=channel)
@@ -477,7 +471,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         webchat_channel = self.create_channel("CHP", "WebChat", "123")
         webchat_log_url = reverse("channels.channel_logs_read", args=[webchat_channel.uuid, "log", log1.uuid])
 
-        self.assertRequestDisallowed(log1_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(log1_url, [self.admin2])
 
         # requested as a page, it redirects to the channel's page with the logs sheet open on the log
         self.login(self.admin)
@@ -489,7 +483,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.client.defaults["HTTP_X_TEMBA_SHEET"] = "1"
 
-        self.assertRequestDisallowed(log1_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(log1_url, [self.admin2])
         response = self.assertReadFetch(log1_url, [self.admin], context_object=self.channel)
         self.assertIsNone(response.context["msg"])
         self.assertIsNone(response.context["call"])
@@ -567,7 +561,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
         logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", msg1.uuid])
 
-        self.assertRequestDisallowed(logs_url, [None, self.editor, self.operator, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin2])
         response = self.assertReadFetch(logs_url, [self.admin], context_object=self.channel)
         self.assertEqual(3, len(response.context["logs"]))
         self.assertEqual("https://foo.bar/send1", response.context["logs"][0]["http_logs"][0]["url"])
@@ -593,11 +587,11 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         )
 
         logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "msg", org2_msg2.uuid])
-        self.assertRequestDisallowed(logs_url, [None, self.editor, self.operator, self.admin, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin, self.admin2])
 
         # including when requested as a page
         del self.client.defaults["HTTP_X_TEMBA_SHEET"]
-        self.assertRequestDisallowed(logs_url, [None, self.editor, self.operator, self.admin, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin, self.admin2])
 
     def test_logs_call(self):
         self.client.defaults["HTTP_X_TEMBA_SHEET"] = "1"  # logs show in a sheet
@@ -657,7 +651,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
 
         logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "call", call1.uuid])
 
-        self.assertRequestDisallowed(logs_url, [None, self.editor, self.operator, self.admin2])
+        self.assertRequestDisallowed(logs_url, [self.admin2])
         response = self.assertReadFetch(logs_url, [self.admin], context_object=self.channel)
         self.assertEqual(2, len(response.context["logs"]))
         self.assertEqual("https://foo.bar/call1", response.context["logs"][0]["http_logs"][0]["url"])
@@ -667,7 +661,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         call2.org = self.org2
         call2.save(update_fields=("org",))
         call2_logs_url = reverse("channels.channel_logs_read", args=[self.channel.uuid, "call", call2.uuid])
-        self.assertRequestDisallowed(call2_logs_url, [None, self.editor, self.operator, self.admin, self.admin2])
+        self.assertRequestDisallowed(call2_logs_url, [self.admin, self.admin2])
 
         # requested as a page, the call's logs redirect to the channel's page with the logs sheet open on them
         del self.client.defaults["HTTP_X_TEMBA_SHEET"]
@@ -677,7 +671,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(f"{read_url}?{urlencode({'sheet': 'logs', 'item': logs_url})}", response.url)
 
         # unless the call is in a different workspace
-        self.assertRequestDisallowed(call2_logs_url, [None, self.editor, self.operator, self.admin, self.admin2])
+        self.assertRequestDisallowed(call2_logs_url, [self.admin, self.admin2])
 
     def test_delete(self):
         delete_url = reverse("channels.channel_delete", args=[self.ex_channel.uuid])
@@ -686,7 +680,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
         # it's deleted from its edit dialog
         self.assertContains(self.requestView(update_url, self.admin), delete_url)
 
-        self.assertRequestDisallowed(delete_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(delete_url, [self.admin2])
 
         response = self.assertDeleteFetch(delete_url, [self.admin])
         self.assertContains(response, "You are about to delete")

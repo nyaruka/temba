@@ -12,8 +12,6 @@ class GlobalsEndpointTest(APITest):
     def test_endpoint(self):
         endpoint_url = reverse("api.v2.globals") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         # create some globals

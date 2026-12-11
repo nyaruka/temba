@@ -42,7 +42,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         FlowLabel.create(self.org, self.admin, "Important")
 
-        self.assertRequestDisallowed(menu_url, [None, self.operator])
         self.assertPageMenu(
             menu_url,
             self.admin,
@@ -109,7 +108,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         create_url = reverse("flows.flow_create")
         self.create_flow("Registration")
 
-        self.assertRequestDisallowed(create_url, [None, self.operator])
         response = self.assertCreateFetch(
             create_url,
             [self.editor, self.admin],
@@ -446,7 +444,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
             actual = list(flow.triggers.filter(trigger_type="K", deleted_on=None).values("keywords", "is_archived"))
             self.assertCountEqual(actual, expected)
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -561,7 +559,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow = self.create_flow("IVR Test", flow_type=Flow.TYPE_VOICE)
         update_url = reverse("flows.flow_update", args=[flow.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url,
             [self.editor, self.admin],
@@ -610,7 +608,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("flows.flow_update", args=[flow.uuid])
 
         # we should only see name and contact creation option on form
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=["name"])
 
         # update name and contact creation option to be per login
@@ -624,7 +622,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         update_url = reverse("flows.flow_update", args=[flow.uuid])
 
         # we should only see name on form
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=["name"])
 
         # update name and contact creation option to be per login
@@ -652,7 +650,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         list_url = reverse("flows.flow_list")
 
-        self.assertRequestDisallowed(list_url, [None, self.operator])
         self.assertListFetch(list_url, [self.editor, self.admin])
 
         # try to archive flow used by campaign
@@ -901,7 +898,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(1, revisions[1].revision)
         self.assertEqual("11.12", revisions[1].spec_version)
 
-        self.assertRequestDisallowed(revisions_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(revisions_url, [self.admin2])
         response = self.assertReadFetch(revisions_url, [self.editor, self.admin])
         self.assertEqual(
             [
@@ -1623,7 +1620,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow = self.create_flow("Test")
         start_url = f"{reverse('flows.flow_start', args=[])}?flow={flow.id}"
 
-        self.assertRequestDisallowed(start_url, [None, self.operator])
         self.assertUpdateFetch(start_url, [self.editor, self.admin], form_fields=["flow", "contact_search"])
 
         # create flow start with a query
@@ -1855,7 +1851,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         seg1_url = reverse("flows.flow_recent_contacts", args=[flow.uuid, node1_exit1_uuid, node2_uuid])
 
         # nothing set in valkey just means empty list
-        self.assertRequestDisallowed(seg1_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(seg1_url, [self.admin2])
         response = self.assertReadFetch(seg1_url, [self.editor, self.admin])
         self.assertEqual([], response.json())
 
@@ -1895,8 +1891,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         # chart URL with a result key
         chart_url = reverse("flows.flow_result_chart", args=[flow1.uuid, "color"])
-
-        self.assertRequestDisallowed(chart_url, [None, self.operator])
 
         # check with no data
         response = self.assertReadFetch(chart_url, [self.editor, self.admin])
@@ -1939,7 +1933,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         results_url = reverse("flows.flow_results", args=[flow.uuid])
 
-        self.assertRequestDisallowed(results_url, [None, self.operator])
         self.assertReadFetch(results_url, [self.editor, self.admin])
 
         flow.soft_delete(self.admin)
@@ -1953,9 +1946,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         flow1 = self.create_flow("Test 1")
         timeline_url = reverse("flows.flow_engagement_timeline", args=[flow1.uuid])
-
-        # check permissions
-        self.assertRequestDisallowed(timeline_url, [None, self.operator])
 
         # empty timeline
         response = self.requestView(timeline_url, self.admin).json()
@@ -1989,9 +1979,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         flow1 = self.create_flow("Test 1")
         progress_url = reverse("flows.flow_engagement_progress", args=[flow1.uuid])
-
-        # check permissions
-        self.assertRequestDisallowed(progress_url, [None, self.operator])
 
         # empty progress
         response = self.requestView(progress_url, self.admin)
@@ -2032,9 +2019,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         flow1 = self.create_flow("Test 1")
         dow_url = reverse("flows.flow_engagement_dow", args=[flow1.uuid])
-
-        # check permissions
-        self.assertRequestDisallowed(dow_url, [None, self.operator])
 
         # empty dow
         response = self.requestView(dow_url, self.admin)
@@ -2078,9 +2062,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         flow1 = self.create_flow("Test 1")
         hod_url = reverse("flows.flow_engagement_hod", args=[flow1.uuid])
-
-        # check permissions
-        self.assertRequestDisallowed(hod_url, [None, self.operator])
 
         # empty hod
         response = self.requestView(hod_url, self.admin)
@@ -2157,8 +2138,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow2.tallies.create(scope=seg2, count=6)
 
         activity_url = reverse("flows.flow_activity", args=[flow1.uuid])
-
-        self.assertRequestDisallowed(activity_url, [None, self.operator])
 
         response = self.assertReadFetch(activity_url, [self.editor, self.admin])
         self.assertEqual(
@@ -2359,7 +2338,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         testers = self.create_group("Testers", contacts=[])
         gender = self.create_field("gender", "Gender")
 
-        self.assertRequestDisallowed(export_url, [None, self.operator])
         response = self.assertUpdateFetch(
             export_url + f"?ids={flow1.id},{flow2.id}",
             [self.editor, self.admin],
@@ -2543,7 +2521,7 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
         flow1_delete_url = reverse("flows.flow_delete", args=[child.uuid])
         flow2_delete_url = reverse("flows.flow_delete", args=[parent.uuid])
 
-        self.assertRequestDisallowed(flow1_delete_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(flow1_delete_url, [self.admin2])
         self.assertDeleteFetch(flow1_delete_url, [self.editor, self.admin])
         self.assertDeleteSubmit(flow1_delete_url, self.admin, object_deactivated=child, success_status=200)
 
@@ -2596,9 +2574,6 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
 
         interrupt_url = reverse("flows.flow_interrupt", args=[flow.uuid])
         other_org_interrupt_url = reverse("flows.flow_interrupt", args=[other_org_flow.uuid])
-
-        # anonymous and agents should not have access
-        self.assertRequestDisallowed(interrupt_url, [None, self.operator])
 
         # can't interrupt flow in other org
         self.assertRequestDisallowed(other_org_interrupt_url, [self.admin])

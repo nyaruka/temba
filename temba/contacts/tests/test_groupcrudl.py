@@ -126,7 +126,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("contacts.contactgroup_update", args=[manual.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
 
         self.assertUpdateFetch(update_url, [self.editor, self.admin], form_fields=("name",))
 
@@ -257,7 +257,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
 
         usages_url = reverse("contacts.contactgroup_usages", args=[group.uuid])
 
-        self.assertRequestDisallowed(usages_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(usages_url, [self.admin2])
         response = self.assertReadFetch(usages_url, [self.editor, self.admin], context_object=group)
 
         self.assertEqual(
@@ -312,7 +312,7 @@ class ContactGroupCRUDLTest(TembaTest, CRUDLTestMixin):
         delete_group3_url = reverse("contacts.contactgroup_delete", args=[group3.uuid])
         delete_group4_url = reverse("contacts.contactgroup_delete", args=[group4.uuid])
 
-        self.assertRequestDisallowed(delete_group1_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(delete_group1_url, [self.admin2])
 
         # a group with no dependents can be deleted
         response = self.assertDeleteFetch(delete_group1_url, [self.editor, self.admin])

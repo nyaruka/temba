@@ -15,8 +15,6 @@ class FlowStartsEndpointTest(APITest):
     def test_endpoint(self, mr_mocks):
         endpoint_url = reverse("api.v2.flow_starts") + ".json"
 
-        self.assertGetNotPermitted(endpoint_url, [None, self.operator])
-        self.assertPostNotPermitted(endpoint_url, [None, self.operator])
         self.assertDeleteNotAllowed(endpoint_url)
 
         flow = self.create_flow("Test")

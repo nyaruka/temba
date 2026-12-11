@@ -154,7 +154,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
     def test_workspace(self):
         workspace_url = reverse("orgs.org_workspace")
 
-        self.assertRequestDisallowed(workspace_url, [None, self.operator])
         response = self.assertListFetch(workspace_url, [self.editor, self.admin])
 
         # make sure we have the appropriate number of sections
@@ -708,7 +707,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.save(update_fields=("features",))
 
         # since we can only create new orgs, we don't show type as an option
-        self.assertRequestDisallowed(create_url, [None, self.editor, self.operator])
         self.assertCreateFetch(create_url, [self.admin], form_fields=["name", "timezone"])
 
         # try to submit an empty form
@@ -756,7 +754,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org2.save(update_fields=("features",))
 
         # since we can only create child orgs, we don't show type as an option
-        self.assertRequestDisallowed(create_url, [None, self.editor, self.operator])
         self.assertCreateFetch(create_url, [self.admin], form_fields=["name", "timezone"])
 
         # try to submit an empty form
@@ -808,7 +805,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org2.save(update_fields=("features",))
 
         # because we can create both new orgs and child orgs, type is an option
-        self.assertRequestDisallowed(create_url, [None, self.editor, self.operator])
         self.assertCreateFetch(create_url, [self.admin], form_fields=["type", "name", "timezone"])
 
         # create new org
@@ -890,7 +886,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("orgs.org_update", args=[child1.id])
 
-        self.assertRequestDisallowed(update_url, [None, self.editor, self.operator, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
         self.assertUpdateFetch(
             update_url, [self.admin], form_fields=["name", "timezone", "date_format", "language"], choose_org=self.org
         )
@@ -916,7 +912,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         child = self.org.create_new(self.admin, "Child Workspace", self.org.timezone, as_child=True)
         delete_url = reverse("orgs.org_delete", args=[child.id])
 
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator, self.admin2])
+        self.assertRequestDisallowed(delete_url, [self.admin2])
         self.assertDeleteFetch(delete_url, [self.admin], choose_org=self.org)
 
         # schedule for deletion
@@ -1188,7 +1184,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual("English", response.context["primary_lang"])
         self.assertEqual([], response.context["other_langs"])
 
-        self.assertRequestDisallowed(langs_url, [None, self.editor, self.operator])
+        self.assertRequestDisallowed(langs_url, [self.editor, self.operator])
         self.assertUpdateFetch(langs_url, [self.admin], form_fields=["primary_lang", "other_langs", "input_collation"])
 
         # initial should do a match on code only
@@ -1286,8 +1282,6 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
         # not visible to editor users tho
         response = self.requestView(workspace_url, self.editor)
         self.assertNotContains(response, "Prometheus")
-
-        self.assertRequestDisallowed(prometheus_url, [self.editor, self.operator])
 
         # enable it...
         self.requestView(prometheus_url, self.admin, post_data={})

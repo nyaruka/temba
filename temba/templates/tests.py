@@ -315,7 +315,6 @@ class TemplateCRUDLTest(CRUDLTestMixin, TembaTest):
             org=self.org2,
         )
 
-        self.assertRequestDisallowed(list_url, [None, self.operator])
         response = self.assertListFetch(list_url, [self.editor, self.admin], context_objects=[template2, template1])
 
         self.assertContains(response, "goodbye")
@@ -384,7 +383,7 @@ class TemplateCRUDLTest(CRUDLTestMixin, TembaTest):
 
         read_url = reverse("templates.template_read", args=[template1.uuid])
 
-        self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
+        self.assertRequestDisallowed(read_url, [self.admin2])
         response = self.assertReadFetch(read_url, [self.editor, self.admin], context_object=template1)
 
         self.assertContains(response, "Hello <code>{{1}}</code>")
@@ -429,8 +428,6 @@ class TemplateCRUDLTest(CRUDLTestMixin, TembaTest):
         )
 
         sync_templates_url = reverse("templates.template_refresh")
-
-        self.assertRequestDisallowed(sync_templates_url, [None, self.operator])
 
         self.login(self.admin)
 

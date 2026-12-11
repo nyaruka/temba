@@ -18,8 +18,6 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(create_url, [None, self.operator, self.editor])
-
         self.assertCreateFetch(create_url, [self.admin], form_fields={"name": None, "all_topics": True, "topics": None})
 
         sales = Topic.create(self.org, self.admin, "Sales")
@@ -117,7 +115,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
 
         update_url = reverse("tickets.team_update", args=[team.uuid])
 
-        self.assertRequestDisallowed(update_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(update_url, [self.admin2])
 
         self.assertUpdateFetch(
             update_url, [self.admin], form_fields={"name": "Sales", "all_topics": False, "topics": [sales]}
@@ -187,7 +185,7 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
 
         delete_url = reverse("tickets.team_delete", args=[team1.uuid])
 
-        self.assertRequestDisallowed(delete_url, [None, self.operator, self.editor, self.admin2])
+        self.assertRequestDisallowed(delete_url, [self.admin2])
 
         # deleting blocked for team with operators
         response = self.assertDeleteFetch(delete_url, [self.admin])
@@ -230,8 +228,6 @@ class TeamCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
-
-        self.assertRequestDisallowed(list_url, [None, self.operator, self.editor])
 
         self.assertListFetch(list_url, [self.admin], context_objects=[self.org.default_team, team2, team1])
         self.assertContentMenu(list_url, self.admin, ["New"])

@@ -28,8 +28,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(list_url, [None, self.editor, self.operator])
-
         response = self.assertListFetch(
             list_url, [self.admin], context_objects=[self.admin, self.editor, self.operator]
         )
@@ -66,8 +64,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         self.org.features = [Org.FEATURE_TEAMS]
         self.org.save(update_fields=("features",))
 
-        self.assertRequestDisallowed(team_url, [None, self.editor, self.operator])
-
         self.assertListFetch(team_url, [self.admin], context_objects=[self.operator])
         self.assertContentMenu(team_url, self.admin, [])  # because it's a system team
 
@@ -99,8 +95,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
-
-        self.assertRequestDisallowed(update_url, [None, self.editor, self.operator])
 
         # agent form includes permission fields
         self.assertUpdateFetch(
@@ -201,8 +195,6 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.org.features = [Org.FEATURE_USERS]
         self.org.save(update_fields=("features",))
-
-        self.assertRequestDisallowed(delete_url, [None, self.editor, self.operator])
 
         # check can't delete user not in the current org
         self.assertRequestDisallowed(reverse("orgs.user_delete", args=[self.admin2.id]), [self.admin])
