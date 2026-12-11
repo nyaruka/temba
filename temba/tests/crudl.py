@@ -1,5 +1,7 @@
 from abc import abstractmethod
+from http.cookies import SimpleCookie
 
+from django.conf import settings
 from django.db.models import QuerySet
 from django.forms import model_to_dict
 from django.http import Http404
@@ -22,10 +24,17 @@ class CRUDLTestMixin:
         msg_prefix = f"{method} {url} as {user_name}"
         pre_msg_prefix = f"before {msg_prefix}"
 
-        self.client.logout()
+        if user and self._reuse_login(user, choose_org):
+            # as good as a fresh login, which logging out and in again for every request would only repeat
+            session_cookie = self.client.cookies[settings.SESSION_COOKIE_NAME]
+            self.client.cookies = SimpleCookie()
+            self.client.cookies[settings.SESSION_COOKIE_NAME] = session_cookie.value
+        else:
+            self.client.logout()
 
-        if user:
-            self.login(user, choose_org=choose_org)
+            if user:
+                self.login(user, choose_org=choose_org)
+                self._last_login = (user, choose_org, self.client.session.session_key, dict(self.client.session))
 
         for check in checks:
             check.pre_check(self, pre_msg_prefix)
@@ -36,6 +45,25 @@ class CRUDLTestMixin:
             check.check(self, response, msg_prefix)
 
         return response
+
+    def _reuse_login(self, user, choose_org) -> bool:
+        """
+        Whether the last login made by requestView is still in place exactly as it was made, i.e. as the same user
+        with the same org and nothing since having changed the session
+        """
+        last = getattr(self, "_last_login", None)
+        if not last or last[0] != user or last[1] != choose_org or not user.is_active:
+            return False
+
+        # e.g. a password change since, which ends the user's sessions
+        if last[3].get("_auth_user_hash") != user.get_session_auth_hash():
+            return False
+
+        cookie = self.client.cookies.get(settings.SESSION_COOKIE_NAME)
+        if not cookie or cookie.value != last[2]:
+            return False
+
+        return dict(self.client.session) == last[3]
 
     def process_wizard(self, view_name, url, form_data):
         response = None

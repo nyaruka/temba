@@ -1,6 +1,7 @@
 # parallel test workers import this module before django.setup() runs, so it can't import (or live in a package
 # that imports) anything requiring the app registry, e.g. models or temba.tests
 
+import gc
 import io
 import multiprocessing
 import multiprocessing.util
@@ -18,6 +19,8 @@ from django.conf import settings
 from django.core.cache import caches
 from django.core.files.storage import storages
 from django.core.management import call_command
+from django.core.signals import setting_changed
+from django.test import client
 from django.test.runner import DiscoverRunner, ParallelTestSuite, _init_worker
 
 # Each test process - a serial run, or each worker of a parallel one - claims a slot: one of the valkey databases in
@@ -213,6 +216,50 @@ def create_slot_storage():
     call_command("create_buckets", stdout=io.StringIO())
 
 
+class SharedClientHandler(client.ClientHandler):
+    """
+    Loads the middleware chain once and shares it between test clients, as a server shares it between requests,
+    rather than every test's client loading its own - which WhiteNoise makes slow by indexing every static file
+    when it's loaded. Changing any setting drops the shared chain, as middleware can read settings when it's loaded.
+    """
+
+    _shared = {}  # thread-safe: only test processes use it, each from its main thread
+
+    def load_middleware(self, is_async=False):
+        if is_async not in self._shared:
+            super().load_middleware(is_async)
+            self._shared[is_async] = (
+                self._view_middleware,
+                self._template_response_middleware,
+                self._exception_middleware,
+                self._middleware_chain,
+            )
+        else:
+            (
+                self._view_middleware,
+                self._template_response_middleware,
+                self._exception_middleware,
+                self._middleware_chain,
+            ) = self._shared[is_async]
+
+
+def _drop_shared_middleware(**kwargs):
+    SharedClientHandler._shared.clear()
+
+
+def prepare_test_process():
+    """
+    Readies this process to run tests once it's set up
+    """
+
+    client.ClientHandler = SharedClientHandler
+    setting_changed.connect(_drop_shared_middleware)
+
+    # everything so far (modules, settings, app registry etc) lives as long as the process, so stop the garbage
+    # collector from walking it all every time it runs, e.g. when an export collects explicitly
+    gc.freeze()
+
+
 def _temba_init_worker(counter, *args, **kwargs):
     """
     Django's own worker init gives each parallel test worker its own clone of the test database. This extends that
@@ -223,6 +270,7 @@ def _temba_init_worker(counter, *args, **kwargs):
 
     use_slot(claim_slot())
     create_slot_storage()
+    prepare_test_process()
 
 
 class TembaParallelTestSuite(ParallelTestSuite):
@@ -250,6 +298,7 @@ class TembaTestRunner(DiscoverRunner):
         # workers create their own)
         if not isinstance(suite, ParallelTestSuite):
             create_slot_storage()
+            prepare_test_process()
 
         return super().run_suite(suite, **kwargs)
 
