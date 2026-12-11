@@ -1,5 +1,4 @@
 import threading
-import time
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
@@ -49,7 +48,7 @@ class UntrustedSessionTest(TembaTest):
 
         self.proxy = HTTPServer(("127.0.0.1", 0), self.ProxyHandler)
         self.proxy.requested = []
-        threading.Thread(target=self.proxy.serve_forever).start()
+        threading.Thread(target=self.proxy.serve_forever, kwargs={"poll_interval": 0.01}).start()
 
     def tearDown(self):
         super().tearDown()
@@ -100,13 +99,13 @@ class HttpLogTest(TembaTest):
         super().setUp()
 
         self.server = HTTPServer(("", 0), HttpLogTest.TestHandler)
-        threading.Thread(target=self.server.serve_forever).start()
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}).start()
 
     def tearDown(self):
         super().tearDown()
 
         self.server.shutdown()
-        time.sleep(0.5)
+        self.server.server_close()
 
     def test_from_response(self):
         response = requests.get(f"http://127.0.0.1:{self.server.server_port}/foo")

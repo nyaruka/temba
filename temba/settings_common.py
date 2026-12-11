@@ -207,9 +207,15 @@ TEMPLATES = [
                 "temba.context_processors.config",
                 "temba.orgs.views.context_processors.org_perms_processor",
             ],
+            # parsed templates are cached for the life of the process, which naming loaders turns off unless asked for
             "loaders": [
-                "django.template.loaders.filesystem.Loader",
-                "django.template.loaders.app_directories.Loader",
+                (
+                    "django.template.loaders.cached.Loader",
+                    [
+                        "django.template.loaders.filesystem.Loader",
+                        "django.template.loaders.app_directories.Loader",
+                    ],
+                )
             ],
         },
     }

@@ -1,3 +1,8 @@
+## v26.3.276 (2026-12-11)
+ * Read daily incoming message flow tallies only in their msgsin:date@ form
+ * Stop using ContactField.agent_access and delete the Agents auth group
+ * Fix the reason given for agent_access's default and test it
+
 ## v26.3.275 (2026-12-10)
  * Merge daily incoming message flow tallies into the msgsin:date@ form
  * Rename Agent user role to Operator and add operator_access alongside agent_access

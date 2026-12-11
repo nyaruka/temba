@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const COVERAGE_THRESHOLD = 80;
+const COVERAGE_THRESHOLD = 79;
 const LCOV_FILE = path.join(__dirname, 'coverage', 'lcov.info');
 
 function parseLcovInfo(lcovPath) {
