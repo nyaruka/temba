@@ -115,8 +115,8 @@ jobs:
           push: filter
           refFilterForPush: refs/heads/main
           eventFilterForPush: push
-          # collecting coverage more than triples the time the tests take, so it's only collected, and its threshold
-          # checked, on main
+          # collecting coverage adds over half again to the time the tests take, so it's only collected, and its
+          # threshold checked, on main
           runCmd: |
             set -e
             bun install --frozen-lockfile
