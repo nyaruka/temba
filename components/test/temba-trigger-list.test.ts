@@ -212,6 +212,20 @@ describe('temba-trigger-list', () => {
     expect(
       list.shadowRoot.querySelector('.details .lead-in').textContent.trim()
     ).to.equal('matches');
+
+    (list as any).items = [
+      trigger({ match_type: 'P', keywords: ['talk to sales'] })
+    ];
+    list.requestUpdate();
+    await list.updateComplete;
+    expect(
+      list.shadowRoot.querySelector('.details .lead-in').textContent.trim()
+    ).to.equal('contains');
+    expect(
+      list.shadowRoot
+        .querySelector('temba-label[type="keyword"]')
+        .textContent.trim()
+    ).to.equal('talk to sales');
   });
 
   it('renders the schedule display, or not-scheduled when paused', async () => {

@@ -2,6 +2,8 @@
 
 {% if trigger.match_type == "F" %}
   {% trans "A message that starts with" %}
+{% elif trigger.match_type == "P" %}
+  {% trans "A message that contains the phrase" %}
 {% else %}
   {% trans "A message that matches" %}
 {% endif %}
