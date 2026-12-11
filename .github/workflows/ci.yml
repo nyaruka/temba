@@ -234,9 +234,9 @@ jobs:
           uv run python manage.py compilemessages --ignore='.venv' --ignore='node_modules'
 
       # the test database is migrated from scratch under coverage, which is what covers the migrations' own code.
-      # Workers spend much of their time waiting on the services, so there are more of them than cores.
+      # One worker per core: the services run on the same machine, so more workers only compete with them.
       - name: Run tests
-        run: uv run coverage run manage.py test --keepdb --noinput --verbosity=2 --parallel 8
+        run: uv run coverage run manage.py test --keepdb --noinput --verbosity=2 --parallel 4
 
       - name: Coverage report
         run: |
