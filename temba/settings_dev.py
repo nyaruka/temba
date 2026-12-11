@@ -76,3 +76,9 @@ warnings.filterwarnings(
 # Make our sitestatic URL be our static URL on development
 # -----------------------------------------------------------------------------------
 STATIC_URL = "/static/"
+
+# -----------------------------------------------------------------------------------
+# Outside of tests, re-read templates on every render so edits show without a restart
+# -----------------------------------------------------------------------------------
+if not TESTING:
+    TEMPLATES[0]["OPTIONS"]["loaders"] = TEMPLATES[0]["OPTIONS"]["loaders"][0][1]

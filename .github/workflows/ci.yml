@@ -54,29 +54,75 @@ jobs:
           echo "components=$components" >> "$GITHUB_OUTPUT"
           echo "temba=$temba" >> "$GITHUB_OUTPUT"
 
+  check-components:
+    name: Check Components
+    needs: changes
+    if: needs.changes.outputs.components == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # to build from the test job's cached image (see below), which only works without a login if it's public
+      - name: Log in to the container registry
+        uses: docker/login-action@v3
+        continue-on-error: true
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check in dev container
+        uses: devcontainers/ci@v0.3
+        with:
+          configFile: components/.github/devcontainer/devcontainer.json
+          imageName: ghcr.io/${{ github.repository }}-components-ci
+          cacheFrom: ghcr.io/${{ github.repository }}-components-ci
+          push: never
+          # the devcontainer's workspaceFolder is already components/
+          runCmd: bun install --frozen-lockfile && bun run check
+
   test-components:
     name: Test Components
     needs: changes
     if: needs.changes.outputs.components == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Build and test in dev container
+      - name: Log in to the container registry
+        uses: docker/login-action@v3
+        continue-on-error: true
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # the image is built from the one main last pushed, so it's only rebuilt when its definition changes
+      - name: Test in dev container
         uses: devcontainers/ci@v0.3
         with:
           configFile: components/.github/devcontainer/devcontainer.json
-          # the devcontainer's workspaceFolder is already components/
-          runCmd: bun install --frozen-lockfile && bun run validate
-          push: never
+          imageName: ghcr.io/${{ github.repository }}-components-ci
+          cacheFrom: ghcr.io/${{ github.repository }}-components-ci
+          push: filter
+          refFilterForPush: refs/heads/main
+          eventFilterForPush: push
+          runCmd: bun install --frozen-lockfile && bun run test:coverage && bun run check-coverage
           # screenshot tests render dates so keep the timezone pinned
           env: |
             CI=true
             TZ=UTC
 
-  test-django:
-    name: Test Django
+  check-django:
+    name: Check Django
     needs: changes
     if: needs.changes.outputs.temba == 'true'
     runs-on: ubuntu-latest
@@ -87,6 +133,57 @@ jobs:
       node-version: '20'
       bun-version: '1.3.14'
       DJANGO_SETTINGS_MODULE: temba.settings_dev
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install Linux packages
+        run: |
+          apt update
+          apt install -y --no-install-recommends gettext
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9.0.0
+
+      - name: Install Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.node-version }}
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.bun-version }}
+
+      - name: Initialize environment
+        run: |
+          uv venv
+          uv sync --frozen
+
+      - name: Run checks
+        run: |
+          # test that everything is well formatted, no missing migrations etc
+          uv run python code_check.py --debug
+          # check we can collect and compress all static files
+          uv run python manage.py collectstatic --noinput --verbosity=0
+          uv run python manage.py compress --extension=".html" --settings=temba.settings_compress
+          # collectstatic writes .gz/.br siblings for what it collects, but the compressor bundles are written
+          # after it, so they need their own pass - without it WhiteNoise serves them uncompressed
+          uv run python -m whitenoise.compress sitestatic
+
+  test-django:
+    name: Test Django
+    needs: changes
+    if: needs.changes.outputs.temba == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: python:3.14-trixie
+
+    env:
+      DJANGO_SETTINGS_MODULE: temba.settings_dev
+      # far less overhead than the default tracer for the same measurements
+      COVERAGE_CORE: sysmon
 
     services:
       valkey:
@@ -130,34 +227,14 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v9.0.0
 
-      - name: Install Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.node-version }}
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.bun-version }}
-
       - name: Initialize environment
         run: |
           uv venv
           uv sync --frozen
           uv run python manage.py compilemessages --ignore='.venv' --ignore='node_modules'
-          uv run python manage.py migrate
 
-      - name: Run pre-test checks
-        run: |
-          # test that everything is well formatted, no missing migrations etc
-          uv run python code_check.py --debug
-          # check we can collect and compress all static files
-          uv run python manage.py collectstatic --noinput --verbosity=0
-          uv run python manage.py compress --extension=".html" --settings=temba.settings_compress
-          # collectstatic writes .gz/.br siblings for what it collects, but the compressor bundles are written
-          # after it, so they need their own pass - without it WhiteNoise serves them uncompressed
-          uv run python -m whitenoise.compress sitestatic
-
+      # the test database is migrated from scratch under coverage, which is what covers the migrations' own code.
+      # One worker per core: the services run on the same machine, so more workers only compete with them.
       - name: Run tests
         run: uv run coverage run manage.py test --keepdb --noinput --verbosity=2 --parallel 4
 
