@@ -1,8 +1,28 @@
+import { msg } from '@lit/localize';
+import { CustomEventType } from '../interfaces';
 import type { Sheet } from './Sheet';
 
 const SHARED = 'temba-sheet[data-shared]';
 
-let closesOnHistory = false;
+const MESSAGE_LOG_PARAM = 'message-log';
+const ID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const MESSAGE_LOG_PATH = new RegExp(
+  `^/channels/channel/logs/${ID}/(?:msg|call)/${ID}/$`
+);
+
+const setMessageLogParam = (endpoint: string | null): void => {
+  const url = new URL(window.location.href);
+  if (endpoint) {
+    url.searchParams.set(MESSAGE_LOG_PARAM, endpoint);
+  } else {
+    url.searchParams.delete(MESSAGE_LOG_PARAM);
+  }
+  // Keep the host page's SPA and list history state.
+  window.history.replaceState(window.history.state, '', url);
+};
+
+const readMessageLogParam = (): string | null =>
+  new URLSearchParams(window.location.search).get(MESSAGE_LOG_PARAM);
 
 /** The sheet shared by links which open in one, over whatever page is showing */
 const getSharedSheet = (): Sheet => {
@@ -11,17 +31,45 @@ const getSharedSheet = (): Sheet => {
     sheet = document.createElement('temba-sheet') as Sheet;
     sheet.setAttribute('data-shared', '');
     document.body.appendChild(sheet);
-  }
-
-  // it outlives the page it was opened over, so going back or forward closes it
-  if (!closesOnHistory) {
-    closesOnHistory = true;
-    window.addEventListener('popstate', () =>
-      (document.querySelector(SHARED) as Sheet)?.close()
-    );
+    sheet.addEventListener(CustomEventType.DialogHidden, (event) => {
+      if (
+        event.target === sheet &&
+        sheet.hasAttribute('data-message-log') &&
+        sheet.current?.endpoint === readMessageLogParam()
+      ) {
+        setMessageLogParam(null);
+      }
+    });
   }
   return sheet;
 };
+
+const restoreMessageLog = (event?: Event): void => {
+  const endpoint = readMessageLogParam();
+  const sheet = document.querySelector(SHARED) as Sheet;
+  if (endpoint && MESSAGE_LOG_PATH.test(endpoint)) {
+    const logSheet = getSharedSheet();
+    logSheet.setAttribute('data-message-log', '');
+    if (!logSheet.open || logSheet.current?.endpoint !== endpoint) {
+      logSheet.showTitled(endpoint, msg('Channel log'));
+    }
+  } else if (
+    event?.type === 'popstate' ||
+    sheet?.hasAttribute('data-message-log')
+  ) {
+    sheet?.close();
+  }
+};
+
+window.addEventListener('popstate', restoreMessageLog);
+document.addEventListener('temba-spa-ready', restoreMessageLog, true);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', restoreMessageLog, {
+    once: true
+  });
+} else {
+  queueMicrotask(restoreMessageLog);
+}
 
 /**
  * A click handler for a link to a view which opens in a sheet elsewhere, e.g.
@@ -41,8 +89,28 @@ export const openLinkInSheet = (event: MouseEvent): void => {
   }
   const link = event.currentTarget as HTMLAnchorElement;
   event.preventDefault();
-  getSharedSheet().showTitled(
-    link.getAttribute('href'),
+  const endpoint = link.getAttribute('href');
+  const sheet = getSharedSheet();
+  const share =
+    MESSAGE_LOG_PATH.test(endpoint) &&
+    event
+      .composedPath()
+      .some(
+        (node) =>
+          node instanceof Element &&
+          node.hasAttribute('data-share-message-logs')
+      );
+  if (share) {
+    setMessageLogParam(endpoint);
+  } else if (
+    sheet.hasAttribute('data-message-log') &&
+    sheet.current?.endpoint === readMessageLogParam()
+  ) {
+    setMessageLogParam(null);
+  }
+  sheet.toggleAttribute('data-message-log', share);
+  sheet.showTitled(
+    endpoint,
     link.dataset.sheetTitle || link.getAttribute('aria-label') || ''
   );
 };
