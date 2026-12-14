@@ -680,7 +680,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
     def get_scheduled_broadcasts(self):
         return (
             self.org.broadcasts.filter(
-                schedule__next_fire__gte=timezone.now(), schedule__is_paused=False, is_active=True
+                schedule__next_fire__gte=timezone.now(), schedule__is_paused=False, deleted_on=None
             )
             .exclude(schedule=None)
             .filter(Q(contacts__in=[self]) | Q(groups__in=self.groups.all()))
