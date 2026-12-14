@@ -1,3 +1,6 @@
+## v26.3.281 (2026-12-14)
+ * Drop msgs_broadcast.is_active
+
 ## v26.3.280 (2026-12-14)
  * Use deleted_on instead of is_active when reading broadcasts, including filtering a contact's scheduled broadcasts and counting scheduled broadcasts
  * Remove is_active from the broadcast model
