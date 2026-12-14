@@ -93,7 +93,7 @@ class BroadcastTest(TembaTest):
             schedule=schedule,
         )
         self.assertEqual("P", bcast2.status)
-        self.assertTrue(bcast2.is_active)
+        self.assertIsNone(bcast2.deleted_on)
 
         bcast2.interrupt(self.editor)
 

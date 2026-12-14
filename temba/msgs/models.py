@@ -32,7 +32,6 @@ from temba.utils.models import (
     CreatedByMixin,
     DeletedOnMixin,
     LegacyIDMixin,
-    LegacyIsActiveMixin,
     ModifiedByMixin,
     OrgAsset,
 )
@@ -184,7 +183,7 @@ class Media(CreatedByMixin):
         ]
 
 
-class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMixin):
+class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
     """
     A broadcast is a message that is sent out to more than one recipient, such
     as a ContactGroup or a list of Contacts. It's nothing more than a way to tie
@@ -240,8 +239,6 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
     # used for scheduled broadcasts which are never actually sent themselves but spawn child broadcasts which are
     schedule = models.OneToOneField(Schedule, on_delete=models.PROTECT, null=True, related_name="broadcast")
     parent = models.ForeignKey("Broadcast", on_delete=models.PROTECT, null=True, related_name="children")
-    is_active = models.BooleanField(null=True, default=True)
-    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(
@@ -333,9 +330,8 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
         self.schedule = None
         self.modified_by = user
         self.modified_on = timezone.now()
-        self.is_active = False
         self.deleted_on = self.modified_on
-        self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active", "deleted_on"))
+        self.save(update_fields=("schedule", "modified_by", "modified_on", "deleted_on"))
 
         schedule.delete()
 
@@ -453,15 +449,15 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
         indexes = [
             # used by the broadcasts API endpoint
             models.Index(
-                name="msgs_broadcasts_api",
+                name="msgs_broadcasts_by_org",
                 fields=["org", "-created_on", "-id"],
-                condition=Q(schedule__isnull=True, is_active=True),
+                condition=Q(schedule__isnull=True, deleted_on__isnull=True),
             ),
             # used by the scheduled broadcasts view
             models.Index(
-                name="msgs_broadcasts_scheduled",
+                name="msgs_broadcasts_sched_by_org",
                 fields=["org", "-created_on"],
-                condition=Q(schedule__isnull=False, is_active=True),
+                condition=Q(schedule__isnull=False, deleted_on__isnull=True),
             ),
         ]
 

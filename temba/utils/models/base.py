@@ -128,29 +128,9 @@ class ModifiedByMixin(models.Model):
         abstract = True
 
 
-class LegacyIsActiveMixin(models.Model):
-    """
-    Model mixin for things which are soft deleted by setting `is_active` to false. Being replaced by `DeletedOnMixin`
-    model by model, so the models still using this are the ones left to convert.
-    """
-
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        abstract = True
-
-
 class DeletedOnMixin(models.Model):
     """
-    Model mixin for things which are soft deleted by setting `deleted_on`, replacing `LegacyIsActiveMixin`. A model
-    moves over in two releases, each safe against the code of the release before it:
-
-     1. add `deleted_on` backfilled from `is_active`, switch from `LegacyIsActiveMixin` to this mixin, and give the
-        `is_active` column a database default so the previous release can still insert rows
-     2. backfill anything the previous release soft deleted while the first was deploying, and drop the column
-
-    Big tables, or ones other services read, need the first step split so `deleted_on` is written alongside `is_active`
-    and backfilled before anything reads it.
+    Model mixin for things which are soft deleted by setting `deleted_on`
     """
 
     deleted_on = models.DateTimeField(null=True)
@@ -165,8 +145,6 @@ def exclude_deleted(qs):
     """
     if issubclass(qs.model, DeletedOnMixin):
         return qs.filter(deleted_on=None)
-    if issubclass(qs.model, LegacyIsActiveMixin):
-        return qs.filter(is_active=True)
     return qs
 
 

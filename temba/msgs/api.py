@@ -35,7 +35,7 @@ class BroadcastsEndpoint(SearchLengthMixin, ListAPIMixin, BaseEndpoint):
     pagination_class = ListPagination
 
     def derive_queryset(self):
-        qs = Broadcast.objects.filter(org=self.request.org, is_active=True)
+        qs = Broadcast.objects.filter(org=self.request.org, deleted_on=None)
 
         scheduled = self.request.query_params.get("folder", "sent").lower() == "scheduled"
         if scheduled:

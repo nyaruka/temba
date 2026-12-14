@@ -668,7 +668,6 @@ class BroadcastCRUDLTest(TembaTest, CRUDLTestMixin):
 
         broadcast.refresh_from_db()
 
-        self.assertFalse(broadcast.is_active)
         self.assertIsNotNone(broadcast.deleted_on)
         self.assertIsNone(broadcast.schedule)
         self.assertEqual(0, Schedule.objects.count())
