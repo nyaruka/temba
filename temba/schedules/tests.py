@@ -116,6 +116,7 @@ class ScheduleTest(TembaTest):
         missed_bcast.refresh_from_db()
         missed_trigger.refresh_from_db()
         self.assertFalse(missed_bcast.is_active)
+        self.assertIsNotNone(missed_bcast.deleted_on)
         self.assertIsNone(missed_bcast.schedule)
         self.assertIsNotNone(missed_trigger.deleted_on)
         self.assertIsNone(missed_trigger.schedule)
