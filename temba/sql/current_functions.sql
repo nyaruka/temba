@@ -46,7 +46,7 @@ $$ LANGUAGE plpgsql;
 ----------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION temba_broadcast_countscope(_broadcast msgs_broadcast) RETURNS TEXT STABLE AS $$
 BEGIN
-  IF _broadcast.schedule_id IS NOT NULL AND _broadcast.is_active = TRUE THEN
+  IF _broadcast.schedule_id IS NOT NULL AND _broadcast.deleted_on IS NULL THEN
     RETURN 'msgs:folder:E';
   END IF;
 
