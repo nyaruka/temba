@@ -570,7 +570,7 @@ class BroadcastsEndpoint(ListAPIMixin, WriteAPIMixin, BaseEndpoint):
     pagination_class = CreatedOnCursorPagination
 
     def filter_queryset(self, queryset):
-        queryset = queryset.filter(schedule=None, is_active=True)
+        queryset = queryset.filter(schedule=None, deleted_on=None)
 
         # filter by UUID (optional)
         if uuid := self.get_uuid_param("uuid"):

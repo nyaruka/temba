@@ -280,7 +280,7 @@ class Schedule(models.Model):
         missed_once = list(missed.filter(repeat_period=cls.REPEAT_NEVER).values_list("id", flat=True))
         if missed_once:
             Broadcast.objects.filter(org_id__in=org_ids, schedule_id__in=missed_once).update(
-                is_active=False, deleted_on=now, modified_on=now, schedule=None
+                deleted_on=now, modified_on=now, schedule=None
             )
             Trigger.objects.filter(org_id__in=org_ids, schedule_id__in=missed_once).update(
                 deleted_on=now, modified_on=now, schedule=None

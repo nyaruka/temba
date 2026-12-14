@@ -185,7 +185,7 @@ class MsgFolderTest(TembaTest):
         )
         msg5, msg6 = tuple(Msg.objects.filter(broadcast=bcast1))
 
-        self.create_broadcast(
+        bcast3 = self.create_broadcast(
             self.editor,
             {"eng": {"text": "Broadcast 3"}},
             contacts=[contact1],
@@ -292,6 +292,23 @@ class MsgFolderTest(TembaTest):
                 MsgFolder.SENT: 3,
                 MsgFolder.FAILED: 1,
                 "scheduled": 2,
+                "calls": 1,
+            },
+        )
+
+        # deleting a scheduled broadcast takes it out of the scheduled count
+        bcast3.soft_delete(self.admin)
+
+        assert_counts(
+            self.org,
+            {
+                MsgFolder.INBOX: 2,
+                MsgFolder.HANDLED: 0,
+                MsgFolder.ARCHIVED: 0,
+                MsgFolder.OUTBOX: 0,
+                MsgFolder.SENT: 3,
+                MsgFolder.FAILED: 1,
+                "scheduled": 1,
                 "calls": 1,
             },
         )
