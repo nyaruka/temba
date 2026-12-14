@@ -241,6 +241,7 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
     schedule = models.OneToOneField(Schedule, on_delete=models.PROTECT, null=True, related_name="broadcast")
     parent = models.ForeignKey("Broadcast", on_delete=models.PROTECT, null=True, related_name="children")
     is_active = models.BooleanField(null=True, default=True)
+    deleted_on = models.DateTimeField(null=True)
 
     @classmethod
     def create(
@@ -333,7 +334,8 @@ class Broadcast(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, LegacyIsActiveMi
         self.modified_by = user
         self.modified_on = timezone.now()
         self.is_active = False
-        self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active"))
+        self.deleted_on = self.modified_on
+        self.save(update_fields=("schedule", "modified_by", "modified_on", "is_active", "deleted_on"))
 
         schedule.delete()
 
