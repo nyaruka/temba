@@ -1,3 +1,7 @@
+## v26.3.280 (2026-12-14)
+ * Use deleted_on instead of is_active when reading broadcasts, including filtering a contact's scheduled broadcasts and counting scheduled broadcasts
+ * Remove is_active from the broadcast model
+
 ## v26.3.279 (2026-12-14)
  * Add deleted_on to broadcasts and set it on soft delete, including broadcasts deleted when resuming missed one-off schedules
 
