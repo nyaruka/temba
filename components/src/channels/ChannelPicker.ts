@@ -784,7 +784,9 @@ export class ChannelPicker extends RapidElement {
         (this.allRegions || t.in_region || t.recommended) &&
         (!q ||
           t.name.toLowerCase().includes(q) ||
-          (t.search_terms || []).some((term) => term.includes(q)) ||
+          (t.search_terms || []).some((term) =>
+            term.toLowerCase().includes(q)
+          ) ||
           (names[t.category] || '').includes(q))
     );
   }

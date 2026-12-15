@@ -63,7 +63,7 @@ const TYPES: ClaimableType[] = [
     slug: 'external',
     name: 'External API',
     category: 'api',
-    search_terms: ['http'],
+    search_terms: ['HTTP'],
     claim_url: '/channels/types/external/claim'
   })
 ];
