@@ -1,3 +1,7 @@
+## v26.3.286 (2026-12-15)
+ * Let channel types list other words the channel picker finds them by
+ * Tell flow editor users how many contacts start flow and send broadcast actions reach
+
 ## v26.3.285 (2026-12-15)
  * Add a christmas tree icon for Wrapped
 
