@@ -79,7 +79,10 @@ export const send_broadcast: ActionConfig = {
       valueKey: 'id',
       nameKey: 'name',
       required: true,
-      expressions: 'session'
+      expressions: 'session',
+      get helpText() {
+        return msg('The message is sent to at most 1000 contacts.');
+      }
     },
     text: {
       type: 'message-editor',

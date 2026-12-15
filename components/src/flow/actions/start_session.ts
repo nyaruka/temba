@@ -152,6 +152,9 @@ export const start_session: ActionConfig = {
       valueKey: 'id',
       nameKey: 'name',
       expressions: 'session',
+      get helpText() {
+        return msg('At most 100 contacts are started.');
+      },
       conditions: {
         visible: (formData: FormData) => {
           const startType = formData.startType?.[0]?.value;

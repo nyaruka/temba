@@ -3111,6 +3111,14 @@
   <source>Never</source>
   <target>Jamais</target>
 </trans-unit>
+<trans-unit id="s25cecc3c0ccdd006">
+  <source>The message is sent to at most 1000 contacts.</source>
+  <target>Le message est envoyé à 1000 contacts au maximum.</target>
+</trans-unit>
+<trans-unit id="s2b1f7fdbbeaa60e4">
+  <source>At most 100 contacts are started.</source>
+  <target>100 contacts au maximum sont démarrés.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
