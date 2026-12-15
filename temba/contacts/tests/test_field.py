@@ -19,22 +19,11 @@ class ContactFieldTest(TembaTest):
 
         self.other_org_field = self.create_field("other", "Other", priority=10, org=self.org2)
 
-    def test_import_number_fields(self):
-        fields = [
-            {"key": "score", "name": "Score", "type": "numeric"},
-            {"key": "points", "name": "Points", "type": "number"},
-        ]
-        for definition in fields:
-            ContactField.clean_import_def(definition)
-        ContactField.import_fields(self.org, self.admin, fields)
+    def test_clean_import_def(self):
+        ContactField.clean_import_def({"key": "score", "name": "Score", "type": "number"})
 
-        for definition in fields:
-            field = ContactField.objects.get(org=self.org, key=definition["key"])
-            self.assertEqual(ContactField.TYPE_NUMBER, field.value_type)
-            self.assertEqual(definition, field.as_export_def())
-
-        with self.assertRaisesMessage(ValidationError, "integer is not a valid field type."):
-            ContactField.clean_import_def({"key": "age", "name": "Age", "type": "integer"})
+        with self.assertRaisesMessage(ValidationError, "numeric is not a valid field type."):
+            ContactField.clean_import_def({"key": "score", "name": "Score", "type": "numeric"})
 
     def test_get_or_create(self):
         # name can be generated

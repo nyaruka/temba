@@ -197,8 +197,8 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
             self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
             return imp
 
-        imp = perform({"fields": [{"key": "age", "name": "Age", "type": "integer"}]})
-        self.assertEqual("integer is not a valid field type.", imp.error)
+        imp = perform({"fields": [{"key": "score", "name": "Score", "type": "numeric"}]})
+        self.assertEqual("numeric is not a valid field type.", imp.error)
 
         imp = perform({"triggers": [{"trigger_type": "X", "flow": {"uuid": "1234", "name": "Test"}}]})
         self.assertEqual("X is not a valid trigger type", imp.error)
