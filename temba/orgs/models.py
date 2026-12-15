@@ -743,7 +743,11 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             flow.save(update_fields=("has_issues",))
 
     def clean_import(self, import_def):
+        from temba.contacts.models import ContactField
         from temba.triggers.models import Trigger
+
+        for field_def in import_def.get("fields", []):
+            ContactField.clean_import_def(field_def)
 
         cleaned_triggers = []
 

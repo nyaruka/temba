@@ -534,13 +534,18 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         return fields
 
     @classmethod
+    def clean_import_def(cls, field_def: dict):
+        # older definitions may use the legacy API value_type spelling
+        if field_def.get("type") == "numeric":
+            field_def["type"] = "number"
+
+    @classmethod
     def import_fields(cls, org, user, field_defs: list):
         """
         Import fields from a list of exported fields
         """
 
         db_types = {value: key for key, value in cls.ENGINE_TYPES.items()}
-        db_types["numeric"] = cls.TYPE_NUMBER  # API v2 spelling
 
         for field_def in field_defs:
             field_key = field_def.get("key")

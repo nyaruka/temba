@@ -23,12 +23,14 @@ class ContactFieldTest(TembaTest):
             {"key": "score", "name": "Score", "type": "numeric"},
             {"key": "points", "name": "Points", "type": "number"},
         ]
+        for definition in fields:
+            ContactField.clean_import_def(definition)
         ContactField.import_fields(self.org, self.admin, fields)
 
         for definition in fields:
             field = ContactField.objects.get(org=self.org, key=definition["key"])
             self.assertEqual(ContactField.TYPE_NUMBER, field.value_type)
-            self.assertEqual({**definition, "type": "number"}, field.as_export_def())
+            self.assertEqual(definition, field.as_export_def())
 
     def test_get_or_create(self):
         # name can be generated
