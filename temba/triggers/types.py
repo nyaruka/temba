@@ -1,7 +1,6 @@
 import regex
 
 from django import forms
-from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from temba.channels.models import Channel
@@ -81,17 +80,6 @@ class KeywordTriggerType(ChannelTriggerType):
 
     def get_instance_name(self, trigger):
         return f"{self.name}[{', '.join(trigger.keywords)}] → {trigger.flow.name}"
-
-    def clean_import_def(self, trigger_def: dict):
-        if "keyword" in trigger_def:
-            trigger_def["keywords"] = [trigger_def["keyword"]]
-            del trigger_def["keyword"]
-
-        super().clean_import_def(trigger_def)
-
-        for keyword in trigger_def["keywords"]:
-            if not self.is_valid_keyword(keyword):
-                raise ValidationError(_("%(keyword)s is not a valid keyword"), params={"keyword": keyword})
 
     @classmethod
     def is_valid_keyword(cls, keyword: str) -> bool:

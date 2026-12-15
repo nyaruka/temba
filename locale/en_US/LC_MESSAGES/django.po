@@ -142,6 +142,14 @@ msgstr ""
 msgid "Message Archives"
 msgstr ""
 
+#, python-format
+msgid "Campaign \"%(name)s\" has an invalid %(attr)s."
+msgstr ""
+
+#, python-format
+msgid "Campaign \"%(name)s\" has an event for flow \"%(flow)s\" which isn't in this file or workspace."
+msgstr ""
+
 msgid "Campaign"
 msgstr ""
 
@@ -2043,7 +2051,11 @@ msgid "View"
 msgstr ""
 
 #, python-format
-msgid "%(type)s is not a valid field type."
+msgid "Field \"%(key)s\" has an invalid %(attr)s."
+msgstr ""
+
+#, python-format
+msgid "Field \"%(key)s\" can't change type because it is used by campaigns."
 msgstr ""
 
 msgid "Initializing"
@@ -2053,6 +2065,14 @@ msgid "Evaluating"
 msgstr ""
 
 msgid "Invalid"
+msgstr ""
+
+#, python-format
+msgid "Group \"%(name)s\" has an invalid %(attr)s."
+msgstr ""
+
+#, python-format
+msgid "Group \"%(name)s\" has an invalid query: %(error)s"
 msgstr ""
 
 msgid "Contacts"
@@ -2316,6 +2336,14 @@ msgid "After 3 minutes"
 msgstr ""
 
 msgid "After 4 minutes"
+msgstr ""
+
+#, python-format
+msgid "Flow \"%(name)s\" is invalid: %(error)s"
+msgstr ""
+
+#, python-format
+msgid "Flow \"%(name)s\" has an invalid %(attr)s."
 msgstr ""
 
 msgid "Flow"
@@ -3118,6 +3146,19 @@ msgstr ""
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr ""
 
+msgid "This file is not a valid flow definition file."
+msgstr ""
+
+msgid "This file is no longer valid. Please export a new version and try again."
+msgstr ""
+
+msgid "This file is from a newer version and can't be imported."
+msgstr ""
+
+#, python-format
+msgid "The \"%(section)s\" section of this file is invalid."
+msgstr ""
+
 #, python-format
 msgid "This file contains an invalid flow: %(error)s"
 msgstr ""
@@ -3397,12 +3438,6 @@ msgstr ""
 msgid "User has already been invited to this workspace."
 msgstr ""
 
-msgid "This file is not a valid flow definition file."
-msgstr ""
-
-msgid "This file is no longer valid. Please export a new version and try again."
-msgstr ""
-
 msgid "This file contains flows with a version that is too new."
 msgstr ""
 
@@ -3665,10 +3700,6 @@ msgstr ""
 msgid "No Team"
 msgstr ""
 
-#, python-format
-msgid "Field '%(field)s' is required."
-msgstr ""
-
 msgid "Message contains only the keyword"
 msgstr ""
 
@@ -3676,7 +3707,11 @@ msgid "Message starts with the keyword"
 msgstr ""
 
 #, python-format
-msgid "%(type)s is not a valid trigger type"
+msgid "Trigger for flow \"%(flow)s\" has an invalid %(attr)s."
+msgstr ""
+
+#, python-format
+msgid "Trigger for flow \"%(flow)s\" can't be imported because the flow isn't in this file or workspace."
 msgstr ""
 
 msgid "This workspace has reached its limit of triggers."
@@ -3698,10 +3733,6 @@ msgid "Only includes messages from this channel."
 msgstr ""
 
 msgid "Keyword"
-msgstr ""
-
-#, python-format
-msgid "%(keyword)s is not a valid keyword"
 msgstr ""
 
 msgid "Catch All"

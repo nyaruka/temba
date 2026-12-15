@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -31,17 +32,187 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         return definitions, export
 
     def test_import_validation(self):
-        # export must include version field
-        with self.assertRaises(ValueError):
-            self.org.import_app({"flows": []}, self.admin)
+        def assert_invalid(import_def, errors: list):
+            with self.assertRaises(ValidationError) as cm:
+                self.org.import_app(import_def, self.admin)
+            self.assertEqual(errors, cm.exception.messages)
 
-        # export version can't be older than Org.EARLIEST_IMPORT_VERSION
-        with self.assertRaises(ValueError):
-            self.org.import_app({"version": "2", "flows": []}, self.admin)
+        invalid_file = ["This file is not a valid flow definition file."]
 
-        # export version can't be newer than Org.CURRENT_EXPORT_VERSION
-        with self.assertRaises(ValueError):
-            self.org.import_app({"version": "21415", "flows": []}, self.admin)
+        assert_invalid([], invalid_file)
+        assert_invalid({"flows": []}, invalid_file)
+        assert_invalid({"version": "x.y", "flows": []}, invalid_file)
+        assert_invalid(
+            {"version": "2", "flows": []}, ["This file is no longer valid. Please export a new version and try again."]
+        )
+        assert_invalid({"version": "21415", "flows": []}, ["This file is from a newer version and can't be imported."])
+
+        # sections must be lists of objects
+        assert_invalid(
+            {"version": "13", "flows": {}, "fields": None, "groups": ["Testers"], "campaigns": [], "triggers": []},
+            [
+                'The "fields" section of this file is invalid.',
+                'The "groups" section of this file is invalid.',
+                'The "flows" section of this file is invalid.',
+            ],
+        )
+
+        # a file with no flows section is valid
+        self.org.import_app({"version": "13"}, self.admin)
+
+    @mock_mailroom
+    def test_import_validation_of_parts(self, mr_mocks):
+        favorites = self.load_json("flows/favorites.json")["flows"][0]
+        other_flow = self.create_flow("Other")
+
+        date_field = self.create_field("planted", "Planted", value_type=ContactField.TYPE_DATETIME)
+        campaign = Campaign.create(self.org, self.admin, "Planting", self.create_group("Farmers", contacts=[]))
+        CampaignEvent.create_flow_event(self.org, self.admin, campaign, date_field, 1, "D", other_flow)
+
+        def assert_invalid(import_def: dict, errors: list, deep=True):
+            with self.assertRaises(ValidationError) as cm:
+                self.org.clean_import({"version": "13", **import_def}, deep=deep)
+            self.assertEqual(errors, cm.exception.messages)
+
+        def event(**kwargs) -> dict:
+            return {
+                "relative_to": {"key": "planted", "label": "Planted"},
+                "offset": 1,
+                "unit": "D",
+                "event_type": "M",
+                "delivery_hour": -1,
+                "message": {"eng": "Hi"},
+                **kwargs,
+            }
+
+        mr_mocks.exception(mailroom.QueryValidationException("Invalid query syntax.", "syntax"))
+        mr_mocks.exception(mailroom.FlowValidationException("unable to read router: unknown type: 'smart'"))
+
+        # a file with lots of problems gets all of them reported
+        assert_invalid(
+            {
+                "fields": [
+                    {"key": "score", "name": "Score", "type": "numeric"},
+                    {"key": "Bad Key", "name": "Bad", "type": "text"},
+                    {"key": "planted", "name": "Planted", "type": "text"},
+                    {"key": "nick", "name": 123, "type": "text"},
+                    {"key": "age", "name": "Age", "type": "number"},
+                ],
+                "groups": [
+                    {"uuid": "1234", "name": "Testers", "query": None},
+                    {"uuid": None, "name": "", "query": None},
+                    {"uuid": None, "name": "Old People", "query": "age >"},
+                    {"uuid": None, "name": "Others", "query": 5},
+                ],
+                "flows": [
+                    {"uuid": "c1b4f2a4-8d1a-4a0f-9f1d-1e8b2d1f6a3c", "name": "Smart", "spec_version": "13.0.0"},
+                    favorites,
+                ],
+                "campaigns": [
+                    {
+                        "uuid": "xyz",
+                        "name": "Reminders",
+                        "group": {"name": "Farmers"},
+                        "events": [
+                            event(),
+                            event(offset="1", unit="Y", start_mode="X"),
+                            event(offset=None, relative_to={"key": "Bad Key"}),
+                            event(message={"xyz": "Hi"}, base_language=[]),
+                            event(message="Hello"),
+                            event(message="5"),
+                            event(message='{"eng": "Hi"}'),
+                            event(event_type="X", delivery_hour=24),
+                            event(event_type="F", flow="abc"),
+                            event(
+                                event_type="F", flow={"uuid": "f4a6e1b0-3c7e-4e0b-9b6a-2d4f1c9e8a7b", "name": "Gone"}
+                            ),
+                            event(event_type="F", flow={"uuid": str(other_flow.uuid), "name": "Other"}),
+                            event(event_type="F", flow={"uuid": favorites["uuid"], "name": "Favorites"}),
+                        ],
+                    },
+                    {"name": None, "group": {"name": "Farmers", "uuid": "abc"}, "events": None},
+                ],
+                "triggers": [
+                    {"trigger_type": "X", "flow": {"uuid": favorites["uuid"], "name": "Favorites"}},
+                    {
+                        "trigger_type": "K",
+                        "flow": {"uuid": favorites["uuid"], "name": "Favorites"},
+                        "keywords": ["no way", 5],
+                    },
+                    {"trigger_type": "M", "keywords": ["test"], "groups": []},
+                    {
+                        "trigger_type": "C",
+                        "flow": {"uuid": "abc", "name": "Missing"},
+                        "groups": ["Testers", {"name": ""}],
+                    },
+                    {"trigger_type": "C", "flow": {"uuid": "c3d9b7a2-6e4f-4b1a-8d2c-5f7e9a1b3c4d", "name": "Gone"}},
+                    {
+                        "trigger_type": "K",
+                        "flow": {"uuid": str(other_flow.uuid), "name": "Other"},
+                        "keywords": ["join"],
+                        "channel": "abc",
+                        "match_type": "X",
+                    },
+                    {"trigger_type": "S", "flow": {"uuid": "abc", "name": "Ignored"}},
+                ],
+            },
+            [
+                'Field "score" has an invalid type.',
+                'Field "Bad Key" has an invalid key.',
+                'Field "planted" can\'t change type because it is used by campaigns.',
+                'Field "nick" has an invalid name.',
+                'Group "Testers" has an invalid uuid.',
+                'Group "" has an invalid name.',
+                'Group "Old People" has an invalid query: Invalid query syntax.',
+                'Group "Others" has an invalid query.',
+                "Flow \"Smart\" is invalid: unable to read router: unknown type: 'smart'",
+                'Campaign "Reminders" has an invalid uuid.',
+                'Campaign "Reminders" has an invalid events.offset.',
+                'Campaign "Reminders" has an invalid events.unit.',
+                'Campaign "Reminders" has an invalid events.start_mode.',
+                'Campaign "Reminders" has an invalid events.relative_to.',
+                'Campaign "Reminders" has an invalid events.message.',
+                'Campaign "Reminders" has an invalid events.base_language.',
+                'Campaign "Reminders" has an invalid events.event_type.',
+                'Campaign "Reminders" has an invalid events.delivery_hour.',
+                'Campaign "Reminders" has an invalid events.flow.',
+                'Campaign "Reminders" has an event for flow "Gone" which isn\'t in this file or workspace.',
+                'Campaign "" has an invalid name.',
+                'Campaign "" has an invalid group.',
+                'Campaign "" has an invalid events.',
+                'Trigger for flow "Favorites" has an invalid trigger_type.',
+                'Trigger for flow "Favorites" has an invalid keywords.',
+                'Trigger for flow "" has an invalid flow.',
+                'Trigger for flow "Missing" has an invalid groups.',
+                "Trigger for flow \"Missing\" can't be imported because the flow isn't in this file or workspace.",
+                "Trigger for flow \"Gone\" can't be imported because the flow isn't in this file or workspace.",
+                'Trigger for flow "Other" has an invalid channel.',
+                'Trigger for flow "Other" has an invalid match_type.',
+            ],
+        )
+
+        # without mailroom, group queries and flows aren't checked
+        assert_invalid(
+            {
+                "groups": [{"uuid": None, "name": "Old People", "query": "age >"}],
+                "flows": [
+                    {"uuid": "1234", "name": "Smart", "spec_version": "13.0.0", "type": "messaging"},
+                    {"uuid": None, "name": "", "spec_version": "x", "type": "foo"},
+                    {"version": "11.12", "metadata": {"uuid": "1234", "name": "Old"}},  # legacy so not checked
+                ],
+            },
+            [
+                'Flow "Smart" has an invalid uuid.',
+                'Flow "" has an invalid uuid.',
+                'Flow "" has an invalid name.',
+                'Flow "" has an invalid type.',
+                'Flow "" has an invalid spec_version.',
+            ],
+            deep=False,
+        )
+
+        # and legacy files can't be checked at all without migrating them
+        self.org.clean_import({"version": "11", "flows": [{"version": "11", "flow_type": "X"}]}, deep=False)
 
     def test_trigger_dependency(self):
         # tests the case of us doing an export of only a single flow (despite dependencies) and making sure we
@@ -97,6 +268,30 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
         )
         self.assertFormError(
             response.context["form"], "file", "This file contains flows with a version that is too new."
+        )
+
+        # problems which don't need mailroom to find are all reported up front
+        response = self.client.post(
+            create_url,
+            {"file": io.BytesIO(b'{"version":"13","flows":["x"],"fields":[{"key":"age","type":"numeric"}]}')},
+        )
+        self.assertFormError(response.context["form"], "file", 'The "flows" section of this file is invalid.')
+        response = self.client.post(
+            create_url,
+            {
+                "file": io.BytesIO(
+                    b'{"version":"13","fields":[{"key":"age","type":"numeric"}],"triggers":[{"trigger_type":"Z"}]}'
+                )
+            },
+        )
+        self.assertFormError(
+            response.context["form"],
+            "file",
+            [
+                'Field "age" has an invalid type.',
+                'Trigger for flow "" has an invalid trigger_type.',
+                'Trigger for flow "" has an invalid flow.',
+            ],
         )
 
         # a file which can be migrated forwards - migration itself is goflow's job, but the import consumes the
@@ -177,8 +372,18 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
 
         imp = perform(b"not json")
         self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
-        self.assertIsNone(imp.error)
+        self.assertEqual(["This file is not a valid flow definition file."], imp.errors)
         self.assertGreater(imp.modified_on, long_ago)
+
+        with patch("temba.orgs.models.Org.import_app") as mock_import_app:
+            mock_import_app.side_effect = ValueError("boom")
+
+            with patch("temba.orgs.models.logging.getLogger") as mock_get_logger:
+                imp = perform(b"{}")
+                mock_get_logger.assert_called_once()  # unexpected errors are reported to sentry
+
+        self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
+        self.assertIsNone(imp.errors)
 
     def test_import_invalid_definitions(self):
         def perform(definitions: dict):
@@ -197,21 +402,71 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
             self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
             return imp
 
+        imp = perform(
+            {
+                "fields": [{"key": "score", "name": "Score", "type": "numeric"}],
+                "triggers": [{"trigger_type": "X", "flow": {"uuid": "1234", "name": "Test"}}],
+            }
+        )
+        self.assertEqual(
+            [
+                'Field "score" has an invalid type.',
+                'Trigger for flow "Test" has an invalid trigger_type.',
+                "Trigger for flow \"Test\" can't be imported because the flow isn't in this file or workspace.",
+            ],
+            imp.errors,
+        )
+
+        self.login(self.admin)
+        response = self.client.get(reverse("orgs.orgimport_read", args=[imp.uuid]))
+        self.assertContains(response, "<li>Field &quot;score&quot; has an invalid type.</li>", html=False)
+        self.assertContains(response, "<li>Trigger for flow &quot;Test&quot; has an invalid trigger_type.</li>")
+
+        # errors are in the importing user's language
+        self.admin.language = "es"
+        self.admin.save(update_fields=("language",))
+
         imp = perform({"fields": [{"key": "score", "name": "Score", "type": "numeric"}]})
-        self.assertEqual("numeric is not a valid field type.", imp.error)
+        self.assertEqual(['El campo "score" tiene un valor no válido para type.'], imp.errors)
 
-        imp = perform({"triggers": [{"trigger_type": "X", "flow": {"uuid": "1234", "name": "Test"}}]})
-        self.assertEqual("X is not a valid trigger type", imp.error)
-
+        # mailroom can still reject a flow on import, which is a problem with the file too
         with patch("temba.flows.models.Flow.import_flows") as mock_import_flows:
             mock_import_flows.side_effect = mailroom.FlowValidationException("unknown router type: 'smart'")
 
             imp = perform({})
-            self.assertEqual("This file contains an invalid flow: unknown router type: 'smart'", imp.error)
+            self.assertEqual(1, len(imp.errors))
+            self.assertIn("unknown router type: 'smart'", imp.errors[0])
 
-        self.login(self.admin)
-        response = self.client.get(reverse("orgs.orgimport_read", args=[imp.uuid]))
-        self.assertContains(response, "This file contains an invalid flow: unknown router type")
+    @mock_mailroom
+    def test_import_campaign_message_as_json(self, mr_mocks):
+        self.org.import_app(
+            {
+                "version": "13",
+                "campaigns": [
+                    {
+                        "name": "Reminders",
+                        "group": {"name": "Farmers"},
+                        "events": [
+                            {
+                                "relative_to": {"key": "planted"},
+                                "offset": 1,
+                                "unit": "D",
+                                "event_type": "M",
+                                "delivery_hour": -1,
+                                "message": '{"eng": "Hi", "spa": "Hola"}',
+                                "base_language": "spa",
+                            }
+                        ],
+                    }
+                ],
+            },
+            self.admin,
+        )
+
+        event = CampaignEvent.objects.get()
+        self.assertEqual({"eng": {"text": "Hi"}, "spa": {"text": "Hola"}}, event.translations)
+        self.assertEqual("spa", event.base_language)
+        self.assertEqual("planted", event.relative_to.key)
 
     def test_import_errors(self):
         self.login(self.admin)

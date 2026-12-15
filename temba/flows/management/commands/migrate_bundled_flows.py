@@ -87,7 +87,11 @@ class Command(BaseCommand):
             self.stdout.write(f"MIGRATE {rel}: export v{export_version} -> spec v{current}")
 
             try:
-                migrated = Flow.migrate_export(org, data, same_site=False, version=export_version)
+                if export_version < Version(Flow.FINAL_LEGACY_VERSION):
+                    data = Flow.migrate_legacy_export(org, data, False, export_version)
+
+                data["flows"] = [Flow.migrate_definition(f, flow=None) for f in data["flows"]]
+                migrated = data
             except Exception as e:
                 self.stderr.write(f"  FAILED: {e}")
                 continue

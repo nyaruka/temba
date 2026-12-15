@@ -4,7 +4,7 @@ from json import JSONDecodeError
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 from smartmin.views import (
     SmartCreateView,
     SmartCRUDL,
@@ -1813,23 +1813,23 @@ class OrgImportCRUDL(SmartCRUDL):
                 self.org = org
 
             def clean_file(self):
-                # check that it isn't too old
                 data = self.cleaned_data["file"].read()
                 try:
                     json_data = json.loads(force_str(data))
                 except DjangoUnicodeDecodeError, ValueError:
                     raise ValidationError(_("This file is not a valid flow definition file."))
 
-                if not isinstance(json_data, dict):
-                    raise ValidationError(_("This file is not a valid flow definition file."))
-
-                if Version(str(json_data.get("version", 0))) < Version(Org.EARLIEST_IMPORT_VERSION):
-                    raise ValidationError(_("This file is no longer valid. Please export a new version and try again."))
-
-                for flow in json_data.get("flows", []):
-                    spec = flow.get("spec_version")
-                    if spec and Version(spec) > Version(Flow.CURRENT_SPEC_VERSION):
+                flows = json_data.get("flows", []) if isinstance(json_data, dict) else []
+                for flow in flows if isinstance(flows, list) else []:
+                    try:
+                        spec = Version(str(flow["spec_version"]))
+                    except TypeError, KeyError, InvalidVersion:
+                        continue  # checked by clean_import below
+                    if spec > Version(Flow.CURRENT_SPEC_VERSION):
                         raise ValidationError(_("This file contains flows with a version that is too new."))
+
+                # checks which need mailroom are left to the import task
+                json_data = self.org.clean_import(json_data, deep=False)
 
                 # an import has to be all or nothing because its triggers and campaigns reference its flows, so we
                 # refuse one that couldn't fit. flows in the file which match existing ones would be updated rather

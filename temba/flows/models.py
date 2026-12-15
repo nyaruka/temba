@@ -9,10 +9,11 @@ from uuid import UUID
 
 import iso8601
 from django_valkey import get_valkey_connection
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import DEFAULT_DB_ALIAS, models, transaction
 from django.db.models import Prefetch, Q, Sum
 from django.db.models.functions import Lower
@@ -42,7 +43,7 @@ from temba.utils.models import (
     delete_in_batches,
 )
 from temba.utils.models.counts import BaseSquashableCount
-from temba.utils.uuid import uuid4
+from temba.utils.uuid import is_uuid, uuid4
 
 from . import legacy
 from .changes import compute_changes
@@ -235,6 +236,58 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
 
         return flow
 
+    @staticmethod
+    def get_import_def_attr(definition: dict, attr: str):
+        """
+        Gets an attribute of a flow definition in an import, which if it's not yet migrated may be in its metadata
+        """
+        if attr in definition:
+            return definition[attr]
+
+        metadata = definition.get("metadata")
+        return metadata.get(attr) if isinstance(metadata, dict) else None
+
+    @classmethod
+    def validate_import_def(cls, definition: dict, context) -> list:
+        """
+        Validates a flow definition being imported, migrating it in place to the current spec version if this is a
+        deep validation. Otherwise a legacy definition can't be checked.
+        """
+        name = cls.get_import_def_attr(definition, cls.DEFINITION_NAME)
+        errors = []
+
+        def error(msg, **params):
+            errors.append(ValidationError(msg, params={"name": context.label(name), **params}))
+
+        if context.deep:
+            try:
+                migrated = cls.migrate_definition(definition, flow=None)
+            except mailroom.FlowValidationException as e:
+                error(_('Flow "%(name)s" is invalid: %(error)s'), error=str(e))
+                return errors
+
+            definition.clear()
+            definition.update(migrated)
+        elif "version" in definition:
+            return errors
+
+        uuid = definition.get(cls.DEFINITION_UUID)
+        flow_type = definition.get(cls.DEFINITION_TYPE)
+        spec_version = definition.get(cls.DEFINITION_SPEC_VERSION)
+
+        if not isinstance(uuid, str) or not is_uuid(uuid):
+            error(_('Flow "%(name)s" has an invalid %(attr)s.'), attr=cls.DEFINITION_UUID)
+        if not isinstance(name, str) or not cls.clean_name(name):
+            error(_('Flow "%(name)s" has an invalid %(attr)s.'), attr=cls.DEFINITION_NAME)
+        if flow_type not in cls.GOFLOW_TYPES.values():
+            error(_('Flow "%(name)s" has an invalid %(attr)s.'), attr=cls.DEFINITION_TYPE)
+        try:
+            Version(str(spec_version))
+        except InvalidVersion:
+            error(_('Flow "%(name)s" has an invalid %(attr)s.'), attr=cls.DEFINITION_SPEC_VERSION)
+
+        return errors
+
     @classmethod
     def import_flows(cls, org, user, export_json, dependency_mapping, same_site=False):
         """
@@ -245,7 +298,7 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         db_types = {value: key for key, value in Flow.GOFLOW_TYPES.items()}
 
         # fetch or create all the flow db objects
-        for flow_def in export_json["flows"]:
+        for flow_def in export_json.get("flows", []):
             flow_version = Version(flow_def[Flow.DEFINITION_SPEC_VERSION])
             flow_type = db_types[flow_def[Flow.DEFINITION_TYPE]]
             flow_uuid = flow_def[Flow.DEFINITION_UUID]
@@ -895,21 +948,13 @@ class Flow(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin, Depende
         return flow_def
 
     @classmethod
-    def migrate_export(cls, org, exported_json, same_site, version):
-        # use legacy migrations to get export to final legacy version
-        if version < Version(Flow.FINAL_LEGACY_VERSION):
-            from temba.flows.legacy import exports
+    def migrate_legacy_export(cls, org, exported_json, same_site, version):
+        """
+        Migrates an export to the final legacy version, i.e. as far as legacy migrations can take it
+        """
+        from temba.flows.legacy import exports
 
-            exported_json = exports.migrate(org, exported_json, same_site, version)
-
-        migrated_flows = []
-        for flow_def in exported_json["flows"]:
-            migrated_def = Flow.migrate_definition(flow_def, flow=None)
-            migrated_flows.append(migrated_def)
-
-        exported_json["flows"] = migrated_flows
-
-        return exported_json
+        return exports.migrate(org, exported_json, same_site, version)
 
     def update_dependencies(self, dependencies):
         # build a lookup of types to identifier lists

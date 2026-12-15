@@ -10,6 +10,7 @@ from temba.contacts.models import Contact, ContactGroup
 from temba.flows.models import Flow
 from temba.orgs.models import Org
 from temba.utils.models import CreatedByMixin, DeletedOnMixin, ModifiedByMixin, OrgLimitMixin, UUIDMixin
+from temba.utils.uuid import is_uuid
 
 
 class TriggerType:
@@ -50,14 +51,6 @@ class TriggerType:
             "match_type": trigger.match_type,
         }
         return {f: all_fields[f] for f in self.export_fields}
-
-    def clean_import_def(self, trigger_def: dict):
-        """
-        Validates a trigger definition being imported
-        """
-        for field in self.required_fields:
-            if not trigger_def.get(field):
-                raise ValidationError(_("Field '%(field)s' is required."), params={"field": field})
 
 
 class ChannelTriggerType(TriggerType):
@@ -262,18 +255,74 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
         return conflicts
 
     @classmethod
-    def clean_import_def(cls, trigger_def: dict):
-        type_code = trigger_def.get("trigger_type", "")
-        try:
-            trigger_type = cls.get_type(code=type_code)
-        except KeyError:
-            raise ValidationError(_("%(type)s is not a valid trigger type"), params={"type": type_code})
+    def validate_import_def(cls, definition: dict, context) -> list:
+        """
+        Validates a trigger definition being imported, normalizing legacy forms of it in place
+        """
+        from .types import TYPES_BY_CODE, KeywordTriggerType
+
+        # older exports have a single keyword
+        if "keyword" in definition:
+            definition["keywords"] = [definition.pop("keyword")]
 
         # if channel is just a UUID, convert to reference object
-        if "channel" in trigger_def and isinstance(trigger_def["channel"], str):
-            trigger_def["channel"] = {"uuid": trigger_def["channel"], "name": ""}
+        if isinstance(definition.get("channel"), str):
+            definition["channel"] = {"uuid": definition["channel"], "name": ""}
 
-        trigger_type.clean_import_def(trigger_def)
+        flow_ref = definition.get("flow")
+        flow_name = context.label(flow_ref.get("name")) if isinstance(flow_ref, dict) else ""
+
+        type_code = definition.get("trigger_type")
+        trigger_type = TYPES_BY_CODE.get(type_code) if isinstance(type_code, str) else None
+
+        # fields which don't apply to the trigger's type are ignored on import, so aren't checked
+        applies = set(trigger_type.export_fields) if trigger_type else {"flow"}
+        required = set(trigger_type.required_fields) if trigger_type else {"flow"}
+
+        def is_valid(attr: str) -> bool:
+            value = definition.get(attr)
+            if not value:
+                return attr not in required
+            if attr == "flow":
+                return isinstance(value, dict) and isinstance(value.get("uuid"), str)
+            if attr in ("groups", "exclude_groups"):
+                return isinstance(value, list) and all(ContactGroup.is_valid_import_ref(r) for r in value)
+            if attr == "channel":
+                uuid = value.get("uuid") if isinstance(value, dict) else None
+                return isinstance(value, dict) and (not uuid or (isinstance(uuid, str) and is_uuid(uuid)))
+            if attr == "match_type":
+                return value in {m[0] for m in cls.MATCH_TYPES}
+
+            # keywords
+            return isinstance(value, list) and all(
+                isinstance(k, str) and KeywordTriggerType.is_valid_keyword(k) for k in value
+            )
+
+        invalid = [] if trigger_type else ["trigger_type"]
+        invalid += [
+            a
+            for a in ("flow", "groups", "exclude_groups", "channel", "keywords", "match_type")
+            if a in applies and not is_valid(a)
+        ]
+
+        errors = [
+            ValidationError(
+                _('Trigger for flow "%(flow)s" has an invalid %(attr)s.'), params={"flow": flow_name, "attr": attr}
+            )
+            for attr in invalid
+        ]
+
+        if "flow" not in invalid and not context.has_flow(flow_ref["uuid"]):
+            errors.append(
+                ValidationError(
+                    _(
+                        "Trigger for flow \"%(flow)s\" can't be imported because the flow isn't in this file or workspace."
+                    ),
+                    params={"flow": flow_name},
+                )
+            )
+
+        return errors
 
     @classmethod
     def import_triggers(cls, org, user, trigger_defs, same_site=False):
@@ -300,12 +349,12 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
             return None
 
         # resolve groups and channel
-        groups = cls._resolve_import_groups(org, user, same_site, trigger_def["groups"])
+        groups = cls._resolve_import_groups(org, user, same_site, trigger_def.get("groups", []))
         exclude_groups = cls._resolve_import_groups(org, user, same_site, trigger_def.get("exclude_groups", []))
 
         channel = None
         if "channel" in trigger_def and isinstance(trigger_def["channel"], dict):
-            channel = org.channels.filter(uuid=trigger_def["channel"]["uuid"], deleted_on=None).first()
+            channel = org.channels.filter(uuid=trigger_def["channel"].get("uuid") or None, deleted_on=None).first()
 
         keywords = trigger_def.get("keywords")
         match_type = None
@@ -356,7 +405,7 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
             group = None
 
             if same_site:  # pragma: needs cover
-                group = ContactGroup.get_groups(org).filter(uuid=spec["uuid"]).first()
+                group = ContactGroup.get_groups(org).filter(uuid=spec.get("uuid") or None).first()
 
             if not group:
                 group = ContactGroup.get_group_by_name(org, spec["name"])

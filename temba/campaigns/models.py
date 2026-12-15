@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone as tzone
 from django_valkey import get_valkey_connection
 
 from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Count, Sum
 from django.urls import reverse
@@ -23,6 +24,7 @@ from temba.utils.models import (
     UUIDMixin,
     delete_in_batches,
 )
+from temba.utils.uuid import is_uuid
 
 
 class Campaign(DeletedOnMixin, OrgAsset):
@@ -51,6 +53,47 @@ class Campaign(DeletedOnMixin, OrgAsset):
         self.save(update_fields=("is_archived", "modified_by", "modified_on"))
 
     @classmethod
+    def validate_import_def(cls, definition: dict, context) -> list:
+        name, uuid, group, events = (definition.get(k) for k in ("name", "uuid", "group", "events"))
+        invalid = []  # attributes which are invalid
+        missing_flows = []  # names of flows referenced by events which can't be found
+
+        if not isinstance(name, str) or not cls.clean_name(name):
+            invalid.append("name")
+        if uuid and not (isinstance(uuid, str) and is_uuid(uuid)):
+            invalid.append("uuid")
+        if not ContactGroup.is_valid_import_ref(group):
+            invalid.append("group")
+        if not isinstance(events, list) or not all(isinstance(e, dict) for e in events):
+            invalid.append("events")
+            events = []
+
+        for event_def in events:
+            for attr in CampaignEvent.get_invalid_import_attrs(event_def):
+                if f"events.{attr}" not in invalid:
+                    invalid.append(f"events.{attr}")
+
+            flow_ref = event_def.get("flow")
+            if event_def.get("event_type") == CampaignEvent.TYPE_FLOW and isinstance(flow_ref, dict):
+                if not context.has_flow(flow_ref.get("uuid")):
+                    missing_flows.append(context.label(flow_ref.get("name")))
+
+        errors = [
+            ValidationError(
+                _('Campaign "%(name)s" has an invalid %(attr)s.'), params={"name": context.label(name), "attr": attr}
+            )
+            for attr in invalid
+        ]
+        errors += [
+            ValidationError(
+                _('Campaign "%(name)s" has an event for flow "%(flow)s" which isn\'t in this file or workspace.'),
+                params={"name": context.label(name), "flow": flow},
+            )
+            for flow in dict.fromkeys(missing_flows)
+        ]
+        return errors
+
+    @classmethod
     def import_campaigns(cls, org, user, campaign_defs, same_site=False) -> list:
         """
         Import campaigns from a list of exported campaigns
@@ -66,9 +109,9 @@ class Campaign(DeletedOnMixin, OrgAsset):
 
             # if export is from this site, lookup objects by UUID
             if same_site:
-                group = ContactGroup.get_or_create(org, user, group_ref["name"], uuid=group_ref["uuid"])
+                group = ContactGroup.get_or_create(org, user, group_ref["name"], uuid=group_ref.get("uuid") or None)
 
-                campaign = Campaign.objects.filter(org=org, uuid=campaign_def["uuid"]).first()
+                campaign = Campaign.objects.filter(org=org, uuid=campaign_def.get("uuid") or None).first()
                 if campaign:  # pragma: needs cover
                     campaign.name = Campaign.get_unique_name(org, name, ignore=campaign)
                     campaign.save(update_fields=("name", "modified_on"))
@@ -102,7 +145,7 @@ class Campaign(DeletedOnMixin, OrgAsset):
                         org,
                         user,
                         key=field_key,
-                        name=event_spec["relative_to"]["label"],
+                        name=event_spec["relative_to"].get("label"),
                         value_type=ContactField.TYPE_DATETIME,
                     )
 
@@ -116,8 +159,13 @@ class Campaign(DeletedOnMixin, OrgAsset):
                     # force the message value into a dict
                     if not isinstance(message, dict):
                         try:
-                            message = json.loads(message)
+                            decoded = json.loads(message)
                         except ValueError:
+                            decoded = None
+
+                        if isinstance(decoded, dict):
+                            message = decoded
+                        else:
                             # if it's not a language dict, turn it into one
                             message = dict(base=message)
                             base_language = "base"
@@ -375,6 +423,69 @@ class CampaignEvent(UUIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
     # what should happen to other runs when this event is triggered
     start_mode = models.CharField(max_length=1, choices=START_MODES_CHOICES, default=MODE_INTERRUPT)
+
+    @classmethod
+    def get_invalid_import_attrs(cls, definition: dict) -> list:
+        """
+        Gets the attributes of an event definition being imported which are invalid
+        """
+
+        def is_int(v, lo, hi) -> bool:
+            return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+        relative_to = definition.get("relative_to")
+        event_type = definition.get("event_type")
+        invalid = []
+
+        if not (
+            isinstance(relative_to, dict)
+            and isinstance(relative_to.get("key"), str)
+            and (relative_to["key"] in ("created_on", "last_seen_on") or ContactField.is_valid_key(relative_to["key"]))
+            and isinstance(relative_to.get("label", ""), (str, type(None)))
+        ):
+            invalid.append("relative_to")
+        if event_type not in (cls.TYPE_FLOW, cls.TYPE_MESSAGE):
+            invalid.append("event_type")
+        if not is_int(definition.get("offset"), -(2**31), 2**31 - 1):
+            invalid.append("offset")
+        if definition.get("unit") not in {c[0] for c in cls.UNIT_CHOICES}:
+            invalid.append("unit")
+        if not is_int(definition.get("delivery_hour"), -1, 23):
+            invalid.append("delivery_hour")
+        if definition.get("start_mode", cls.MODE_INTERRUPT) not in {c[0] for c in cls.START_MODES_CHOICES}:
+            invalid.append("start_mode")
+
+        if event_type == cls.TYPE_MESSAGE:
+            if not cls._is_valid_import_message(definition.get("message")):
+                invalid.append("message")
+            if not isinstance(definition.get("base_language", ""), (str, type(None))):
+                invalid.append("base_language")
+        elif event_type == cls.TYPE_FLOW:
+            flow_ref = definition.get("flow")
+            if not isinstance(flow_ref, dict) or not isinstance(flow_ref.get("uuid"), str):
+                invalid.append("flow")
+
+        return invalid
+
+    @staticmethod
+    def _is_valid_import_message(message) -> bool:
+        # a message is a dict of language codes to text, or text, which may be such a dict encoded as JSON
+        if isinstance(message, str):
+            try:
+                decoded = json.loads(message)
+            except ValueError:
+                return bool(message)
+
+            if not isinstance(decoded, dict):
+                return bool(message)
+            message = decoded
+
+        return (
+            isinstance(message, dict)
+            and len(message) > 0
+            and all(isinstance(t, str) for t in message.values())
+            and all(lang == "base" or languages.get_name(lang) for lang in message.keys())
+        )
 
     @classmethod
     def create_message_event(

@@ -306,11 +306,13 @@ class TriggerTest(TembaTest):
         # invalid type
         self.assert_import_error(
             {"trigger_type": "Z", "flow": flow_ref, "groups": []},
-            "Z is not a valid trigger type",
+            'Trigger for flow "Test Flow" has an invalid trigger_type.',
         )
 
         # no flow
-        self.assert_import_error({"trigger_type": "M", "keywords": ["test"], "groups": []}, "Field 'flow' is required.")
+        self.assert_import_error(
+            {"trigger_type": "M", "keywords": ["test"], "groups": []}, 'Trigger for flow "" has an invalid flow.'
+        )
 
         # keyword with no keywords
         self.assert_import_error(
@@ -319,7 +321,7 @@ class TriggerTest(TembaTest):
                 "flow": flow_ref,
                 "groups": [],
             },
-            "Field 'keywords' is required.",
+            'Trigger for flow "Test Flow" has an invalid keywords.',
         )
         self.assert_import_error(
             {
@@ -328,13 +330,13 @@ class TriggerTest(TembaTest):
                 "groups": [],
                 "keywords": [],
             },
-            "Field 'keywords' is required.",
+            'Trigger for flow "Test Flow" has an invalid keywords.',
         )
 
         # keyword with invalid keyword
         self.assert_import_error(
             {"trigger_type": "K", "flow": flow_ref, "groups": [], "keywords": ["12345678901234567"]},
-            "12345678901234567 is not a valid keyword",
+            'Trigger for flow "Test Flow" has an invalid keywords.',
         )
 
         # fields which don't apply to the trigger type are ignored
