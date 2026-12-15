@@ -101,6 +101,7 @@ def get_claimable_types(org, user) -> list[dict]:
                 "slug": ch_type.slug,
                 "name": str(ch_type.name),
                 "category": ch_type.picker_category,
+                "search_terms": list(ch_type.search_terms),
                 "claim_url": reverse(f"channels.types.{ch_type.slug}.claim"),
                 "in_region": bool(in_region),
                 "recommended": bool(ch_type.is_recommended_to(org, user)),

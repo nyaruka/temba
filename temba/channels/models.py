@@ -101,6 +101,9 @@ class ChannelType(metaclass=ABCMeta):
 
     unique_addresses = False
 
+    # other words people search for this type by in the new channel picker, e.g. the protocol it connects with
+    search_terms = ()
+
     # max messages per second set on new channels of this type which aren't given their own value, if not the default
     tps = None
 
