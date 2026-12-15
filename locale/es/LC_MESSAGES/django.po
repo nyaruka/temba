@@ -2065,6 +2065,10 @@ msgstr "Oculto"
 msgid "View"
 msgstr "Ver"
 
+#, python-format
+msgid "%(type)s is not a valid field type."
+msgstr "%(type)s no es un tipo de campo válido."
+
 msgid "Initializing"
 msgstr "Inicializando"
 
@@ -3136,6 +3140,10 @@ msgstr "Este slug no está disponible"
 
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr "Si esta organización anonimiza los números de teléfonos de sus contactos "
+
+#, python-format
+msgid "This file contains an invalid flow: %(error)s"
+msgstr "Este archivo contiene un flujo no válido: %(error)s"
 
 msgid "Accepted"
 msgstr "Aceptada"
@@ -5953,6 +5961,9 @@ msgstr "A punto de comenzar..."
 
 msgid "In progress..."
 msgstr "En curso..."
+
+msgid "This file couldn't be imported."
+msgstr "No se pudo importar este archivo."
 
 msgid "An error happened, please try again."
 msgstr "Se produjo un error, vuelva a intentarlo."

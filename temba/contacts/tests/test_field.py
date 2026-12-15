@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from temba.contacts.models import ContactField
@@ -17,6 +18,12 @@ class ContactFieldTest(TembaTest):
         self.contactfield_3 = self.create_field("third", "Third", priority=20)
 
         self.other_org_field = self.create_field("other", "Other", priority=10, org=self.org2)
+
+    def test_clean_import_def(self):
+        ContactField.clean_import_def({"key": "score", "name": "Score", "type": "number"})
+
+        with self.assertRaisesMessage(ValidationError, "numeric is not a valid field type."):
+            ContactField.clean_import_def({"key": "score", "name": "Score", "type": "numeric"})
 
     def test_get_or_create(self):
         # name can be generated

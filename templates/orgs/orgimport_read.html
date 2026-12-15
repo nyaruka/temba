@@ -31,6 +31,8 @@
       <div class="import-result text-lg mt-2">
         {% if object.status == "C" %}
           <temba-icon name="check" class="text-success mr-2"> </temba-icon>
+        {% elif object.status == "F" %}
+          <temba-icon name="alert_warning" class="text-error mr-2"> </temba-icon>
         {% else %}
           <temba-icon name="progress_spinner" class="spin mr-2"> </temba-icon>
         {% endif %}
@@ -39,7 +41,12 @@
         {% elif object.status == "O" %}
           {% trans "In progress..." %}
         {% elif object.status == "F" %}
-          {% trans "An error happened, please try again." %}
+          {% if object.error %}
+            {% trans "This file couldn't be imported." %}
+            <div class="text-base mt-2">{{ object.error }}</div>
+          {% else %}
+            {% trans "An error happened, please try again." %}
+          {% endif %}
         {% elif object.status == "C" %}
           {% trans "Finished successfully" %}
           <div class="import-result text-lg mt-2">

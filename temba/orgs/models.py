@@ -21,12 +21,13 @@ from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import OpClass
 from django.contrib.postgres.validators import ArrayMinLengthValidator
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.files.storage import default_storage
 from django.core.validators import MaxValueValidator
 from django.db import DEFAULT_DB_ALIAS, connection, connections, models, transaction
 from django.db.models import Count, Exists, Prefetch, Q
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.encoding import force_str
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -743,7 +744,11 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             flow.save(update_fields=("has_issues",))
 
     def clean_import(self, import_def):
+        from temba.contacts.models import ContactField
         from temba.triggers.models import Trigger
+
+        for field_def in import_def.get("fields", []):
+            ContactField.clean_import_def(field_def)
 
         cleaned_triggers = []
 
@@ -1534,6 +1539,7 @@ class OrgImport(CreatedByMixin):
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="imports")
     file = models.FileField(upload_to=get_import_upload_path)
     status = models.CharField(max_length=1, default=STATUS_PENDING, choices=STATUS_CHOICES)
+    error = models.TextField(null=True)  # why the import failed, if the file was at fault
     modified_on = models.DateTimeField(default=timezone.now, editable=False)  # when the import finished
 
     def start(self):
@@ -1552,10 +1558,16 @@ class OrgImport(CreatedByMixin):
             link = f"https://{org.get_brand_domain()}"
             data = json.loads(force_str(self.file.read()))
             org.import_app(data, self.created_by, link)
+        except (ValidationError, mailroom.FlowValidationException) as e:
+            with translation.override(self.created_by.language):
+                if isinstance(e, ValidationError):
+                    self.error = " ".join(e.messages)
+                else:
+                    self.error = _("This file contains an invalid flow: %(error)s") % {"error": str(e)}
+
+            self._fail()
         except Exception as e:
-            self.status = self.STATUS_FAILED
-            self.modified_on = timezone.now()
-            self.save(update_fields=("status", "modified_on"))
+            self._fail()
 
             # this is an unexpected error, report it to sentry
             logger = logging.getLogger(__name__)
@@ -1565,6 +1577,11 @@ class OrgImport(CreatedByMixin):
             self.status = self.STATUS_COMPLETE
             self.modified_on = timezone.now()
             self.save(update_fields=("status", "modified_on"))
+
+    def _fail(self):
+        self.status = self.STATUS_FAILED
+        self.modified_on = timezone.now()
+        self.save(update_fields=("status", "error", "modified_on"))
 
 
 class Invitation(CreatedByMixin, ModifiedByMixin):
