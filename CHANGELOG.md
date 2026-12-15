@@ -1,3 +1,6 @@
+## v26.3.284 (2026-12-15)
+ * Let active sessions go on to wait in the session status trigger
+
 ## v26.3.283 (2026-12-15)
  * Validate everything in an app import up front and report every problem
  * Drop ContactField.agent_access
