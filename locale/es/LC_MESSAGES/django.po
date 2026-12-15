@@ -148,6 +148,14 @@ msgstr "Archivo de ejecución"
 msgid "Message Archives"
 msgstr "Archivo de mensajes"
 
+#, python-format
+msgid "Campaign \"%(name)s\" has an invalid %(attr)s."
+msgstr "La campaña \"%(name)s\" tiene un valor no válido para %(attr)s."
+
+#, python-format
+msgid "Campaign \"%(name)s\" has an event for flow \"%(flow)s\" which isn't in this file or workspace."
+msgstr "La campaña \"%(name)s\" tiene un evento para el flujo \"%(flow)s\", que no está en este archivo ni en el workspace."
+
 msgid "Campaign"
 msgstr "Campaña"
 
@@ -2066,8 +2074,12 @@ msgid "View"
 msgstr "Ver"
 
 #, python-format
-msgid "%(type)s is not a valid field type."
-msgstr "%(type)s no es un tipo de campo válido."
+msgid "Field \"%(key)s\" has an invalid %(attr)s."
+msgstr "El campo \"%(key)s\" tiene un valor no válido para %(attr)s."
+
+#, python-format
+msgid "Field \"%(key)s\" can't change type because it is used by campaigns."
+msgstr "El campo \"%(key)s\" no puede cambiar de tipo porque se usa en campañas."
 
 msgid "Initializing"
 msgstr "Inicializando"
@@ -2077,6 +2089,14 @@ msgstr "Evaluar"
 
 msgid "Invalid"
 msgstr "No válido"
+
+#, python-format
+msgid "Group \"%(name)s\" has an invalid %(attr)s."
+msgstr "El grupo \"%(name)s\" tiene un valor no válido para %(attr)s."
+
+#, python-format
+msgid "Group \"%(name)s\" has an invalid query: %(error)s"
+msgstr "El grupo \"%(name)s\" tiene una consulta no válida: %(error)s"
 
 msgid "Contacts"
 msgstr "Contactos"
@@ -2340,6 +2360,14 @@ msgstr "Después de 3 minutos"
 
 msgid "After 4 minutes"
 msgstr "Después de 4 minutos"
+
+#, python-format
+msgid "Flow \"%(name)s\" is invalid: %(error)s"
+msgstr "El flujo \"%(name)s\" no es válido: %(error)s"
+
+#, python-format
+msgid "Flow \"%(name)s\" has an invalid %(attr)s."
+msgstr "El flujo \"%(name)s\" tiene un valor no válido para %(attr)s."
 
 msgid "Flow"
 msgstr "Flujo"
@@ -3141,6 +3169,19 @@ msgstr "Este slug no está disponible"
 msgid "Whether this organization anonymizes the phone numbers of contacts within it"
 msgstr "Si esta organización anonimiza los números de teléfonos de sus contactos "
 
+msgid "This file is not a valid flow definition file."
+msgstr "Este archivo no es un archivo de definición de flujo válido."
+
+msgid "This file is no longer valid. Please export a new version and try again."
+msgstr "Este archivo ya no es válido. Exporte una nueva versión y vuelva a intentarlo."
+
+msgid "This file is from a newer version and can't be imported."
+msgstr "Este archivo es de una versión más reciente y no se puede importar."
+
+#, python-format
+msgid "The \"%(section)s\" section of this file is invalid."
+msgstr "La sección \"%(section)s\" de este archivo no es válida."
+
 #, python-format
 msgid "This file contains an invalid flow: %(error)s"
 msgstr "Este archivo contiene un flujo no válido: %(error)s"
@@ -3421,12 +3462,6 @@ msgstr "El usuario ya es miembro de este workspace."
 msgid "User has already been invited to this workspace."
 msgstr "El usuario ya ha sido invitado a este workspace."
 
-msgid "This file is not a valid flow definition file."
-msgstr "Este archivo no es un archivo de definición de flujo válido."
-
-msgid "This file is no longer valid. Please export a new version and try again."
-msgstr "Este archivo ya no es válido. Exporte una nueva versión y vuelva a intentarlo."
-
 msgid "This file contains flows with a version that is too new."
 msgstr "Este archivo contiene flujos con una versión demasiado reciente."
 
@@ -3690,10 +3725,6 @@ msgstr "Tiempo de respuesta"
 msgid "No Team"
 msgstr "Sin equipo"
 
-#, python-format
-msgid "Field '%(field)s' is required."
-msgstr "El campo '%(field)s' es obligatorio."
-
 msgid "Message contains only the keyword"
 msgstr "El mensaje contiene solo la palabra clave"
 
@@ -3701,8 +3732,12 @@ msgid "Message starts with the keyword"
 msgstr "El mensaje comienza con la palabra clave"
 
 #, python-format
-msgid "%(type)s is not a valid trigger type"
-msgstr "%(type)s no es un tipo de activador válido"
+msgid "Trigger for flow \"%(flow)s\" has an invalid %(attr)s."
+msgstr "El activador del flujo \"%(flow)s\" tiene un valor no válido para %(attr)s."
+
+#, python-format
+msgid "Trigger for flow \"%(flow)s\" can't be imported because the flow isn't in this file or workspace."
+msgstr "El activador del flujo \"%(flow)s\" no se puede importar porque el flujo no está en este archivo ni en el workspace."
 
 msgid "This workspace has reached its limit of triggers."
 msgstr "Este workspace ha alcanzado su límite de activadores."
@@ -3724,10 +3759,6 @@ msgstr "Solo incluye mensajes de este canal."
 
 msgid "Keyword"
 msgstr "Palabra clave"
-
-#, python-format
-msgid "%(keyword)s is not a valid keyword"
-msgstr "%(keyword)s no es una palabra clave válida"
 
 msgid "Catch All"
 msgstr "Cachar todo"

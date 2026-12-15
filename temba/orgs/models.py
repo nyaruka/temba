@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 import pycountry
 from django_valkey import get_valkey_connection
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 from timezone_field import TimeZoneField
 
 from django.conf import settings
@@ -51,7 +51,7 @@ from temba.utils.models import (
 from temba.utils.models.counts import BaseScopedCount
 from temba.utils.text import generate_secret
 from temba.utils.timezones import timezone_to_country_code
-from temba.utils.uuid import uuid4
+from temba.utils.uuid import is_uuid, uuid4
 
 from .signals import org_status_changed
 
@@ -686,7 +686,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
     def import_app(self, export_json, user, site=None):
         """
-        Imports previously exported JSON
+        Imports previously exported JSON, raising a ValidationError listing every problem if it can't be imported
         """
 
         from temba.campaigns.models import Campaign
@@ -694,27 +694,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         from temba.flows.models import Flow
         from temba.triggers.models import Trigger
 
-        # only required field is version
-        if "version" not in export_json:
-            raise ValueError("Export missing version field")
-
-        export_version = Version(str(export_json["version"]))
-        export_site = export_json.get("site")
-
-        # determine if this app is being imported from the same site
-        same_site = False
-        if export_site and site:
-            same_site = urlparse(export_site).netloc == urlparse(site).netloc
-
-        # do we have a supported export version?
-        if not (Version(Org.EARLIEST_IMPORT_VERSION) <= export_version <= Version(Org.CURRENT_EXPORT_VERSION)):
-            raise ValueError(f"Unsupported export version {export_version}")
-
-        # do we need to migrate the export forward?
-        if export_version < Version(Flow.CURRENT_SPEC_VERSION):
-            export_json = Flow.migrate_export(self, export_json, same_site, export_version)
-
-        self.clean_import(export_json)
+        export_json = self.clean_import(export_json, site=site)
+        same_site = self._is_same_site_import(export_json, site)
 
         export_fields = export_json.get("fields", [])
         export_groups = export_json.get("groups", [])
@@ -743,27 +724,80 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
             flow.has_issues = len(info["issues"]) > 0
             flow.save(update_fields=("has_issues",))
 
-    def clean_import(self, import_def):
-        from temba.contacts.models import ContactField
+    @staticmethod
+    def _is_same_site_import(import_def: dict, site) -> bool:
+        export_site = import_def.get("site")
+        return bool(export_site and site and urlparse(export_site).netloc == urlparse(site).netloc)
+
+    def clean_import(self, import_def, *, site=None, deep: bool = True) -> dict:
+        """
+        Validates everything in an import before any of it is imported, raising a ValidationError that lists every
+        problem found. Returns the import migrated to the current version. Checks which need mailroom, and legacy
+        files which can only be checked once migrated, are skipped unless deep is set.
+        """
+
+        from temba.campaigns.models import Campaign
+        from temba.contacts.models import ContactField, ContactGroup
+        from temba.flows.models import Flow
         from temba.triggers.models import Trigger
 
-        for field_def in import_def.get("fields", []):
-            ContactField.clean_import_def(field_def)
+        if not isinstance(import_def, dict):
+            raise ValidationError(_("This file is not a valid flow definition file."))
 
-        cleaned_triggers = []
+        try:
+            version = Version(str(import_def["version"]))
+        except KeyError, InvalidVersion:
+            raise ValidationError(_("This file is not a valid flow definition file."))
 
-        for trigger_def in import_def.get("triggers", []):
-            trigger_type = trigger_def.get("trigger_type", "")
+        if version < Version(Org.EARLIEST_IMPORT_VERSION):
+            raise ValidationError(_("This file is no longer valid. Please export a new version and try again."))
+        if version > Version(Org.CURRENT_EXPORT_VERSION):
+            raise ValidationError(_("This file is from a newer version and can't be imported."))
 
-            # TODO need better way to report import results back to users
-            # ignore scheduled triggers as they're missing their schedules, and removed trigger types
-            if trigger_type in ("S", "I", "O"):
-                continue
+        sections = (
+            ("fields", ContactField),
+            ("groups", ContactGroup),
+            ("flows", Flow),
+            ("campaigns", Campaign),
+            ("triggers", Trigger),
+        )
 
-            Trigger.clean_import_def(trigger_def)
-            cleaned_triggers.append(trigger_def)
+        # without the expected structure we can't check anything else
+        errors = []
+        for section, _model in sections:
+            items = import_def.get(section, [])
+            if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+                errors.append(
+                    ValidationError(
+                        _('The "%(section)s" section of this file is invalid.'), params={"section": section}
+                    )
+                )
+        if errors:
+            raise ValidationError(errors)
 
-        import_def["triggers"] = cleaned_triggers
+        if version < Version(Flow.FINAL_LEGACY_VERSION):
+            if not deep:
+                return import_def
+
+            import_def = Flow.migrate_legacy_export(
+                self, import_def, self._is_same_site_import(import_def, site), version
+            )
+
+        # ignore scheduled triggers as they're missing their schedules, and removed trigger types
+        import_def["triggers"] = [
+            t for t in import_def.get("triggers", []) if t.get("trigger_type") not in ("S", "I", "O")
+        ]
+
+        context = ImportContext(self, import_def, deep=deep)
+
+        for section, model in sections:
+            for item_def in import_def.get(section, []):
+                errors.extend(model.validate_import_def(item_def, context))
+
+        if errors:
+            raise ValidationError(errors)
+
+        return import_def
 
     @classmethod
     def export_definitions(cls, site_link, components, include_fields=True, include_groups=True):
@@ -1523,6 +1557,40 @@ def get_import_upload_path(instance: Any, filename: str):
     return f"orgs/{instance.org_id}/org_imports/{instance.uuid}{ext}"
 
 
+class ImportContext:
+    """
+    What validating one part of an import needs to know about the rest of it, for the references between its parts
+    """
+
+    def __init__(self, org, import_def: dict, *, deep: bool):
+        self.org = org
+        self.import_def = import_def
+        self.deep = deep  # whether to make checks which need mailroom
+
+    @cached_property
+    def flow_uuids(self) -> set:
+        # read on first use, i.e. once flows have been validated and migrated
+        from temba.flows.models import Flow
+
+        return {Flow.get_import_def_attr(d, "uuid") for d in self.import_def.get("flows", [])}
+
+    def has_flow(self, uuid) -> bool:
+        """
+        Whether a reference to a flow can be resolved, either to a flow in the file or in the workspace
+        """
+        if not isinstance(uuid, str) or not is_uuid(uuid):
+            return False
+
+        return uuid in self.flow_uuids or self.org.flows.filter(uuid=uuid, deleted_on=None).exists()
+
+    @staticmethod
+    def label(value) -> str:
+        """
+        Gets a value which identifies an item in error messages, which may itself be missing or invalid
+        """
+        return value if isinstance(value, str) else ""
+
+
 class OrgImport(CreatedByMixin):
     STATUS_PENDING = "P"
     STATUS_PROCESSING = "O"
@@ -1539,7 +1607,7 @@ class OrgImport(CreatedByMixin):
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="imports")
     file = models.FileField(upload_to=get_import_upload_path)
     status = models.CharField(max_length=1, default=STATUS_PENDING, choices=STATUS_CHOICES)
-    error = models.TextField(null=True)  # why the import failed, if the file was at fault
+    errors = ArrayField(models.TextField(), null=True)  # why the import failed, if the file was at fault
     modified_on = models.DateTimeField(default=timezone.now, editable=False)  # when the import finished
 
     def start(self):
@@ -1556,14 +1624,18 @@ class OrgImport(CreatedByMixin):
         try:
             org = self.org
             link = f"https://{org.get_brand_domain()}"
-            data = json.loads(force_str(self.file.read()))
+            try:
+                data = json.loads(force_str(self.file.read()))
+            except ValueError:
+                raise ValidationError(_("This file is not a valid flow definition file."))
+
             org.import_app(data, self.created_by, link)
         except (ValidationError, mailroom.FlowValidationException) as e:
             with translation.override(self.created_by.language):
                 if isinstance(e, ValidationError):
-                    self.error = " ".join(e.messages)
-                else:
-                    self.error = _("This file contains an invalid flow: %(error)s") % {"error": str(e)}
+                    self.errors = [str(m) for m in e.messages]
+                else:  # flows are validated up front, so this would be a part mailroom only rejects on import
+                    self.errors = [str(_("This file contains an invalid flow: %(error)s") % {"error": str(e)})]
 
             self._fail()
         except Exception as e:
@@ -1581,7 +1653,7 @@ class OrgImport(CreatedByMixin):
     def _fail(self):
         self.status = self.STATUS_FAILED
         self.modified_on = timezone.now()
-        self.save(update_fields=("status", "error", "modified_on"))
+        self.save(update_fields=("status", "errors", "modified_on"))
 
 
 class Invitation(CreatedByMixin, ModifiedByMixin):

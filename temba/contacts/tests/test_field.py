@@ -1,7 +1,7 @@
-from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from temba.contacts.models import ContactField
+from temba.orgs.models import ImportContext
 from temba.tests import TembaTest
 from temba.utils import json
 
@@ -19,11 +19,18 @@ class ContactFieldTest(TembaTest):
 
         self.other_org_field = self.create_field("other", "Other", priority=10, org=self.org2)
 
-    def test_clean_import_def(self):
-        ContactField.clean_import_def({"key": "score", "name": "Score", "type": "number"})
+    def test_validate_import_def(self):
+        context = ImportContext(self.org, {}, deep=True)
 
-        with self.assertRaisesMessage(ValidationError, "numeric is not a valid field type."):
-            ContactField.clean_import_def({"key": "score", "name": "Score", "type": "numeric"})
+        def validate(definition: dict) -> list:
+            return [m for e in ContactField.validate_import_def(definition, context) for m in e.messages]
+
+        self.assertEqual([], validate({"key": "score", "name": "Score", "type": "number"}))
+        self.assertEqual([], validate({"key": "score", "type": "number"}))  # name is optional
+        self.assertEqual(['Field "score" has an invalid type.'], validate({"key": "score", "type": "numeric"}))
+        self.assertEqual(
+            ['Field "" has an invalid key.', 'Field "" has an invalid type.'], validate({"key": None, "type": None})
+        )
 
     def test_get_or_create(self):
         # name can be generated

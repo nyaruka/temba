@@ -41,9 +41,11 @@
         {% elif object.status == "O" %}
           {% trans "In progress..." %}
         {% elif object.status == "F" %}
-          {% if object.error %}
+          {% if object.errors %}
             {% trans "This file couldn't be imported." %}
-            <div class="text-base mt-2">{{ object.error }}</div>
+            <ul class="text-base mt-2 list-disc ml-6">
+              {% for error in object.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
           {% else %}
             {% trans "An error happened, please try again." %}
           {% endif %}

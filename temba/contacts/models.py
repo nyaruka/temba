@@ -44,7 +44,7 @@ from temba.utils.models import (
 from temba.utils.models.counts import BaseSquashableCount
 from temba.utils.text import obfuscate, unsnakify
 from temba.utils.urns import ParsedURN, parse_number, parse_urn
-from temba.utils.uuid import uuid4
+from temba.utils.uuid import is_uuid, uuid4
 
 logger = logging.getLogger(__name__)
 
@@ -534,10 +534,29 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         return fields
 
     @classmethod
-    def clean_import_def(cls, field_def: dict):
-        field_type = field_def.get("type")
+    def validate_import_def(cls, definition: dict, context) -> list:
+        key, name, field_type = definition.get("key"), definition.get("name"), definition.get("type")
+        errors = []
+
+        def error(msg, **params):
+            errors.append(ValidationError(msg, params={"key": context.label(key), **params}))
+
+        if not isinstance(key, str) or not cls.is_valid_key(key):
+            error(_('Field "%(key)s" has an invalid %(attr)s.'), attr="key")
+        if name is not None and not isinstance(name, str):
+            error(_('Field "%(key)s" has an invalid %(attr)s.'), attr="name")
         if field_type not in cls.ENGINE_TYPES.values():
-            raise ValidationError(_("%(type)s is not a valid field type."), params={"type": field_type})
+            error(_('Field "%(key)s" has an invalid %(attr)s.'), attr="type")
+        elif field_type != cls.ENGINE_TYPES[cls.TYPE_DATETIME] and not errors:
+            existing = context.org.fields.filter(is_system=False, deleted_on=None, key=key).first()
+            if (
+                existing
+                and existing.value_type == cls.TYPE_DATETIME
+                and existing.campaign_events.filter(deleted_on=None).exists()
+            ):
+                error(_('Field "%(key)s" can\'t change type because it is used by campaigns.'))
+
+        return errors
 
     @classmethod
     def import_fields(cls, org, user, field_defs: list):
@@ -1877,6 +1896,44 @@ class ContactGroup(PublishedAssetMixin, LegacyIDMixin, OrgAsset, DeletedOnMixin,
         from temba.triggers.models import Trigger
 
         return Trigger.objects.filter(Q(groups=self) | Q(exclude_groups=self))
+
+    @classmethod
+    def is_valid_import_ref(cls, ref) -> bool:
+        """
+        Whether a reference to a group in an import can be resolved to an existing group or used to create one
+        """
+        if not isinstance(ref, dict):
+            return False
+
+        name, uuid = ref.get("name"), ref.get("uuid")
+        return (
+            isinstance(name, str)
+            and bool(name)
+            and cls.clean_name(name) == name
+            and (not uuid or (isinstance(uuid, str) and is_uuid(uuid)))
+        )
+
+    @classmethod
+    def validate_import_def(cls, definition: dict, context) -> list:
+        name, uuid, query = definition.get("name"), definition.get("uuid"), definition.get("query")
+        errors = []
+
+        def error(msg, **params):
+            errors.append(ValidationError(msg, params={"name": context.label(name), **params}))
+
+        if not isinstance(name, str) or not cls.clean_name(name):
+            error(_('Group "%(name)s" has an invalid %(attr)s.'), attr="name")
+        if uuid and not (isinstance(uuid, str) and is_uuid(uuid)):
+            error(_('Group "%(name)s" has an invalid %(attr)s.'), attr="uuid")
+        if query is not None and not isinstance(query, str):
+            error(_('Group "%(name)s" has an invalid %(attr)s.'), attr="query")
+        elif query and context.deep:
+            try:
+                mailroom.get_client().contact_parse_query(context.org, query, parse_only=True)
+            except mailroom.QueryValidationException as e:
+                error(_('Group "%(name)s" has an invalid query: %(error)s'), error=str(e))
+
+        return errors
 
     @classmethod
     def import_groups(cls, org, user, group_defs, dependency_mapping):
