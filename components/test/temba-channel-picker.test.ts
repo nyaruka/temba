@@ -57,11 +57,13 @@ const TYPES: ClaimableType[] = [
     claim_url: '/channels/types/smscentral/claim',
     in_region: false
   }),
+
   type({
     code: 'EX',
     slug: 'external',
     name: 'External API',
     category: 'api',
+    search_terms: ['HTTP'],
     claim_url: '/channels/types/external/claim'
   })
 ];
@@ -184,6 +186,10 @@ describe('temba-channel-picker', () => {
 
     // searching by category name works too
     await search(picker, 'developer');
+    expect(tileLabels(picker)).to.deep.equal(['External API']);
+
+    // and by a type's other search terms
+    await search(picker, 'htt');
     expect(tileLabels(picker)).to.deep.equal(['External API']);
   });
 

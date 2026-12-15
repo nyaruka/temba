@@ -14,6 +14,7 @@ class KannelType(ChannelType):
     code = "KN"
     name = "Kannel"
     category = ChannelType.Category.PHONE
+    search_terms = ("smpp",)
 
     schemes = [URN.TEL_SCHEME]
 

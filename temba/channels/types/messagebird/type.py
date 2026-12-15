@@ -14,6 +14,7 @@ class MessageBirdType(ChannelType):
     code = "MBD"
     name = "Messagebird"
     category = ChannelType.Category.PHONE
+    search_terms = ("bird",)
 
     schemes = [URN.TEL_SCHEME]
     available_timezones = SUPPORTED_TIMEZONES

@@ -21,6 +21,8 @@ export interface ClaimableType {
   slug: string;
   name: string;
   category: 'social' | 'phone' | 'api';
+  /** other words the type is found by, e.g. the protocol it connects with */
+  search_terms?: string[];
   claim_url: string;
   /** whether the type is available in the workspace's region */
   in_region: boolean;
@@ -782,6 +784,9 @@ export class ChannelPicker extends RapidElement {
         (this.allRegions || t.in_region || t.recommended) &&
         (!q ||
           t.name.toLowerCase().includes(q) ||
+          (t.search_terms || []).some((term) =>
+            term.toLowerCase().includes(q)
+          ) ||
           (names[t.category] || '').includes(q))
     );
   }
