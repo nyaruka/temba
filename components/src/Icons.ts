@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-duplicate-enum-values */
 // for cache busting we dynamically generate a fingerprint, use bun run svg to update
-export const SVG_FINGERPRINT = 'f03f3d9ace65e3b7c7e4bb38f18afbb3';
+export const SVG_FINGERPRINT = 'deb86ebddbe7d18fb215b027f346804c';
 
 // only icons below are included in the sprite sheet
 export enum Icon {
@@ -244,6 +244,7 @@ export enum Icon {
   webhook = 'link-external-01',
   website = 'layout-alt-03',
   workspace = 'folder',
+  wrapped = 'christmas-tree',
   zoom_fit = 'maximize-02',
   zoom_in = 'expand-06',
 
