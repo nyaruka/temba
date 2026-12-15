@@ -87,6 +87,37 @@ class TriggerCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertContains(response, create_new_convo_url)
         self.assertNotContains(response, create_missed_call_url)
 
+    def test_create_keyword_phrase(self):
+        flow = self.create_flow("Flow")
+        create_url = reverse("triggers.trigger_create_keyword")
+        self.assertCreateSubmit(
+            create_url,
+            self.admin,
+            {"keywords": ["  Red   Fox ", "the little blue bird"], "flow": flow.id, "match_type": Trigger.MATCH_PHRASE},
+            new_obj_query=Trigger.objects.filter(
+                keywords=["red fox", "the little blue bird"], flow=flow, match_type=Trigger.MATCH_PHRASE
+            ),
+            success_status=200,
+        )
+        trigger = Trigger.objects.get(flow=flow)
+        definition = trigger.as_export_def()
+        Trigger.clean_import_def(definition)
+        self.assertEqual(["red fox", "the little blue bird"], definition["keywords"])
+        self.assertEqual(Trigger.MATCH_PHRASE, definition["match_type"])
+
+        self.assertCreateSubmit(
+            create_url,
+            self.admin,
+            {"keywords": ["red ! fox"], "flow": flow.id, "match_type": Trigger.MATCH_PHRASE},
+            form_errors={"keywords": "Enter a phrase made up of words or emoji separated by spaces."},
+        )
+        self.assertCreateSubmit(
+            create_url,
+            self.admin,
+            {"keywords": ["word " * 26], "flow": flow.id, "match_type": Trigger.MATCH_PHRASE},
+            form_errors={"keywords": "Phrases must be 128 characters or fewer."},
+        )
+
     def test_create_keyword(self):
         create_url = reverse("triggers.trigger_create_keyword")
         open_tickets = self.org.groups.get(name="Open Tickets")

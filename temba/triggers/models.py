@@ -90,12 +90,15 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
     TYPE_CATCH_ALL = "C"
 
     KEYWORD_MAX_LEN = 16
+    PHRASE_MAX_LEN = 128
 
     MATCH_FIRST_WORD = "F"
     MATCH_ONLY_WORD = "O"
+    MATCH_PHRASE = "P"
     MATCH_TYPES = (
         (MATCH_ONLY_WORD, _("Message contains only the keyword")),
         (MATCH_FIRST_WORD, _("Message starts with the keyword")),
+        (MATCH_PHRASE, _("Message contains the phrase")),
     )
 
     org = models.ForeignKey(Org, on_delete=models.PROTECT, related_name="triggers")
@@ -110,7 +113,7 @@ class Trigger(UUIDMixin, OrgLimitMixin, CreatedByMixin, ModifiedByMixin, Deleted
     exclude_groups = models.ManyToManyField(ContactGroup, related_name="triggers_excluded")
     contacts = models.ManyToManyField(Contact, related_name="triggers")  # scheduled triggers only
 
-    keywords = ArrayField(models.CharField(max_length=KEYWORD_MAX_LEN), null=True)
+    keywords = ArrayField(models.CharField(max_length=PHRASE_MAX_LEN), null=True)
     match_type = models.CharField(max_length=1, choices=MATCH_TYPES, null=True)
     referrer_id = models.CharField(max_length=255, null=True)
     schedule = models.OneToOneField("schedules.Schedule", on_delete=models.PROTECT, null=True, related_name="trigger")

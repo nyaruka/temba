@@ -99,7 +99,10 @@ class BaseFlowForm(UniqueNameMixin, forms.ModelForm):
 
             # make sure it won't conflict with existing triggers
             conflicts = Trigger.get_conflicts(self.org, Trigger.TYPE_KEYWORD, keywords=[keyword])
-            if self.instance:
+            if self.instance.pk:
+                own_conflicts = conflicts.filter(flow=self.instance.id)
+                if own_conflicts.filter(match_type=Trigger.MATCH_PHRASE).exists():
+                    raise forms.ValidationError(_('"%s" is already used by a phrase trigger for this flow.') % keyword)
                 conflicts = conflicts.exclude(flow=self.instance.id)
 
             if conflicts:
@@ -501,7 +504,8 @@ class FlowCRUDL(SmartCRUDL):
                 super().__init__(*args, **kwargs)
 
                 existing_keywords = set()
-                for trigger in self.instance.triggers.filter(is_archived=False, trigger_type=Trigger.TYPE_KEYWORD):
+                triggers = self.instance.triggers.filter(is_archived=False, trigger_type=Trigger.TYPE_KEYWORD)
+                for trigger in triggers.exclude(match_type=Trigger.MATCH_PHRASE):
                     existing_keywords.update(trigger.keywords)
 
                 self.fields["keyword_triggers"].initial = list(sorted(existing_keywords))
@@ -579,7 +583,10 @@ class FlowCRUDL(SmartCRUDL):
             existing_keywords = set()
 
             # update existing keyword triggers for this flow, archiving any that are no longer valid
-            for trigger in flow.triggers.filter(trigger_type=Trigger.TYPE_KEYWORD, is_archived=False, deleted_on=None):
+            triggers = flow.triggers.filter(trigger_type=Trigger.TYPE_KEYWORD, deleted_on=None).exclude(
+                match_type=Trigger.MATCH_PHRASE
+            )
+            for trigger in triggers.filter(is_archived=False):
                 if set(trigger.keywords).issubset(new_keywords):
                     existing_keywords.update(trigger.keywords)
                 else:
@@ -589,15 +596,13 @@ class FlowCRUDL(SmartCRUDL):
 
             if missing_keywords:
                 # look for archived trigger, with default empty settings, whose keywords match, that we can restore
-                archived = flow.triggers.filter(
-                    trigger_type=Trigger.TYPE_KEYWORD,
+                archived = triggers.filter(
                     keywords__contains=missing_keywords,
                     keywords__contained_by=new_keywords,
                     channel=None,
                     groups=None,
                     exclude_groups=None,
                     is_archived=True,
-                    deleted_on=None,
                 ).first()
 
                 if archived:

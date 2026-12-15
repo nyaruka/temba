@@ -29,13 +29,13 @@ class KeywordTriggerType(ChannelTriggerType):
     class Form(BaseChannelTriggerForm):
         keywords = forms.CharField(
             label=_("Keywords"),
+            help_text=_("Press Enter to add each keyword or phrase."),
             widget=SelectWidget(
                 attrs={
                     "widget_only": False,
                     "multi": True,
                     "searchable": True,
                     "tags": True,
-                    "space_select": True,
                     "placeholder": _("e.g. join"),
                 }
             ),
@@ -51,6 +51,9 @@ class KeywordTriggerType(ChannelTriggerType):
 
         def clean_keywords(self):
             keywords = [k.lower() for k in self.data.getlist("keywords", [])]
+
+            if self.data.get("match_type") == Trigger.MATCH_PHRASE:
+                return [self.trigger_type.clean_phrase(keyword) for keyword in keywords]
 
             for keyword in keywords:
                 if not self.trigger_type.is_valid_keyword(keyword):
@@ -89,9 +92,25 @@ class KeywordTriggerType(ChannelTriggerType):
 
         super().clean_import_def(trigger_def)
 
+        if trigger_def.get("match_type") == Trigger.MATCH_PHRASE:
+            trigger_def["keywords"] = [self.clean_phrase(keyword.lower()) for keyword in trigger_def["keywords"]]
+            return
+
         for keyword in trigger_def["keywords"]:
             if not self.is_valid_keyword(keyword):
                 raise ValidationError(_("%(keyword)s is not a valid keyword"), params={"keyword": keyword})
+
+    @classmethod
+    def clean_phrase(cls, phrase: str) -> str:
+        words = phrase.split()
+        phrase = " ".join(words)
+        if len(phrase) > Trigger.PHRASE_MAX_LEN:
+            raise ValidationError(
+                _("Phrases must be %(limit)d characters or fewer."), params={"limit": Trigger.PHRASE_MAX_LEN}
+            )
+        if not words or not all(cls.KEYWORD_REGEX.fullmatch(word) for word in words):
+            raise ValidationError(_("Enter a phrase made up of words or emoji separated by spaces."))
+        return phrase
 
     @classmethod
     def is_valid_keyword(cls, keyword: str) -> bool:

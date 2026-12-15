@@ -439,7 +439,9 @@ export class TriggerList extends ContentList<Trigger> {
           <span class="lead-in"
             >${item.match_type === 'O'
               ? msg('matches')
-              : msg('starts with')}</span
+              : item.match_type === 'P'
+                ? msg('contains')
+                : msg('starts with')}</span
           >
           <span class="pills" data-fit="${this.rowId(item)}:keywords">
             ${visible.map(
