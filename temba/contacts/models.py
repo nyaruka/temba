@@ -540,6 +540,7 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         """
 
         db_types = {value: key for key, value in cls.ENGINE_TYPES.items()}
+        db_types["numeric"] = cls.TYPE_NUMBER  # API v2 spelling
 
         for field_def in field_defs:
             field_key = field_def.get("key")

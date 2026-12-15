@@ -18,6 +18,18 @@ class ContactFieldTest(TembaTest):
 
         self.other_org_field = self.create_field("other", "Other", priority=10, org=self.org2)
 
+    def test_import_number_fields(self):
+        fields = [
+            {"key": "score", "name": "Score", "type": "numeric"},
+            {"key": "points", "name": "Points", "type": "number"},
+        ]
+        ContactField.import_fields(self.org, self.admin, fields)
+
+        for definition in fields:
+            field = ContactField.objects.get(org=self.org, key=definition["key"])
+            self.assertEqual(ContactField.TYPE_NUMBER, field.value_type)
+            self.assertEqual({**definition, "type": "number"}, field.as_export_def())
+
     def test_get_or_create(self):
         # name can be generated
         field1 = ContactField.get_or_create(self.org, self.admin, "join_date")
