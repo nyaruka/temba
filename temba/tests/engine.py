@@ -268,7 +268,7 @@ class MockSessionWriter:
                 exited_on=interrupted_on,
             )
 
-        if self.output["status"] == "waiting":
+        if self.output["status"] in ("active", "waiting"):
             ended_on = None
         else:
             ended_on = timezone.now()
