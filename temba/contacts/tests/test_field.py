@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 
 from temba.contacts.models import ContactField
@@ -31,6 +32,9 @@ class ContactFieldTest(TembaTest):
             field = ContactField.objects.get(org=self.org, key=definition["key"])
             self.assertEqual(ContactField.TYPE_NUMBER, field.value_type)
             self.assertEqual(definition, field.as_export_def())
+
+        with self.assertRaisesMessage(ValidationError, "integer is not a valid field type."):
+            ContactField.clean_import_def({"key": "age", "name": "Age", "type": "integer"})
 
     def test_get_or_create(self):
         # name can be generated

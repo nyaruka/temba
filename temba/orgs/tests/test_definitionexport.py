@@ -177,7 +177,41 @@ class DefinitionExportTest(TembaTest, CRUDLTestMixin):
 
         imp = perform(b"not json")
         self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
+        self.assertIsNone(imp.error)
         self.assertGreater(imp.modified_on, long_ago)
+
+    def test_import_invalid_definitions(self):
+        def perform(definitions: dict):
+            imp = OrgImport.objects.create(
+                org=self.org,
+                file=SimpleUploadedFile(
+                    "import.json", json.dumps({"version": "13", "flows": [], **definitions}).encode()
+                ),
+                created_by=self.admin,
+            )
+            with patch("temba.orgs.models.logging.getLogger") as mock_get_logger:
+                imp.perform()
+                mock_get_logger.assert_not_called()  # not reported to sentry
+
+            imp.refresh_from_db()
+            self.assertEqual(OrgImport.STATUS_FAILED, imp.status)
+            return imp
+
+        imp = perform({"fields": [{"key": "age", "name": "Age", "type": "integer"}]})
+        self.assertEqual("integer is not a valid field type.", imp.error)
+
+        imp = perform({"triggers": [{"trigger_type": "X", "flow": {"uuid": "1234", "name": "Test"}}]})
+        self.assertEqual("X is not a valid trigger type", imp.error)
+
+        with patch("temba.flows.models.Flow.import_flows") as mock_import_flows:
+            mock_import_flows.side_effect = mailroom.FlowValidationException("unknown router type: 'smart'")
+
+            imp = perform({})
+            self.assertEqual("This file contains an invalid flow: unknown router type: 'smart'", imp.error)
+
+        self.login(self.admin)
+        response = self.client.get(reverse("orgs.orgimport_read", args=[imp.uuid]))
+        self.assertContains(response, "This file contains an invalid flow: unknown router type")
 
     def test_import_errors(self):
         self.login(self.admin)

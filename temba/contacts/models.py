@@ -539,6 +539,10 @@ class ContactField(DeletedOnMixin, OrgAsset, DependencyMixin):
         if field_def.get("type") == "numeric":
             field_def["type"] = "number"
 
+        field_type = field_def.get("type")
+        if field_type not in cls.ENGINE_TYPES.values():
+            raise ValidationError(_("%(type)s is not a valid field type."), params={"type": field_type})
+
     @classmethod
     def import_fields(cls, org, user, field_defs: list):
         """
