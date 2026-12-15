@@ -1,3 +1,7 @@
+## v26.3.283 (2026-12-15)
+ * Validate everything in an app import up front and report every problem
+ * Drop ContactField.agent_access
+
 ## v26.3.282 (2026-12-15)
  * Add an active session status
  * Show users why app imports fail instead of reporting invalid files as errors
