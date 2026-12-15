@@ -1,3 +1,7 @@
+## v26.3.282 (2026-12-15)
+ * Add an active session status
+ * Show users why app imports fail instead of reporting invalid files as errors
+
 ## v26.3.281 (2026-12-14)
  * Drop msgs_broadcast.is_active
 
