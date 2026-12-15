@@ -1,3 +1,6 @@
+## v26.3.285 (2026-12-15)
+ * Add a christmas tree icon for Wrapped
+
 ## v26.3.284 (2026-12-15)
  * Let active sessions go on to wait in the session status trigger
 
