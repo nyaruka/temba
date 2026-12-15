@@ -61,6 +61,7 @@ class VonageType(ChannelType):
     code = "NX"
     name = "Vonage"
     category = ChannelType.Category.PHONE
+    search_terms = ("nexmo",)
 
     unique_addresses = True
     tps = 1

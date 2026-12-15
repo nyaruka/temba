@@ -20,6 +20,7 @@ class FacebookType(ChannelType):
     code = "FBA"
     name = "Facebook"
     category = ChannelType.Category.SOCIAL_MEDIA
+    search_terms = ("messenger",)
 
     unique_addresses = True
 

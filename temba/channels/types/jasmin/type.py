@@ -14,6 +14,7 @@ class JasminType(ChannelType):
     code = "JS"
     name = "Jasmin"
     category = ChannelType.Category.PHONE
+    search_terms = ("smpp",)
 
     schemes = [URN.TEL_SCHEME]
 

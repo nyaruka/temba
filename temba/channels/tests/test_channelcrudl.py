@@ -97,6 +97,7 @@ class ChannelCRUDLTest(TembaTest, CRUDLTestMixin):
             by_code["TG"],
         )
         self.assertEqual(["smpp"], by_code["KN"]["search_terms"])
+        self.assertEqual(["nexmo"], by_code["NX"]["search_terms"])
         self.assertEqual("social", by_code["D3C"]["category"])
         self.assertEqual("api", by_code["EX"]["category"])
         self.assertEqual("api", by_code["FC"]["category"])

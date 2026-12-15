@@ -14,6 +14,7 @@ class ChipType(ChannelType):
     code = "CHP"
     name = "WebChat"
     category = ChannelType.Category.SOCIAL_MEDIA
+    search_terms = ("website", "widget")
 
     schemes = [URN.WEBCHAT_SCHEME]
 
