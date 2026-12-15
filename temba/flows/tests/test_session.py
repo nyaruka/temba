@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone as tzone
 from unittest.mock import patch
 
+from django.db import IntegrityError
 from django.utils import timezone
 
 from temba.flows.models import FlowSession
@@ -10,6 +11,19 @@ from temba.utils.uuid import uuid4
 
 
 class FlowSessionTest(TembaTest):
+    def test_ended_on_constraint(self):
+        contact = self.create_contact("Ben Haggerty", phone="+250788123123")
+
+        # sessions which haven't ended, i.e. waiting or active at a service request, don't need an ended_on
+        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_WAITING):
+            FlowSession.objects.create(uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=status)
+
+        # but ended ones do
+        with self.assertRaises(IntegrityError):
+            FlowSession.objects.create(
+                uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=FlowSession.STATUS_COMPLETED
+            )
+
     @patch("temba.flows.tasks.TRIM_SESSIONS_BATCH_SIZE", 2)
     def test_trim(self):
         contact = self.create_contact("Ben Haggerty", phone="+250788123123")

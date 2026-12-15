@@ -620,7 +620,7 @@ class Contact(LegacyIDMixin, UUIDMixin, CreatedByMixin, ModifiedByMixin, Deleted
     email = models.EmailField(null=True)
     email_verified_on = models.DateTimeField(null=True)
 
-    current_session_uuid = models.UUIDField(null=True)  # waiting session if any
+    current_session_uuid = models.UUIDField(null=True)  # waiting or active session if any
     current_flow_uuid = models.UUIDField(null=True)  # not a foreign key so deleting flows doesn't scan contacts
     last_seen_on = models.DateTimeField(null=True)
 
