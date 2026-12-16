@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -155,6 +155,11 @@ class LLM(DeletedOnMixin, OrgAsset, DependencyMixin):
             "usages": self.usage_count,
         }
 
+    def get_dependents(self):
+        dependents = super().get_dependents()
+        dependents["agent"] = self.agents.filter(deleted_on=None)
+        return dependents
+
     def translate(self, source: str, target: str, items: dict[str, list[str]]) -> dict[str, list[str]]:
         return mailroom.get_client().llm_translate(self, source, target, items)
 
@@ -191,15 +196,17 @@ class Agent(DeletedOnMixin, OrgAsset):
 
         from temba.users.models import User
 
-        return cls.objects.create(
-            org=org,
-            name=name,
-            llm=llm,
-            instructions=instructions,
-            user=User.objects.create_agent_user(name),
-            created_by=user,
-            modified_by=user,
-        )
+        # so a failed insert, e.g. on a taken name, doesn't leave the agent's user behind
+        with transaction.atomic():
+            return cls.objects.create(
+                org=org,
+                name=name,
+                llm=llm,
+                instructions=instructions,
+                user=User.objects.create_agent_user(name),
+                created_by=user,
+                modified_by=user,
+            )
 
     def update(self, user, *, name: str, llm: LLM, instructions: str):
         assert llm.org_id == self.org_id and not llm.deleted_on, "LLM must be an active LLM of the same workspace"

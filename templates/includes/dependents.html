@@ -9,7 +9,13 @@
   <div class="mt-1 ml-4">
     {% for obj in dependents|slice:":5" %}
       <div>
-        <a href="{{ obj|object_url }}">{{ obj.name }}</a>
+        {% with url=obj|object_url %}
+          {% if url %}
+            <a href="{{ url }}">{{ obj.name }}</a>
+          {% else %}
+            {{ obj.name }}
+          {% endif %}
+        {% endwith %}
       </div>
     {% endfor %}
     {% with dependents_count=dependents|length %}
@@ -17,7 +23,13 @@
         <div class="hidden">
           {% for obj in dependents|slice:"5:" %}
             <div>
-              <a href="{{ obj|object_url }}">{{ obj.name }}</a>
+              {% with url=obj|object_url %}
+                {% if url %}
+                  <a href="{{ url }}">{{ obj.name }}</a>
+                {% else %}
+                  {{ obj.name }}
+                {% endif %}
+              {% endwith %}
             </div>
           {% endfor %}
         </div>

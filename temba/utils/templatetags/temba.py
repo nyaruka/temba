@@ -57,9 +57,11 @@ def unsnake(str):
 
 @register.filter
 def object_url(o):
-    assert type(o) in OBJECT_URLS
-
-    return OBJECT_URLS[type(o)](o)
+    """
+    Returns the URL of the page for the given object, or None if it doesn't have one.
+    """
+    url_fn = OBJECT_URLS.get(type(o))
+    return url_fn(o) if url_fn else None
 
 
 @register.filter

@@ -3,6 +3,7 @@ from django.db import IntegrityError
 from temba.ai.models import LLM, Agent
 from temba.ai.types.openai.type import OpenAIType
 from temba.tests import TembaTest
+from temba.users.models import User
 
 
 class AgentTest(TembaTest):
@@ -30,9 +31,11 @@ class AgentTest(TembaTest):
         self.assertFalse(self.org.has_user(wren.user))
         self.assertNotIn(wren.user, self.org.get_users())
 
-        # names are unique in a workspace, ignoring case
+        # names are unique in a workspace, ignoring case, and a failed create doesn't leave a user behind
         with self.assertRaises(IntegrityError):
             Agent.create(self.org, self.admin, name="WREN", llm=self.llm1, instructions="")
+
+        self.assertEqual([wren.user], list(User.objects.filter(is_agent=True)))
 
     def test_create_with_invalid_llm(self):
         other_llm = LLM.create(self.org2, self.admin2, OpenAIType(), "gpt-5.4-mini", "GPT", {})
@@ -81,6 +84,33 @@ class AgentTest(TembaTest):
 
         # its name can be reused
         Agent.create(self.org, self.admin, name="Wren", llm=self.llm1, instructions="You are Wren again.")
+
+    def test_llm_dependents(self):
+        wren = Agent.create(self.org, self.admin, name="Wren", llm=self.llm1, instructions="")
+
+        self.assertEqual([wren], list(self.llm1.get_dependents()["agent"]))
+        self.assertEqual([], list(self.llm2.get_dependents()["agent"]))
+
+        # an LLM can't be deleted while an agent uses it
+        with self.assertRaises(AssertionError):
+            self.llm1.soft_delete(self.admin)
+
+        # but can once that agent is deleted
+        wren.soft_delete(self.admin)
+
+        self.assertEqual([], list(self.llm1.get_dependents()["agent"]))
+        self.llm1.soft_delete(self.admin)
+
+    def test_delete(self):
+        wren = Agent.create(self.org, self.admin, name="Wren", llm=self.llm1, instructions="")
+
+        wren.delete()
+
+        self.assertFalse(Agent.objects.filter(id=wren.id).exists())
+
+        # its user is kept, but deactivated
+        wren.user.refresh_from_db()
+        self.assertFalse(wren.user.is_active)
 
     def test_limit(self):
         with self.settings(ORG_LIMIT_DEFAULTS={"agents": 1}):

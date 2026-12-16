@@ -476,7 +476,8 @@ class UserCRUDL(SmartCRUDL):
         def derive_queryset(self, **kwargs):
             verified_email_qs = EmailAddress.objects.filter(verified=True)
 
-            qs = super().derive_queryset(**kwargs).filter(is_active=True)
+            # agents' users can't log in, and are managed through their agents
+            qs = super().derive_queryset(**kwargs).filter(is_active=True, is_agent=False)
 
             filter = self.get_filter()
             if filter:
