@@ -1004,6 +1004,9 @@ msgstr "Les contacts peuvent écrire à votre entreprise sur %(link)s depuis son
 msgid "Reconnect Business Account"
 msgstr "Reconnecter le compte professionnel"
 
+msgid "We couldn't find an Instagram account for this Facebook Page. Check that the account is linked to the Page and that you've granted access, then try again."
+msgstr "Nous n’avons trouvé aucun compte Instagram pour cette Page Facebook. Vérifiez que le compte est associé à la Page et que vous avez autorisé l’accès, puis réessayez."
+
 msgid "Sorry your Instagram channel could not be connected. Please try again"
 msgstr "Désolé, votre canal Instagram n'a pas pu être connecté. Veuillez réessayer"
 

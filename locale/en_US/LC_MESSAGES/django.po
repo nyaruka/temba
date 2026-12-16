@@ -990,6 +990,9 @@ msgstr ""
 msgid "Reconnect Business Account"
 msgstr ""
 
+msgid "We couldn't find an Instagram account for this Facebook Page. Check that the account is linked to the Page and that you've granted access, then try again."
+msgstr ""
+
 msgid "Sorry your Instagram channel could not be connected. Please try again"
 msgstr ""
 

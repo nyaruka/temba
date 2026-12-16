@@ -105,7 +105,7 @@ class InstagramTypeTest(TembaTest):
             "https://graph.facebook.com/v22.0/098765/accounts", params={"access_token": f"long-life-user-{self.token}"}
         )
 
-        mock_post.assert_any_call(
+        mock_post.assert_called_once_with(
             "https://graph.facebook.com/v22.0/123456/subscribed_apps",
             data={"subscribed_fields": "messages,messaging_postbacks"},
             params={"access_token": self.long_life_page_token},
@@ -288,42 +288,37 @@ class InstagramTypeTest(TembaTest):
         response = self.client.post(url, post_data, follow=True)
         self.assertContains(response, "This channel is already connected in another workspace.")
 
-        mock_get.side_effect = [
-            MockResponse(200, json.dumps({"data": {"user_id": "098765", "expired_at": 100}})),
-            MockResponse(200, json.dumps({"access_token": f"long-life-user-{self.token}"})),
-            MockResponse(
-                200,
-                json.dumps(
-                    {
-                        "data": [
-                            {
-                                "name": name,
-                                "id": "123456",
-                                "access_token": self.long_life_page_token,
-                            }
-                        ]
-                    }
-                ),
-            ),
-            MockResponse(
-                200,
-                json.dumps({"instagram_business_account": {"id": ""}, "id": "998776"}),
-            ),
-        ]
+    @override_settings(FACEBOOK_APPLICATION_ID="FB_APP_ID", FACEBOOK_APPLICATION_SECRET="FB_APP_SECRET")
+    @patch("requests.post")
+    @patch("requests.get")
+    def test_claim_missing_account(self, mock_get, mock_post):
+        self.login(self.admin)
+        url = reverse("channels.types.instagram.claim")
+        data = {"user_access_token": self.token, "page_id": "123456", "page_name": "Temba"}
+        page = {"id": "123456", "name": "Temba", "access_token": self.long_life_page_token}
+        count = Channel.objects.filter(org=self.org).count()
 
-        # can fetch the claim page
-        response = self.client.get(url)
-        self.assertContains(response, "Connect Instagram")
-        self.assertEqual(response.context["facebook_app_id"], "FB_APP_ID")
-        self.assertEqual(response.context["claim_url"], url)
+        for fields in (
+            {},
+            {"instagram_business_account": None},
+            {"instagram_business_account": {}},
+            {"instagram_business_account": {"id": None}},
+            {"instagram_business_account": {"id": ""}},
+            {"instagram_business_account": {"id": " "}},
+        ):
+            with self.subTest(fields=fields):
+                mock_get.side_effect = [
+                    MockResponse(200, json.dumps({"data": {"user_id": "098765", "expires_at": 0}})),
+                    MockResponse(200, json.dumps({"data": [page]})),
+                    MockResponse(200, json.dumps({"id": page["id"], **fields})),
+                ]
+                with self.assertNoLogs("temba.channels.types.instagram.views", level="ERROR"):
+                    response = self.client.post(url, data)
 
-        post_data = response.context["form"].initial
-        post_data["user_access_token"] = self.token
-        post_data["page_id"] = "123456"
-        post_data["page_name"] = name
-
-        with self.assertRaises(AssertionError):
-            response = self.client.post(url, post_data, follow=True)
+                self.assertIn("We couldn't find an Instagram account", response.context["claim_error"])
+                self.assertContains(response, "Check that the account is linked to the Page")
+                mock_post.assert_not_called()
+                self.assertEqual(Channel.objects.filter(org=self.org).count(), count)
 
     @patch("requests.delete")
     def test_soft_delete(self, mock_delete):
