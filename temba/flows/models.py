@@ -1148,6 +1148,9 @@ class FlowSession(models.Model):
     created_on = models.DateTimeField(default=timezone.now)
     ended_on = models.DateTimeField(null=True)
 
+    # when this session last suspended at a service request, if it's still suspended there
+    suspended_on = models.DateTimeField(null=True)
+
     def __repr__(self):  # pragma: no cover
         return f"<FlowSession: uuid={self.uuid} contact={self.contact_uuid}>"
 
