@@ -1,3 +1,6 @@
+## v26.3.288 (2026-12-16)
+ * Validate Instagram account IDs before subscribing Page webhooks
+
 ## v26.3.287 (2026-12-16)
  * Add suspended_on to flow sessions
 
