@@ -120,6 +120,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
                 "features",
                 "is_anon",
                 "admin_groups",
+                "agents_limit",
                 "channels_limit",
                 "contacts_limit",
                 "fields_limit",
