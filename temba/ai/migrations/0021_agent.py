@@ -14,7 +14,7 @@ import temba.utils.uuid
 class Migration(migrations.Migration):
     dependencies = [
         ("ai", "0020_drop_llm_is_active"),
-        ("orgs", "0231_orgimport_errors"),
+        ("orgs", "0171_squashed"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
