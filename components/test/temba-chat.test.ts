@@ -9,7 +9,13 @@ import {
   TypingEvent
 } from '../src/display/Chat';
 import { TembaUser } from '../src/display/TembaUser';
-import { clearMockGets, mockGET, removeSharedSheet } from './utils.test';
+import type { Sheet } from '../src/layout/Sheet';
+import {
+  clearMockGets,
+  mockGET,
+  removeSharedSheet,
+  waitForCondition
+} from './utils.test';
 
 const createChat = async (attrs = ''): Promise<Chat> => {
   return (await fixture(
@@ -314,6 +320,65 @@ describe('temba-chat channel logs', () => {
       sheet.current.endpoint,
       '/channels/channel/logs/channel-1/msg/msg-1/'
     );
+  });
+
+  it('shares and restores an opted-in message log from the page URL', async () => {
+    const originalUrl = location.href;
+    const originalState = history.state;
+    const channel = '93816471-9c51-487d-a336-a46c23af3737';
+    const message = '7d7199f1-d2de-41df-99a0-9c45415fe8bb';
+    const endpoint = `/channels/channel/logs/${channel}/msg/${message}/`;
+    mockGET(new RegExp(endpoint), '<div id="log">a log</div>');
+
+    try {
+      const page = new URL(originalUrl);
+      page.searchParams.set('search', 'test');
+      const state = { url: page.href, list: { page: 2 } };
+      history.replaceState(state, '', page);
+      const contact = await fixture(
+        '<div data-share-message-logs><temba-chat></temba-chat></div>'
+      );
+      const chat = contact.querySelector('temba-chat') as Chat;
+      chat.showMessageLogsAfter = new Date(0);
+      const event = withChannel(received(message, 'hello'));
+      event.msg.channel = { uuid: channel, name: 'Twilio' };
+      chat.loadMessages([event]);
+
+      const link = await getLogLink(chat);
+      link.click();
+      const sharedUrl = new URL(location.href);
+      assert.equal(sharedUrl.searchParams.get('message-log'), endpoint);
+      assert.equal(sharedUrl.searchParams.get('search'), 'test');
+      assert.deepEqual(history.state, state);
+
+      let sheet = document.querySelector('temba-sheet[data-shared]') as Sheet;
+      await waitForCondition(() => !!sheet.querySelector('#log'));
+      sheet.close();
+      assert.equal(location.href, page.href);
+      removeSharedSheet();
+      chat.remove();
+
+      // Loading the copied URL can reopen the log with no chat on the page.
+      history.replaceState(state, '', sharedUrl);
+      document.dispatchEvent(new CustomEvent('temba-spa-ready'));
+      sheet = document.querySelector('temba-sheet[data-shared]') as Sheet;
+      await waitForCondition(() => !!sheet.querySelector('#log'));
+      assert.equal(sheet.current.endpoint, endpoint);
+
+      history.replaceState(state, '', page);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      assert.isFalse(sheet.open);
+      assert.equal(location.href, page.href);
+
+      // The URL cannot point the sheet at an arbitrary endpoint.
+      removeSharedSheet();
+      sharedUrl.searchParams.set('message-log', '//example.org/log');
+      history.replaceState(state, '', sharedUrl);
+      document.dispatchEvent(new CustomEvent('temba-spa-ready'));
+      assert.isNull(document.querySelector('temba-sheet[data-shared]'));
+    } finally {
+      history.replaceState(originalState, '', originalUrl);
+    }
   });
 
   it('links a voice message to the channel log of its call', async () => {
