@@ -1039,6 +1039,7 @@ HELPSITE_CNAME_TARGET = None
 GLOBAL_VALUE_SIZE = 10_000  # max length of global values
 
 ORG_LIMIT_DEFAULTS = {
+    "agents": 10,
     "channels": 10,
     "contacts": 10_000_000,
     "fields": 250,

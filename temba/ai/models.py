@@ -170,3 +170,69 @@ class LLM(DeletedOnMixin, OrgAsset, DependencyMixin):
 
     class Meta:
         constraints = [models.UniqueConstraint("org", Lower("name"), name="unique_llm_names")]
+
+
+class Agent(DeletedOnMixin, OrgAsset):
+    """
+    An AI agent that can converse with contacts using one of the workspace's LLMs. Each agent has its own user, which
+    isn't a member of the workspace and can't log in, so that everything the agent does can be credited to it.
+    """
+
+    org = models.ForeignKey(Org, related_name="agents", on_delete=models.PROTECT)
+    llm = models.ForeignKey(LLM, related_name="agents", on_delete=models.PROTECT)
+    instructions = models.TextField()
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, related_name="agent", on_delete=models.PROTECT)
+
+    org_limit_key = Org.LIMIT_AGENTS
+
+    @classmethod
+    def create(cls, org, user, *, name: str, llm: LLM, instructions: str):
+        assert llm.org == org and not llm.deleted_on, "LLM must be an active LLM of the same workspace"
+
+        from temba.users.models import User
+
+        return cls.objects.create(
+            org=org,
+            name=name,
+            llm=llm,
+            instructions=instructions,
+            user=User.objects.create_agent_user(name),
+            created_by=user,
+            modified_by=user,
+        )
+
+    def update(self, user, *, name: str, llm: LLM, instructions: str):
+        assert llm.org_id == self.org_id and not llm.deleted_on, "LLM must be an active LLM of the same workspace"
+
+        self.name = name
+        self.llm = llm
+        self.instructions = instructions
+        self.modified_by = user
+        self.save(update_fields=("name", "llm", "instructions", "modified_by", "modified_on"))
+
+        # the agent's user carries its name so that what it does is credited to it by name
+        self.user.first_name = name
+        self.user.save(update_fields=("first_name",))
+
+    def soft_delete(self, user):
+        self.deleted_on = timezone.now()
+        self.name = self._deleted_name()
+        self.modified_by = user
+        self.save(update_fields=("name", "deleted_on", "modified_by", "modified_on"))
+
+        # its user keeps the agent's name, as that's what things it did are credited to, but can no longer act
+        self.user.is_active = False
+        self.user.save(update_fields=("is_active",))
+
+    def delete(self):
+        """
+        Deletes this agent as part of deleting its workspace. Its user is kept, deactivated, like the workspace's other
+        users.
+        """
+        self.user.is_active = False
+        self.user.save(update_fields=("is_active",))
+
+        super().delete()
+
+    class Meta:
+        constraints = [models.UniqueConstraint("org", Lower("name"), name="unique_agent_names")]

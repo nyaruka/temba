@@ -272,6 +272,7 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
         (FEATURE_SHARED_EMAIL, _("Shared Email")),
     )
 
+    LIMIT_AGENTS = "agents"
     LIMIT_CHANNELS = "channels"
     LIMIT_CONTACTS = "contacts"
     LIMIT_FIELDS = "fields"
@@ -1463,6 +1464,9 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         for glob in self.globals.all():
             glob.delete()
+
+        for agent in self.agents.all():
+            agent.delete()
 
         for llm in self.llms.all():
             llm.delete()
