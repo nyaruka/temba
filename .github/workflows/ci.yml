@@ -127,7 +127,7 @@ jobs:
     if: needs.changes.outputs.temba == 'true'
     runs-on: ubuntu-latest
     container:
-      image: python:3.14-trixie
+      image: mirror.gcr.io/library/python:3.14-trixie
 
     env:
       node-version: '20'
@@ -178,7 +178,7 @@ jobs:
     if: needs.changes.outputs.temba == 'true'
     runs-on: ubuntu-latest
     container:
-      image: python:3.14-trixie
+      image: mirror.gcr.io/library/python:3.14-trixie
 
     env:
       DJANGO_SETTINGS_MODULE: temba.settings_dev
@@ -187,14 +187,14 @@ jobs:
 
     services:
       valkey:
-        image: valkey/valkey:8.1-alpine
+        image: mirror.gcr.io/valkey/valkey:8.1-alpine
         env:
           # enough databases for the ones test processes claim (see TEST_VALKEY_POOL)
           VALKEY_EXTRA_FLAGS: --databases 64
         ports:
           - 6379:6379
       postgres:
-        image: pgvector/pgvector:0.8.3-pg18
+        image: mirror.gcr.io/pgvector/pgvector:0.8.3-pg18
         env:
           POSTGRES_DB: temba
           POSTGRES_USER: temba
@@ -203,7 +203,7 @@ jobs:
           - 5432:5432
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
       s3:
-        image: chrislusf/seaweedfs:4.47
+        image: mirror.gcr.io/chrislusf/seaweedfs:4.47
         env:
           AWS_ACCESS_KEY_ID: root
           AWS_SECRET_ACCESS_KEY: tembatemba
@@ -211,7 +211,7 @@ jobs:
           - 8333:8333
         options: --health-cmd "curl -f http://localhost:8333/status" --health-interval 5s --health-timeout 2s --health-retries 10
       dynamodb:
-        image: amazon/dynamodb-local:3.3.1
+        image: mirror.gcr.io/amazon/dynamodb-local:3.3.1
         ports:
           - 8000:8000
 
