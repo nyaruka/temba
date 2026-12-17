@@ -254,7 +254,7 @@ class User(LegacyIDMixin, UUIDMixin, AbstractBaseUser, PermissionsMixin):
 
         # redirects are followed here rather than by requests, which would read each redirect's body in full
         with untrusted_session() as session:
-            for _ in range(self.AVATAR_MAX_REDIRECTS + 1):
+            for _hop in range(self.AVATAR_MAX_REDIRECTS + 1):
                 with session.get(
                     url, timeout=self.AVATAR_FETCH_TIMEOUT, stream=True, allow_redirects=False
                 ) as response:
