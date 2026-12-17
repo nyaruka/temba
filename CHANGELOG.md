@@ -1,3 +1,8 @@
+## v26.3.289 (2026-12-17)
+ * Limit the permissions of workflow tokens
+ * Pull CI images through mirror.gcr.io
+ * Update dependencies
+
 ## v26.3.288 (2026-12-16)
  * Validate Instagram account IDs before subscribing Page webhooks
 
