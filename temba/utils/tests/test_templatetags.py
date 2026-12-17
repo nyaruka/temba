@@ -207,6 +207,7 @@ class TembaTagLibraryTest(TembaTest):
 
         self.assertEqual(f"/flow/editor/{flow.uuid}/", tags.object_url(flow))
         self.assertEqual(f"/contact/group/{group.uuid}/", tags.object_url(group))
+        self.assertIsNone(tags.object_url(self.admin))  # no page
 
     def test_object_class_plural(self):
         self.assertEqual("Flow", tags.object_class_name(Flow()))

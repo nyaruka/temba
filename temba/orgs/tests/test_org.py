@@ -12,7 +12,7 @@ from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from temba.ai.models import LLM
+from temba.ai.models import LLM, Agent
 from temba.ai.types.openai.type import OpenAIType
 from temba.api.models import Resthook, WebHookEvent
 from temba.archives.models import Archive
@@ -1121,6 +1121,7 @@ class OrgDeleteTest(TembaTest):
 
         llm1 = add(LLM.create(org, user, OpenAIType(), "gpt-5.4-mini", "GPT-4", {}))
         flow1.llm_dependencies.add(llm1)
+        add(Agent.create(org, user, name="Wren", llm=llm1, instructions="Be helpful."))
 
         resthook = add(Resthook.get_or_create(org, "registration", user))
         resthook.subscribers.create(target_url="http://foo.bar", created_by=user, modified_by=user)

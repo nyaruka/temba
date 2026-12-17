@@ -5,6 +5,8 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from temba.ai.models import LLM, Agent
+from temba.ai.types.openai.type import OpenAIType
 from temba.contacts.models import Contact
 from temba.orgs.models import Org, OrgMembership, OrgRole
 from temba.tests import CRUDLTestMixin, TembaTest
@@ -120,6 +122,7 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
                 "features",
                 "is_anon",
                 "admin_groups",
+                "agents_limit",
                 "channels_limit",
                 "contacts_limit",
                 "fields_limit",
@@ -373,6 +376,10 @@ class UserCRUDLTest(TembaTest, CRUDLTestMixin):
         list_url = reverse("staff.user_list")
 
         self.assertStaffOnly(list_url)
+
+        # agents' users aren't listed
+        llm = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "GPT", {})
+        Agent.create(self.org, self.admin, name="Wren", llm=llm, instructions="")
 
         response = self.requestView(list_url, self.customer_support)
         self.assertEqual(8, len(response.context["object_list"]))

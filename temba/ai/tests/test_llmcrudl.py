@@ -4,7 +4,7 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from temba.ai.models import LLM
+from temba.ai.models import LLM, Agent
 from temba.ai.types.openai.type import OpenAIType
 from temba.ai.types.openai_azure.type import OpenAIAzureType
 from temba.mailroom.client.exceptions import AIServiceException
@@ -288,6 +288,16 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         self.flow.refresh_from_db()
         self.assertTrue(self.flow.has_issues)
         self.assertNotIn(self.openai, self.flow.llm_dependencies.all())
+
+        # LLMs used by agents can't be deleted, and the agents are listed without links as they have no pages yet
+        used = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "Used", {})
+        Agent.create(self.org, self.admin, name="Wren", llm=used, instructions="")
+        delete_url = reverse("ai.llm_delete", args=[used.uuid])
+
+        response = self.assertDeleteFetch(delete_url, [self.admin])
+        self.assertContains(response, "can't be deleted as it is still used by the following items:")
+        self.assertContains(response, "Wren")
+        self.assertNotContains(response, 'type="submit"')
 
         # system LLMs can't be deleted
         system = LLM.create(self.org, self.admin, OpenAIType(), "gpt-5.4-mini", "System", {})
