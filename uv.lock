@@ -1600,7 +1600,7 @@ wheels = [
 
 [[package]]
 name = "temba"
-version = "26.3.289"
+version = "26.3.290"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },

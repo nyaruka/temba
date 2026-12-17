@@ -1,3 +1,6 @@
+## v26.3.290 (2026-12-17)
+ * Add Agent model for AI agents
+
 ## v26.3.289 (2026-12-17)
  * Limit the permissions of workflow tokens
  * Pull CI images through mirror.gcr.io
