@@ -15,7 +15,7 @@ class FlowSessionTest(TembaTest):
         contact = self.create_contact("Ben Haggerty", phone="+250788123123")
 
         # sessions which haven't ended, i.e. waiting or suspended at a service request, don't need an ended_on
-        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
+        for status in (FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
             FlowSession.objects.create(uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=status)
 
         # but ended ones do
@@ -28,7 +28,7 @@ class FlowSessionTest(TembaTest):
         contact = self.create_contact("Ben Haggerty", phone="+250788123123")
 
         def create(status):
-            unended = (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING)
+            unended = (FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING)
             ended_on = None if status in unended else timezone.now()
             return FlowSession.objects.create(
                 uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=status, ended_on=ended_on
@@ -43,14 +43,9 @@ class FlowSessionTest(TembaTest):
         change(session, FlowSession.STATUS_SUSPENDED)
         change(session, FlowSession.STATUS_WAITING)
 
-        # as can one suspended as active, before suspended had a status of its own
-        session = create(FlowSession.STATUS_ACTIVE)
-        change(session, FlowSession.STATUS_WAITING)
-        change(session, FlowSession.STATUS_SUSPENDED)
-
-        # but an ended session can't be restarted as any of them
+        # but an ended session can't be restarted as either
         session = create(FlowSession.STATUS_COMPLETED)
-        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
+        for status in (FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
             with self.assertRaisesRegex(ProgrammingError, "Cannot restart an exited flow session"):
                 with transaction.atomic():
                     change(session, status)
