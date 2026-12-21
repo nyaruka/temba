@@ -717,7 +717,8 @@ class Org(LegacyIDMixin, CreatedByMixin, ModifiedByMixin, DeletedOnMixin):
 
         # queue mailroom tasks to schedule campaign events
         for campaign in new_campaigns:
-            campaign.schedule_async()
+            if not campaign.is_archived:
+                campaign.schedule_async()
 
         # with all the flows and dependencies committed, we can now have mailroom do full validation
         for flow in new_flows:

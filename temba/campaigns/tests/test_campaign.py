@@ -210,6 +210,43 @@ class CampaignTest(TembaTest):
 
         self.org.import_app(exported, self.admin)
 
+    @mock_mailroom
+    def test_import_archived_campaigns(self, mr_mocks):
+        by_uuid, by_name, active = [
+            Campaign.create(self.org, self.admin, name, self.farmers) for name in ("First", "Second", "Active")
+        ]
+        for campaign in (by_uuid, by_name, active):
+            CampaignEvent.create_message_event(
+                self.org,
+                self.admin,
+                campaign,
+                self.planting_date,
+                offset=3,
+                unit="D",
+                translations={"eng": {"text": "Hello"}},
+                base_language="eng",
+            )
+
+        by_uuid.archive(self.admin)
+        by_name.archive(self.admin)
+        definitions = [c.as_export_def() for c in (by_uuid, by_name, active)]
+        definitions[0]["name"] = "Renamed"
+        definitions[1]["uuid"] = "45f8ead0-0515-4d74-8b19-5aced0e6abcb"
+        site = "https://example.com"
+        self.org.import_app(
+            {"version": Org.CURRENT_EXPORT_VERSION, "site": site, "campaigns": definitions}, self.admin, site=site
+        )
+
+        for campaign in (by_uuid, by_name):
+            campaign.refresh_from_db()
+            self.assertTrue(campaign.is_archived)
+            self.assertEqual(0, campaign.get_events().get().fire_version)
+        self.assertEqual("Renamed", by_uuid.name)
+        self.assertEqual([call(self.org, active.get_events().get())], mr_mocks.calls["campaign_schedule"])
+
+        Campaign.apply_action_restore(self.admin, Campaign.objects.filter(pk=by_name.pk))
+        self.assertEqual(call(self.org, by_name.get_events().get()), mr_mocks.calls["campaign_schedule"][-1])
+
     def test_update_to_non_date(self):
         # create our campaign and event
         campaign = Campaign.create(self.org, self.admin, "Planting Reminders", self.farmers)
