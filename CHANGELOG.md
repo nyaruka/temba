@@ -1,3 +1,6 @@
+## v26.3.291 (2026-12-21)
+ * Add a suspended status for flow sessions
+
 ## v26.3.290 (2026-12-17)
  * Add Agent model for AI agents
 
