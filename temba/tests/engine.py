@@ -12,6 +12,7 @@ from temba.utils.uuid import uuid4
 # engine session statuses to db statuses
 SESSION_STATUSES = {
     "active": FlowSession.STATUS_ACTIVE,
+    "suspended": FlowSession.STATUS_SUSPENDED,
     "waiting": FlowSession.STATUS_WAITING,
     "completed": FlowSession.STATUS_COMPLETED,
     "interrupted": FlowSession.STATUS_INTERRUPTED,

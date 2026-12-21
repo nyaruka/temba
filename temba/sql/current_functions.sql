@@ -169,7 +169,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION temba_flowsession_status_change() RETURNS TRIGGER AS $$
 BEGIN
   -- restrict changes
-  IF OLD.status NOT IN ('A', 'W') AND NEW.status IN ('A', 'W') THEN RAISE EXCEPTION 'Cannot restart an exited flow session'; END IF;
+  IF OLD.status NOT IN ('A', 'S', 'W') AND NEW.status IN ('A', 'S', 'W') THEN RAISE EXCEPTION 'Cannot restart an exited flow session'; END IF;
 
   RETURN NULL;
 END;

@@ -456,13 +456,13 @@ class TestClient(MailroomClient):
 
     @_client_method
     def contact_interrupt(self, org, user, contacts):
-        # get the waiting or active session UUIDs
+        # get the waiting or suspended session UUIDs
         session_uuids = []
         for contact in contacts:
             if contact.current_session_uuid:
                 session = FlowSession.objects.filter(
                     uuid=contact.current_session_uuid,
-                    status__in=(FlowSession.STATUS_ACTIVE, FlowSession.STATUS_WAITING),
+                    status__in=(FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING),
                 ).first()
                 if session:
                     session_uuids.append(session.uuid)
