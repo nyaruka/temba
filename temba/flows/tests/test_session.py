@@ -14,8 +14,8 @@ class FlowSessionTest(TembaTest):
     def test_ended_on_constraint(self):
         contact = self.create_contact("Ben Haggerty", phone="+250788123123")
 
-        # sessions which haven't ended, i.e. waiting or active at a service request, don't need an ended_on
-        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_WAITING):
+        # sessions which haven't ended, i.e. waiting or suspended at a service request, don't need an ended_on
+        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
             FlowSession.objects.create(uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=status)
 
         # but ended ones do
@@ -28,7 +28,8 @@ class FlowSessionTest(TembaTest):
         contact = self.create_contact("Ben Haggerty", phone="+250788123123")
 
         def create(status):
-            ended_on = None if status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_WAITING) else timezone.now()
+            unended = (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING)
+            ended_on = None if status in unended else timezone.now()
             return FlowSession.objects.create(
                 uuid=uuid4(), contact_uuid=contact.uuid, output={}, status=status, ended_on=ended_on
             )
@@ -37,14 +38,19 @@ class FlowSessionTest(TembaTest):
             FlowSession.objects.filter(id=session.id).update(status=status)
 
         # a session which hasn't ended can be suspended at a service request, go on to wait, and be suspended again
-        session = create(FlowSession.STATUS_ACTIVE)
+        session = create(FlowSession.STATUS_SUSPENDED)
         change(session, FlowSession.STATUS_WAITING)
-        change(session, FlowSession.STATUS_ACTIVE)
+        change(session, FlowSession.STATUS_SUSPENDED)
         change(session, FlowSession.STATUS_WAITING)
 
-        # but an ended session can't be restarted as either
+        # as can one suspended as active, before suspended had a status of its own
+        session = create(FlowSession.STATUS_ACTIVE)
+        change(session, FlowSession.STATUS_WAITING)
+        change(session, FlowSession.STATUS_SUSPENDED)
+
+        # but an ended session can't be restarted as any of them
         session = create(FlowSession.STATUS_COMPLETED)
-        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_WAITING):
+        for status in (FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING):
             with self.assertRaisesRegex(ProgrammingError, "Cannot restart an exited flow session"):
                 with transaction.atomic():
                     change(session, status)
