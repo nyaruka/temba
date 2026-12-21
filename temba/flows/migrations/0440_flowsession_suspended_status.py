@@ -61,9 +61,11 @@ class Migration(migrations.Migration):
             database_operations=[
                 migrations.RunSQL(
                     sql=[
+                        # IF EXISTS on both drops lets a rerun pick up after a failure at any statement
+                        "ALTER TABLE flows_flowsession DROP CONSTRAINT IF EXISTS flows_session_ended_has_ended_on_new",
                         ADD_SQL,
                         "ALTER TABLE flows_flowsession VALIDATE CONSTRAINT flows_session_ended_has_ended_on_new",
-                        "ALTER TABLE flows_flowsession DROP CONSTRAINT flows_session_ended_has_ended_on",
+                        "ALTER TABLE flows_flowsession DROP CONSTRAINT IF EXISTS flows_session_ended_has_ended_on",
                         "ALTER TABLE flows_flowsession RENAME CONSTRAINT flows_session_ended_has_ended_on_new "
                         "TO flows_session_ended_has_ended_on",
                     ],
