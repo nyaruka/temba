@@ -257,7 +257,25 @@ class LLMCRUDL(SmartCRUDL):
 
         def post(self, request, *args, **kwargs):
             self.object = self.get_object()
-            data = json.loads(request.body)
+            try:
+                data = json.loads(request.body)
+            except ValueError:
+                data = None
+
+            if not (
+                isinstance(data, dict)
+                and isinstance(data.get("source"), str)
+                and data["source"]
+                and isinstance(data.get("target"), str)
+                and data["target"]
+                and isinstance(data.get("items"), dict)
+                and data["items"]
+                and all(
+                    isinstance(values, list) and all(isinstance(value, str) for value in values)
+                    for values in data["items"].values()
+                )
+            ):
+                return JsonResponse({"error": "Invalid translation request."}, status=400)
 
             try:
                 items = self.object.translate(data["source"], data["target"], data["items"])
