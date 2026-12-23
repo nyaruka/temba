@@ -111,8 +111,8 @@ class Campaign(DeletedOnMixin, OrgAsset):
             if same_site:
                 group = ContactGroup.get_or_create(org, user, group_ref["name"], uuid=group_ref.get("uuid") or None)
 
-                campaign = Campaign.objects.filter(org=org, uuid=campaign_def.get("uuid") or None).first()
-                if campaign:  # pragma: needs cover
+                campaign = cls.get_for_org(org).filter(uuid=campaign_def.get("uuid") or None).first()
+                if campaign:
                     campaign.name = Campaign.get_unique_name(org, name, ignore=campaign)
                     campaign.save(update_fields=("name", "modified_on"))
 
@@ -121,7 +121,7 @@ class Campaign(DeletedOnMixin, OrgAsset):
                 group = ContactGroup.get_or_create(org, user, group_ref["name"])
 
             if not campaign:
-                campaign = Campaign.objects.filter(org=org, name=name).first()
+                campaign = cls.get_for_org(org).filter(name=name).first()
 
             if not campaign:
                 campaign_name = Campaign.get_unique_name(org, name)
