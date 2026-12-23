@@ -1118,7 +1118,6 @@ class FlowSession(models.Model):
     A contact's session with the flow engine
     """
 
-    STATUS_ACTIVE = "A"  # suspended, as written before suspended had a status of its own
     STATUS_SUSPENDED = "S"  # suspended mid-sprint while a service request (e.g. a webhook) is made
     STATUS_WAITING = "W"
     STATUS_COMPLETED = "C"
@@ -1126,7 +1125,6 @@ class FlowSession(models.Model):
     STATUS_EXPIRED = "X"
     STATUS_FAILED = "F"
     STATUS_CHOICES = (
-        (STATUS_ACTIVE, "Active"),
         (STATUS_SUSPENDED, "Suspended"),
         (STATUS_WAITING, "Waiting"),
         (STATUS_COMPLETED, "Completed"),
@@ -1164,7 +1162,7 @@ class FlowSession(models.Model):
         constraints = [
             # ensure that ended sessions have an ended_on
             models.CheckConstraint(
-                condition=Q(status__in=("A", "S", "W")) | Q(ended_on__isnull=False),
+                condition=Q(status__in=("S", "W")) | Q(ended_on__isnull=False),
                 name="flows_session_ended_has_ended_on",
             ),
         ]

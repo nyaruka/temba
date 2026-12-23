@@ -462,7 +462,7 @@ class TestClient(MailroomClient):
             if contact.current_session_uuid:
                 session = FlowSession.objects.filter(
                     uuid=contact.current_session_uuid,
-                    status__in=(FlowSession.STATUS_ACTIVE, FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING),
+                    status__in=(FlowSession.STATUS_SUSPENDED, FlowSession.STATUS_WAITING),
                 ).first()
                 if session:
                     session_uuids.append(session.uuid)
