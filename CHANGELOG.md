@@ -1,3 +1,9 @@
+## v26.3.292 (2026-12-23)
+ * Reject malformed LLM translation requests before calling Mailroom
+ * Remove the active status for flow sessions
+ * Don't match deleted campaigns when importing
+ * Skip archived campaigns when scheduling imported events
+
 ## v26.3.291 (2026-12-21)
  * Add a suspended status for flow sessions
 
