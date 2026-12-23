@@ -247,6 +247,29 @@ class LLMCRUDLTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "rate limit exceeded"})
 
+    @patch("temba.ai.models.LLM.translate")
+    def test_translate_invalid_request(self, translate):
+        url = reverse("ai.llm_translate", args=[self.openai.uuid])
+        self.login(self.editor)
+        valid = {"source": "eng", "target": "spa", "items": {"hello_greeting": ["Hello"]}}
+        for body in (
+            "{",
+            [],
+            {},
+            {"source": "eng", "target": "spa"},
+            {**valid, "source": 123},
+            {**valid, "target": ""},
+            {**valid, "items": {}},
+            {**valid, "items": ["Hello"]},
+            {**valid, "items": {"hello_greeting": "Hello"}},
+            {**valid, "items": {"hello_greeting": ["Hello", None]}},
+        ):
+            with self.subTest(body=body):
+                response = self.client.post(url, body, content_type="application/json")
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"error": "Invalid translation request."})
+        translate.assert_not_called()
+
     def test_usages(self):
         usages_url = reverse("ai.llm_usages", args=[self.openai.uuid])
 
