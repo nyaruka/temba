@@ -389,6 +389,22 @@ msgstr "Desabilitado"
 msgid "Won't send or receive messages until it's enabled."
 msgstr "Não enviará nem receberá mensagens até ser ativado."
 
+msgid "The provider no longer accepts its token, so it can't send or receive messages."
+msgstr "O provedor não aceita mais o token dele, então ele não pode enviar nem receber mensagens."
+
+msgid "Disconnected"
+msgstr "Desconectado"
+
+#, python-format
+msgid "The provider is sending its messages to %(host)s instead."
+msgstr "O provedor está enviando as mensagens dele para %(host)s."
+
+msgid "The provider is no longer sending its messages here."
+msgstr "O provedor não envia mais as mensagens dele para cá."
+
+msgid "Not receiving"
+msgstr "Sem receber"
+
 msgid "Paused"
 msgstr "Pausado"
 
@@ -425,9 +441,6 @@ msgstr "Degradado"
 #, python-format
 msgid "Nothing has been received since %(date)s."
 msgstr "Nada foi recebido desde %(date)s."
-
-msgid "Not receiving"
-msgstr "Sem receber"
 
 #, python-format
 msgid "Nothing has been received since %(date)s, after messages on most days before that."
@@ -531,6 +544,9 @@ msgstr "Verificação de webhook"
 
 msgid "Template Sync"
 msgstr "Sincronização de templates"
+
+msgid "Webhook Check"
+msgstr "Verificação de webhook"
 
 #, python-format
 msgid "%(link)s offers SMS short codes in over 20 countries across Africa through a single account, connected directly to each country's mobile networks. Connect a short code you have with them to message contacts throughout the region."
@@ -1931,6 +1947,18 @@ msgstr "Ver sincronizações"
 
 msgid "See activity"
 msgstr "Ver atividade"
+
+msgid "Unable to check webhook"
+msgstr "Não foi possível verificar o webhook"
+
+msgid "Webhook reconnected"
+msgstr "Webhook reconectado"
+
+msgid "Webhook is correct"
+msgstr "O webhook está correto"
+
+msgid "Unable to fix webhook"
+msgstr "Não foi possível corrigir o webhook"
 
 msgid "Allows Messenger extensions on this domain, e.g. https://example.com."
 msgstr "Permite extensões do Messenger neste domínio, ex. https://example.com."
@@ -4409,6 +4437,18 @@ msgstr "Mensagem enviada para"
 msgid "Call with"
 msgstr "Chamada com"
 
+msgid "This channel is disconnected"
+msgstr "Este canal está desconectado"
+
+msgid "Its token has been revoked or replaced. Add the channel again with a new token to reconnect it."
+msgstr "O token dele foi revogado ou substituído. Adicione o canal novamente com um novo token para reconectá-lo."
+
+msgid "Messages aren't being received"
+msgstr "As mensagens não estão sendo recebidas"
+
+msgid "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel."
+msgstr "Não foi possível reconectá-lo automaticamente; uma nova tentativa será feita a cada hora. Para usá-lo em outro lugar, remova este canal."
+
 msgid "Sending is paused"
 msgstr "O envio está pausado"
 
@@ -4421,6 +4461,9 @@ msgstr "O telefone não sincroniza há %(since)s"
 
 msgid "Messages won't be sent or received until it does. Check that it's on and connected to the internet."
 msgstr "As mensagens não serão enviadas nem recebidas até que ele sincronize. Verifique se ele está ligado e conectado à internet."
+
+msgid "Check webhook"
+msgstr "Verificar webhook"
 
 #, python-format
 msgid "Failures · %(days)s days"
@@ -4500,6 +4543,9 @@ msgstr "Nada nos últimos 7 dias."
 
 msgid "Activity"
 msgstr "Atividade"
+
+msgid "Checking…"
+msgstr "Verificando…"
 
 msgid "Synced"
 msgstr "Sincronizado"

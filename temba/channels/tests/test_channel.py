@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta, timezone as tzone
 from unittest.mock import call, patch
 
+import requests
 from django_valkey import get_valkey_connection
 
 from django.urls import reverse
@@ -493,6 +494,105 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             # pause ended over a minute ago
             r.hset(state_key, "paused_until", "1579478330")
             self.assertFalse(self.tel_channel.is_send_paused())
+
+    def test_read_webhook_problem(self):
+        channel = self.create_channel("TG", "Telegram", "mybot", config={"auth_token": "123:sesame"})
+        read_url = reverse("channels.channel_read", args=[channel.uuid])
+
+        def assert_status(state, tone, value, note, sheet, banner):
+            Channel.objects.filter(id=channel.id).update(sync_state={"webhook": state} if state else {})
+
+            response = self.requestView(read_url, self.admin)
+            status = response.context["status"]
+            self.assertEqual(
+                (tone, value, note, sheet), tuple(str(status[k]) for k in ("tone", "value", "note", "sheet"))
+            )
+            for title in ("This channel is disconnected", "Messages aren't being received"):
+                if title == banner:
+                    self.assertContains(response, title)
+                else:
+                    self.assertNotContains(response, title)
+
+            # the list view judges it the same
+            listed = Channel.objects.get(id=channel.id)
+            Channel.prefetch_health([listed])
+            self.assertEqual((tone, value), (listed.health.tone, str(listed.health.value)))
+
+        ready = ("good", "Ready", "Sending and receiving messages.", "logs", None)
+        assert_status(None, *ready)
+        assert_status({"status": "ok"}, *ready)
+        assert_status({"status": "something_new"}, *ready)
+        assert_status(
+            {"status": "repointed", "host": "push.example.org", "since": "2026-12-24T12:00:00Z"},
+            "bad",
+            "Not receiving",
+            "The provider is sending its messages to push.example.org instead.",
+            "logs",
+            "Messages aren't being received",
+        )
+        assert_status(
+            {"status": "repointed", "since": "2026-12-24T12:00:00Z"},
+            "bad",
+            "Not receiving",
+            "The provider is no longer sending its messages here.",
+            "logs",
+            "Messages aren't being received",
+        )
+        assert_status(
+            {"status": "invalid_token", "since": "2026-12-24T12:00:00Z"},
+            "bad",
+            "Disconnected",
+            "The provider no longer accepts its token, so it can't send or receive messages.",
+            "logs",
+            "This channel is disconnected",
+        )
+
+        # a disabled channel shows as that whatever else is wrong with it
+        channel.is_enabled = False
+        channel.save(update_fields=("is_enabled",))
+        response = self.requestView(read_url, self.admin)
+        self.assertEqual("Disabled", str(response.context["status"]["value"]))
+        self.assertNotContains(response, "This channel is disconnected")
+
+    @mock_mailroom
+    def test_check_webhook(self, mr_mocks):
+        channel = self.create_channel("TG", "Telegram", "mybot", config={"auth_token": "123:sesame"})
+        read_url = reverse("channels.channel_read", args=[channel.uuid])
+        check_url = reverse("channels.channel_check_webhook", args=[channel.uuid])
+
+        # only offered to staff
+        self.login(self.admin)
+        self.assertEqual(403, self.client.post(check_url).status_code)
+        self.assertEqual([], mr_mocks.calls["channel_check_webhook"])
+
+        self.assertNotContains(self.client.get(read_url), check_url)
+
+        # staff can use it when servicing even though that's otherwise read-only
+        self.login(self.customer_support, choose_org=self.org)
+        self.assertContains(self.client.get(read_url), check_url)
+        self.assertContains(self.client.get(read_url), "Check webhook")
+        self.assertEqual(405, self.client.get(check_url).status_code)
+
+        def assert_check(result, outcome):
+            with patch("temba.tests.mailroom.TestClient.channel_check_webhook", side_effect=[result]) as mock_check:
+                response = self.client.post(check_url)
+                self.assertEqual({"outcome": outcome}, response.json())
+                mock_check.assert_called_once_with(self.org, channel)
+
+        assert_check({"status": "ok", "host": "", "repaired": False}, "Webhook is correct")
+        assert_check({"status": "ok", "host": "", "repaired": True}, "Webhook reconnected")
+        assert_check({"status": "invalid_token", "host": "", "repaired": False}, "Unable to fix webhook")
+        assert_check(requests.ConnectionError("boom"), "Unable to check webhook")
+
+        # and only for types that support it
+        facebook_url = reverse("channels.channel_read", args=[self.facebook_channel.uuid])
+        self.assertNotContains(self.client.get(facebook_url), "Check webhook")
+
+        # can't be checked when disabled
+        channel.is_enabled = False
+        channel.save(update_fields=("is_enabled",))
+        self.assertNotContains(self.client.get(read_url), "Check webhook")
+        self.assertEqual(404, self.client.post(check_url).status_code)
 
     def test_read(self):
         self.set_android_sync(

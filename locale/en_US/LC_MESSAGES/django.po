@@ -371,6 +371,22 @@ msgstr ""
 msgid "Won't send or receive messages until it's enabled."
 msgstr ""
 
+msgid "The provider no longer accepts its token, so it can't send or receive messages."
+msgstr ""
+
+msgid "Disconnected"
+msgstr ""
+
+#, python-format
+msgid "The provider is sending its messages to %(host)s instead."
+msgstr ""
+
+msgid "The provider is no longer sending its messages here."
+msgstr ""
+
+msgid "Not receiving"
+msgstr ""
+
 msgid "Paused"
 msgstr ""
 
@@ -406,9 +422,6 @@ msgstr ""
 
 #, python-format
 msgid "Nothing has been received since %(date)s."
-msgstr ""
-
-msgid "Not receiving"
 msgstr ""
 
 #, python-format
@@ -512,6 +525,9 @@ msgid "Webhook Verify"
 msgstr ""
 
 msgid "Template Sync"
+msgstr ""
+
+msgid "Webhook Check"
 msgstr ""
 
 #, python-format
@@ -1903,6 +1919,18 @@ msgid "View syncs"
 msgstr ""
 
 msgid "See activity"
+msgstr ""
+
+msgid "Unable to check webhook"
+msgstr ""
+
+msgid "Webhook reconnected"
+msgstr ""
+
+msgid "Webhook is correct"
+msgstr ""
+
+msgid "Unable to fix webhook"
 msgstr ""
 
 msgid "Allows Messenger extensions on this domain, e.g. https://example.com."
@@ -4380,6 +4408,18 @@ msgstr ""
 msgid "Call with"
 msgstr ""
 
+msgid "This channel is disconnected"
+msgstr ""
+
+msgid "Its token has been revoked or replaced. Add the channel again with a new token to reconnect it."
+msgstr ""
+
+msgid "Messages aren't being received"
+msgstr ""
+
+msgid "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel."
+msgstr ""
+
 msgid "Sending is paused"
 msgstr ""
 
@@ -4391,6 +4431,9 @@ msgid "The phone hasn't synced for %(since)s"
 msgstr ""
 
 msgid "Messages won't be sent or received until it does. Check that it's on and connected to the internet."
+msgstr ""
+
+msgid "Check webhook"
 msgstr ""
 
 #, python-format
@@ -4469,6 +4512,9 @@ msgid "Nothing in the last 7 days."
 msgstr ""
 
 msgid "Activity"
+msgstr ""
+
+msgid "Checking…"
 msgstr ""
 
 msgid "Synced"

@@ -27,6 +27,7 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy as _, ngettext
 
+from temba import mailroom
 from temba.contacts.models import URN
 from temba.ivr.models import Call
 from temba.msgs.models import Msg
@@ -39,8 +40,10 @@ from temba.utils.views.mixins import (
     ComponentFormMixin,
     ContextMenuMixin,
     ModalFormMixin,
+    PostOnlyMixin,
     ScopedUpdateMixin,
     SpaMixin,
+    StaffOnlyMixin,
     UUIDObjectMixin,
     uuid_param,
 )
@@ -638,6 +641,7 @@ class ChannelCRUDL(SmartCRUDL):
         "list",
         "syncs",
         "templates",
+        "check_webhook",
     )
 
     class List(BaseListComponentView):
@@ -916,6 +920,12 @@ class ChannelCRUDL(SmartCRUDL):
             # paused only matters while the channel is enabled, so it's taken from the health that judges that
             context["send_paused"] = channel.health.cause == ChannelHealth.CAUSE_PAUSED
 
+            if channel.health.cause == ChannelHealth.CAUSE_WEBHOOK:
+                context["webhook_problem"] = channel.webhook_problem
+
+            if self.request.user.is_staff and channel.can_check_webhook:
+                context["check_webhook_url"] = reverse("channels.channel_check_webhook", args=[channel.uuid])
+
             context["activity"] = self.get_activity(channel)
             if Channel.ROLE_SEND in channel.role and (failures := self.get_failures(channel)):
                 context["failures"] = failures
@@ -962,7 +972,8 @@ class ChannelCRUDL(SmartCRUDL):
 
             # what it's received, and when that stopped, is in its activity
             sheet = {ChannelHealth.CAUSE_SYNC: "syncs", ChannelHealth.CAUSE_QUIET: "activity"}.get(health.cause)
-            if health.cause in (ChannelHealth.CAUSE_PAUSED, ChannelHealth.CAUSE_FAILING) and "logs" in sheets:
+            logged = (ChannelHealth.CAUSE_WEBHOOK, ChannelHealth.CAUSE_PAUSED, ChannelHealth.CAUSE_FAILING)
+            if health.cause in logged and "logs" in sheets:
                 sheet = "logs"
 
             # with nothing in particular to explain it, the card leads to the setup, or else what it's been doing
@@ -1044,6 +1055,34 @@ class ChannelCRUDL(SmartCRUDL):
             # reverse our table so most recent is first
             by_month.reverse()
             return by_month
+
+    class CheckWebhook(StaffOnlyMixin, PostOnlyMixin, BaseReadView):
+        """
+        Lets staff check straight away that a channel's provider is still sending us its messages, which also points it
+        back at us if it isn't, rather than wait for mailroom's own checks
+        """
+
+        readonly_servicing = False
+
+        def post(self, request, *args, **kwargs):
+            channel = self.get_object()
+            if not channel.can_check_webhook:
+                raise Http404()
+
+            try:
+                result = mailroom.get_client().channel_check_webhook(channel.org, channel)
+            except (mailroom.RequestException, requests.RequestException) as e:
+                logger.warning(f"error checking webhook for channel #{channel.id}: {e}")
+                outcome = _("Unable to check webhook")
+            else:
+                if result["repaired"]:
+                    outcome = _("Webhook reconnected")
+                elif result["status"] == "ok":
+                    outcome = _("Webhook is correct")
+                else:
+                    outcome = _("Unable to fix webhook")
+
+            return JsonResponse({"outcome": outcome})
 
     class Templates(SpaMixin, BaseReadView):
         """

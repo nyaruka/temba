@@ -385,6 +385,22 @@ msgstr "Désactivé"
 msgid "Won't send or receive messages until it's enabled."
 msgstr "N'enverra ni ne recevra de messages tant qu'il n'est pas activé."
 
+msgid "The provider no longer accepts its token, so it can't send or receive messages."
+msgstr "Le fournisseur n'accepte plus son jeton, il ne peut donc ni envoyer ni recevoir de messages."
+
+msgid "Disconnected"
+msgstr "Déconnecté"
+
+#, python-format
+msgid "The provider is sending its messages to %(host)s instead."
+msgstr "Le fournisseur envoie plutôt ses messages à %(host)s."
+
+msgid "The provider is no longer sending its messages here."
+msgstr "Le fournisseur n'envoie plus ses messages ici."
+
+msgid "Not receiving"
+msgstr "Aucune réception"
+
 msgid "Paused"
 msgstr "En pause"
 
@@ -421,9 +437,6 @@ msgstr "Dégradé"
 #, python-format
 msgid "Nothing has been received since %(date)s."
 msgstr "Rien n'a été reçu depuis le %(date)s."
-
-msgid "Not receiving"
-msgstr "Aucune réception"
 
 #, python-format
 msgid "Nothing has been received since %(date)s, after messages on most days before that."
@@ -527,6 +540,9 @@ msgstr "Vérification du webhook"
 
 msgid "Template Sync"
 msgstr "Synchronisation des modèles"
+
+msgid "Webhook Check"
+msgstr "Vérification du webhook"
 
 #, python-format
 msgid "%(link)s offers SMS short codes in over 20 countries across Africa through a single account, connected directly to each country's mobile networks. Connect a short code you have with them to message contacts throughout the region."
@@ -1927,6 +1943,18 @@ msgstr "Voir les synchronisations"
 
 msgid "See activity"
 msgstr "Voir l'activité"
+
+msgid "Unable to check webhook"
+msgstr "Impossible de vérifier le webhook"
+
+msgid "Webhook reconnected"
+msgstr "Webhook reconnecté"
+
+msgid "Webhook is correct"
+msgstr "Le webhook est correct"
+
+msgid "Unable to fix webhook"
+msgstr "Impossible de corriger le webhook"
 
 msgid "Allows Messenger extensions on this domain, e.g. https://example.com."
 msgstr "Autorise les extensions Messenger sur ce domaine, p. ex. https://example.com."
@@ -4405,6 +4433,18 @@ msgstr "Message sortant vers"
 msgid "Call with"
 msgstr "Appel avec"
 
+msgid "This channel is disconnected"
+msgstr "Ce canal est déconnecté"
+
+msgid "Its token has been revoked or replaced. Add the channel again with a new token to reconnect it."
+msgstr "Son jeton a été révoqué ou remplacé. Ajoutez à nouveau le canal avec un nouveau jeton pour le reconnecter."
+
+msgid "Messages aren't being received"
+msgstr "Les messages ne sont pas reçus"
+
+msgid "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel."
+msgstr "La reconnexion automatique a échoué ; une nouvelle tentative aura lieu toutes les heures. Pour l'utiliser ailleurs, supprimez ce canal."
+
 msgid "Sending is paused"
 msgstr "L'envoi est en pause"
 
@@ -4417,6 +4457,9 @@ msgstr "Le téléphone ne s'est pas synchronisé depuis %(since)s"
 
 msgid "Messages won't be sent or received until it does. Check that it's on and connected to the internet."
 msgstr "Aucun message ne sera envoyé ni reçu d'ici là. Vérifiez qu'il est allumé et connecté à Internet."
+
+msgid "Check webhook"
+msgstr "Vérifier le webhook"
 
 #, python-format
 msgid "Failures · %(days)s days"
@@ -4496,6 +4539,9 @@ msgstr "Rien au cours des 7 derniers jours."
 
 msgid "Activity"
 msgstr "Activité"
+
+msgid "Checking…"
+msgstr "Vérification…"
 
 msgid "Synced"
 msgstr "Synchronisé"

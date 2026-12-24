@@ -375,6 +375,10 @@ class TestClient(MailroomClient):
         pass
 
     @_client_method
+    def channel_check_webhook(self, org, channel) -> dict:
+        return {"status": "ok", "host": "", "repaired": False}
+
+    @_client_method
     def channel_sync_templates(self, org, channel) -> int:
         # records a successful sync of whatever translations the channel already has
         sync_state = Channel.objects.get(id=channel.id).sync_state

@@ -51,6 +51,15 @@ class MailroomClient:
     def campaign_schedule(self, org, event):
         self._request("campaign/schedule", {"org_id": org.id, "point_id": event.id})
 
+    def channel_check_webhook(self, org, channel) -> dict:
+        """
+        Checks that the channel's provider is still sending us its messages and tries to fix it if not, returning its
+        status, the host its messages are going to if that's not us, and whether it had to be repaired
+        """
+
+        # mailroom gives the provider less time than this to respond
+        return self._request("channel/check_webhook", {"org_id": org.id, "channel_id": channel.id}, timeout=45)
+
     def channel_interrupt(self, org, channel, *, reason: str = None):
         payload = {"org_id": org.id, "channel_id": channel.id}
         if reason:

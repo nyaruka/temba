@@ -19,6 +19,7 @@ class TelegramType(ChannelType):
 
     schemes = [URN.TELEGRAM_SCHEME]
     async_activation = False
+    has_webhook_check = True
 
     redact_response_keys = {"first_name", "last_name", "username"}
 

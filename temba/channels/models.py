@@ -130,6 +130,9 @@ class ChannelType(metaclass=ABCMeta):
     # whether channels of this type have logs of their traffic with an external provider
     has_logs = True
 
+    # whether mailroom can check that the provider is still sending channels of this type their messages
+    has_webhook_check = False
+
     # used for anonymizing logs
     redact_request_keys = ()
     redact_response_keys = ()
@@ -607,6 +610,10 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
         """
         return f"https://{self.callback_domain}{self.type.courier_path(self.uuid, action)}"
 
+    @property
+    def can_check_webhook(self) -> bool:
+        return self.type.has_webhook_check and self.is_enabled and self.ROLE_RECEIVE in self.role
+
     def supports_ivr(self):
         return Channel.ROLE_CALL in self.role or Channel.ROLE_ANSWER in self.role
 
@@ -652,6 +659,13 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
         """
         state = self.sync_state.get("android")
         return AndroidSync.from_json(state) if state else None
+
+    @cached_property
+    def webhook_problem(self) -> "WebhookProblem | None":
+        """
+        Gets what mailroom last found wrong with how this channel is connected to its provider, if anything
+        """
+        return WebhookProblem.from_json(self.sync_state.get("webhook") or {})
 
     def get_sync_history(self, limit: int = 20) -> list["AndroidSync"]:
         """
@@ -762,6 +776,15 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
         # a disabled channel isn't sending anyway, so whether it's paused doesn't matter
         if not self.is_enabled:
             return H("", _("Disabled"), _("Won't send or receive messages until it's enabled."), H.CAUSE_DISABLED)
+        if problem := self.webhook_problem:
+            if problem.status == WebhookProblem.STATUS_INVALID_TOKEN:
+                note = _("The provider no longer accepts its token, so it can't send or receive messages.")
+                return H("bad", _("Disconnected"), note, H.CAUSE_WEBHOOK)
+            if problem.host:
+                note = _("The provider is sending its messages to %(host)s instead.") % {"host": problem.host}
+            else:
+                note = _("The provider is no longer sending its messages here.")
+            return H("bad", _("Not receiving"), note, H.CAUSE_WEBHOOK)
         if is_send_paused():
             return H("bad", _("Paused"), _("The provider isn't accepting messages."), H.CAUSE_PAUSED)
         if self.is_sync_delayed():
@@ -1248,6 +1271,7 @@ class ChannelHealth:
     """
 
     CAUSE_DISABLED = "disabled"
+    CAUSE_WEBHOOK = "webhook"
     CAUSE_PAUSED = "paused"
     CAUSE_SYNC = "sync"
     CAUSE_FAILING = "failing"
@@ -1374,6 +1398,7 @@ class ChannelLog:
     LOG_TYPE_PAGE_SUBSCRIBE = "page_subscribe"
     LOG_TYPE_WEBHOOK_VERIFY = "webhook_verify"
     LOG_TYPE_TEMPLATE_SYNC = "template_sync"
+    LOG_TYPE_WEBHOOK_CHECK = "webhook_check"
     LOG_TYPE_DISPLAY = {
         LOG_TYPE_UNKNOWN: _("Other Event"),
         LOG_TYPE_MSG_SEND: _("Message Send"),
@@ -1392,6 +1417,7 @@ class ChannelLog:
         LOG_TYPE_PAGE_SUBSCRIBE: _("Page Subscribe"),
         LOG_TYPE_WEBHOOK_VERIFY: _("Webhook Verify"),
         LOG_TYPE_TEMPLATE_SYNC: _("Template Sync"),
+        LOG_TYPE_WEBHOOK_CHECK: _("Webhook Check"),
     }
 
     uuid: str
@@ -1558,6 +1584,26 @@ class AndroidSync:
         # one odd state can't break every page that shows channel health
         values = {f.name: data[f.name] for f in fields(cls) if f.name != "synced_on" and data.get(f.name) is not None}
         return cls(synced_on=iso8601.parse_date(data["synced_on"]), **values)
+
+
+@dataclass(frozen=True)
+class WebhookProblem:
+    """
+    A problem with a channel's connection to its provider, as mailroom records it under the webhook key of its sync
+    state, where it also records when there isn't one
+    """
+
+    STATUS_REPOINTED = "repointed"  # the provider is sending its messages somewhere else, or nowhere
+    STATUS_INVALID_TOKEN = "invalid_token"
+
+    status: str
+    host: str = ""  # where a repointed channel's messages are going
+
+    @classmethod
+    def from_json(cls, data: dict):
+        if data.get("status") not in (cls.STATUS_REPOINTED, cls.STATUS_INVALID_TOKEN):
+            return None
+        return cls(status=data["status"], host=data.get("host") or "")
 
 
 @dataclass(frozen=True)

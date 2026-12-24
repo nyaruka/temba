@@ -299,6 +299,39 @@ a.dash-card:focus-visible,
   content: " \2192";
 }
 
+/* a card with an action of its own, which can't go inside the card as that's already a button. It sits over the card's
+   bottom right corner, level with where the card leads. */
+.dash-card-holder {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.dash-card-action {
+  position: absolute;
+  right: 16px;
+  bottom: 13px;
+}
+
+/* what it's doing or how it went, rather than something to click */
+.dash-card-action:disabled {
+  color: var(--text-2);
+  cursor: default;
+  text-decoration: none;
+}
+
+/* too narrow for both on one line, so the action goes under where the card leads */
+@container dash (max-width: 720px) {
+  .dash-card-holder:has(> .dash-card-action) > .dash-card {
+    padding-bottom: 34px;
+  }
+
+  .dash-card-action {
+    right: auto;
+    left: 16px;
+  }
+}
+
 /* what opened a sheet doesn't look hovered when the sheet closes over the pointer, until the pointer leaves it */
 .dash-opened.dash-opened:hover {
   border-color: var(--border);
