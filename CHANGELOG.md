@@ -1,3 +1,6 @@
+## v26.3.293 (2026-12-24)
+ * Sync claimed Android channels after the claim is committed
+
 ## v26.3.292 (2026-12-23)
  * Reject malformed LLM translation requests before calling Mailroom
  * Remove the active status for flow sessions
