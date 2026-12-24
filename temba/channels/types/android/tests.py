@@ -1,10 +1,13 @@
 import json
+from unittest.mock import call
 
+from django.test.utils import override_settings
 from django.urls import reverse
 
+from temba import mailroom
 from temba.contacts.models import URN
 from temba.orgs.models import Org
-from temba.tests import CRUDLTestMixin, TembaTest
+from temba.tests import CRUDLTestMixin, MockResponse, TembaTest, mock_mailroom
 from temba.users.models import User
 
 from ...models import Channel
@@ -316,3 +319,70 @@ class AndroidTypeTest(TembaTest, CRUDLTestMixin):
         self.assertEqual(
             ["name", "is_enabled", "allow_international", "loc"], list(response.context["form"].fields.keys())
         )
+
+    def _register(self) -> Channel:
+        reg_data = {
+            "cmds": [
+                {"cmd": "fcm", "fcm_id": "FCM111", "uuid": "34c00a4c-e5b2-437e-9df5-9d20e3d80877"},
+                {"cmd": "status", "cc": "RW", "dev": "Nexus"},
+            ]
+        }
+        response = self.client.post(reverse("register"), json.dumps(reg_data), content_type="application/json")
+        return Channel.objects.get(id=response.json()["cmds"][0]["relayer_id"])
+
+    @mock_mailroom
+    def test_claim_syncs_after_commit(self, mr_mocks):
+        # device was previously claimed by another workspace, and registering again doesn't take it out of there
+        channel = self._register()
+        channel.org = self.org2
+        channel.save(update_fields=("org",))
+        channel = self._register()
+        self.assertEqual(self.org2, channel.org)
+
+        self.login(self.admin)
+
+        with override_settings(CELERY_TASK_ALWAYS_EAGER=False):
+            with self.captureOnCommitCallbacks() as callbacks:
+                response = self.client.post(
+                    reverse("channels.types.android.claim"),
+                    {"claim_code": channel.claim_code, "phone_number": "0788123124"},
+                )
+
+        self.assertRedirect(response, reverse("channels.channel_list"))
+
+        channel.refresh_from_db()
+        self.assertEqual(self.org, channel.org)
+
+        # mailroom isn't called until the claim is committed
+        self.assertEqual([], mr_mocks.calls["android_sync"])
+
+        for callback in callbacks:
+            callback()
+
+        self.assertEqual([call(channel)], mr_mocks.calls["android_sync"])
+
+    @mock_mailroom
+    def test_claim_with_failed_sync(self, mr_mocks):
+        channel = self._register()
+
+        self.login(self.admin)
+
+        mr_mocks.exception(
+            mailroom.RequestException("android/sync", {}, MockResponse(400, '{"error": "no such android channel"}'))
+        )
+
+        with self.assertLogs("temba.channels.types.android.views", level="ERROR") as logs:
+            response = self.client.post(
+                reverse("channels.types.android.claim"),
+                {"claim_code": channel.claim_code, "phone_number": "0788123124"},
+            )
+
+        self.assertIn("Unable to sync a claimed android channel: no such android channel", logs.output[0])
+
+        # channel is still claimed
+        self.assertRedirect(response, reverse("channels.channel_list"))
+
+        channel.refresh_from_db()
+        self.assertEqual(self.org, channel.org)
+        self.assertEqual("+250788123124", channel.address)
+        self.assertIsNone(channel.claim_code)

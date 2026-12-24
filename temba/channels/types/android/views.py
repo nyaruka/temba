@@ -1,3 +1,5 @@
+import logging
+
 import phonenumbers
 from smartmin.views import SmartFormView
 
@@ -7,11 +9,13 @@ from django.utils.translation import gettext_lazy as _
 
 from temba import mailroom
 from temba.apks.models import Apk
-from temba.utils import countries
+from temba.utils import countries, on_transaction_commit
 
 from ...android.claim import claim_channel
 from ...models import Channel
 from ...views import ClaimViewMixin
+
+logger = logging.getLogger(__name__)
 
 
 class ClaimView(ClaimViewMixin, SmartFormView):
@@ -90,7 +94,7 @@ class ClaimView(ClaimViewMixin, SmartFormView):
     def form_valid(self, form):
         org = self.request.org
 
-        self.object = Channel.objects.filter(claim_code=self.form.cleaned_data["claim_code"]).first()
+        self.object = form.cleaned_data["channel"]
 
         country = self.object.country
         phone_country = countries.from_tel(self.form.cleaned_data["phone_number"]) or (
@@ -103,7 +107,16 @@ class ClaimView(ClaimViewMixin, SmartFormView):
 
         claim_channel(org, self.object, self.form.cleaned_data["phone_number"])
 
-        # trigger a sync
-        mailroom.get_client().android_sync(self.object)
+        # mailroom has to see the committed claim, as until then the channel is still in its previous workspace, if any
+        on_transaction_commit(self.trigger_sync)
 
         return super().form_valid(form)
+
+    def trigger_sync(self):
+        """
+        Nudges the device to sync. This is best effort so a failure mustn't fail a claim that's already been made.
+        """
+        try:
+            mailroom.get_client().android_sync(self.object)
+        except Exception as e:
+            logger.error(f"Unable to sync a claimed android channel: {str(e)}", exc_info=True)
