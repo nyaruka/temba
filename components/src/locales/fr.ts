@@ -480,6 +480,7 @@
 's9bd9d85967b4f4cb': `La traduction automatique a échoué. Veuillez réessayer.`,
 's9be5daa6ec483891': `n'est pas vide`,
 's9c3b8b74ed22b9e0': `Mettre à jour le contact`,
+'s9cb7e40decbb8ce6': `Votre canal ne reçoit plus de messages`,
 's9cfa7823fc62aba3': `Recherche…`,
 's9d0fca17d22fa20c': `Configurer le resthook`,
 's9d65377afdfb1d2d': `Échec de l'enregistrement`,

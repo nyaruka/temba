@@ -1,0 +1,6 @@
+{% load i18n %}
+
+{% url 'channels.channel_read' incident.channel.uuid as read_url %}
+{% blocktrans trimmed with read_url=read_url name=incident.channel.name %}
+  Your channel <a href="{{ read_url }}">{{ name }}</a> has stopped receiving messages because its provider no longer sends them here.
+{% endblocktrans %}

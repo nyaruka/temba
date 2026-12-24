@@ -1,5 +1,7 @@
 from datetime import datetime, timezone as tzone
 
+from django.urls import reverse
+
 from temba.notifications.incidents.builtin import ChannelDisconnectedIncidentType, WebhooksUnhealthyIncidentType
 from temba.notifications.models import Incident, Notification
 from temba.tests import TembaTest, matchers
@@ -67,6 +69,20 @@ class IncidentTest(TembaTest):
 
         # incidents without anything more specific to link to link to the incident list
         self.assertEqual("/incident/", incident.type.get_notification_target_url(incident))
+
+    def test_channel_not_receiving(self):
+        # mailroom creates these
+        incident = Incident.objects.create(
+            org=self.org, incident_type="channel:not_receiving", scope=str(self.channel.id), channel=self.channel
+        )
+        channel_url = reverse("channels.channel_read", args=[self.channel.uuid])
+
+        self.assertEqual(channel_url, incident.type.get_notification_target_url(incident))
+
+        self.login(self.admin)
+        response = self.client.get(reverse("notifications.incident_list"))
+        self.assertContains(response, "has stopped receiving messages")
+        self.assertContains(response, channel_url)
 
     def test_channel_disconnected(self):
         ChannelDisconnectedIncidentType.get_or_create(self.channel)

@@ -43,6 +43,10 @@ class TelegramType(ChannelType):
         response.raise_for_status()
 
     def deactivate(self, channel):
+        # if the bot's now being used for something else, removing its webhook would break that
+        if channel.webhook_problem:
+            return
+
         config = channel.config
 
         response = requests.post(f"https://api.telegram.org/bot{config['auth_token']}/deleteWebhook")

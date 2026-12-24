@@ -780,7 +780,9 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
             if problem.status == WebhookProblem.STATUS_INVALID_TOKEN:
                 note = _("The provider no longer accepts its token, so it can't send or receive messages.")
                 return H("bad", _("Disconnected"), note, H.CAUSE_WEBHOOK)
-            if problem.host:
+            if problem.host == self.callback_domain:
+                note = _("The provider is sending its messages to another channel instead.")
+            elif problem.host:
                 note = _("The provider is sending its messages to %(host)s instead.") % {"host": problem.host}
             else:
                 note = _("The provider is no longer sending its messages here.")
@@ -1399,6 +1401,7 @@ class ChannelLog:
     LOG_TYPE_WEBHOOK_VERIFY = "webhook_verify"
     LOG_TYPE_TEMPLATE_SYNC = "template_sync"
     LOG_TYPE_WEBHOOK_CHECK = "webhook_check"
+    LOG_TYPE_WEBHOOK_RECONNECT = "webhook_reconnect"
     LOG_TYPE_DISPLAY = {
         LOG_TYPE_UNKNOWN: _("Other Event"),
         LOG_TYPE_MSG_SEND: _("Message Send"),
@@ -1418,6 +1421,7 @@ class ChannelLog:
         LOG_TYPE_WEBHOOK_VERIFY: _("Webhook Verify"),
         LOG_TYPE_TEMPLATE_SYNC: _("Template Sync"),
         LOG_TYPE_WEBHOOK_CHECK: _("Webhook Check"),
+        LOG_TYPE_WEBHOOK_RECONNECT: _("Webhook Reconnect"),
     }
 
     uuid: str

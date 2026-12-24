@@ -32,6 +32,18 @@ class ChannelOutdatedAppIncidentType(IncidentType):
     title = _("Channel Android App Outdated")
 
 
+class ChannelNotReceivingIncidentType(IncidentType):
+    """
+    Channel's provider is no longer sending us its messages - created and ended by mailroom.
+    """
+
+    slug = "channel:not_receiving"
+    title = _("Channel Not Receiving")
+
+    def get_notification_target_url(self, incident) -> str:
+        return reverse("channels.channel_read", args=[str(incident.channel.uuid)])
+
+
 class WebhooksUnhealthyIncidentType(IncidentType):
     """
     Webhook calls from flows have been taking too long to respond for a period of time - created by mailroom.

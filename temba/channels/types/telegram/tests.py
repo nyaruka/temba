@@ -87,5 +87,16 @@ class TelegramTypeTest(TembaTest):
             f"https://api.telegram.org/bot{self.channel.config['auth_token']}/deleteWebhook"
         )
 
+    @patch("requests.post")
+    def test_soft_delete_when_repointed(self, mock_post):
+        self.channel.sync_state = {"webhook": {"status": "repointed", "host": "push.example.org"}}
+        self.channel.save(update_fields=("sync_state",))
+
+        self.channel.soft_delete(self.admin, interrupt=False)
+
+        # what the bot's connected to now is left alone
+        mock_post.assert_not_called()
+        self.assertIsNotNone(self.channel.deleted_on)
+
     def test_get_error_ref_url(self):
         self.assertEqual("https://core.telegram.org/api/errors", TelegramType().get_error_ref_url(None, "420"))

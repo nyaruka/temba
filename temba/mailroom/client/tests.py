@@ -89,16 +89,26 @@ class MailroomClientTest(TembaTest):
 
     @patch("requests.post")
     def test_channel_check_webhook(self, mock_post):
-        mock_post.return_value = MockJsonResponse(200, {"status": "ok", "host": "", "repaired": True})
-        self.assertEqual(
-            {"status": "ok", "host": "", "repaired": True}, self.client.channel_check_webhook(self.org, self.channel)
-        )
+        mock_post.return_value = MockJsonResponse(200, {"status": "ok", "host": ""})
+        self.assertEqual({"status": "ok", "host": ""}, self.client.channel_check_webhook(self.org, self.channel))
 
         mock_post.assert_called_once_with(
             "http://localhost:8090/mi/channel/check_webhook",
             headers={"User-Agent": "Temba", "Authorization": "Token sesame"},
             json={"org_id": self.org.id, "channel_id": self.channel.id},
-            timeout=45,
+            timeout=30,
+        )
+
+    @patch("requests.post")
+    def test_channel_reconnect_webhook(self, mock_post):
+        mock_post.return_value = MockJsonResponse(200, {"status": "ok", "host": ""})
+        self.assertEqual({"status": "ok", "host": ""}, self.client.channel_reconnect_webhook(self.org, self.channel))
+
+        mock_post.assert_called_once_with(
+            "http://localhost:8090/mi/channel/reconnect_webhook",
+            headers={"User-Agent": "Temba", "Authorization": "Token sesame"},
+            json={"org_id": self.org.id, "channel_id": self.channel.id},
+            timeout=30,
         )
 
     @patch("requests.post")

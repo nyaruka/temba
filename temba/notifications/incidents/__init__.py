@@ -1,5 +1,6 @@
 from .builtin import (
     ChannelDisconnectedIncidentType,
+    ChannelNotReceivingIncidentType,
     ChannelOutdatedAppIncidentType,
     WebhooksUnhealthyIncidentType,
 )
@@ -17,5 +18,6 @@ def register_incident_type(typ):
 
 
 register_incident_type(ChannelDisconnectedIncidentType())
+register_incident_type(ChannelNotReceivingIncidentType())
 register_incident_type(ChannelOutdatedAppIncidentType())
 register_incident_type(WebhooksUnhealthyIncidentType())

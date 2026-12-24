@@ -531,6 +531,14 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
             "Messages aren't being received",
         )
         assert_status(
+            {"status": "repointed", "host": channel.callback_domain, "since": "2026-12-24T12:00:00Z"},
+            "bad",
+            "Not receiving",
+            "The provider is sending its messages to another channel instead.",
+            "logs",
+            "Messages aren't being received",
+        )
+        assert_status(
             {"status": "repointed", "since": "2026-12-24T12:00:00Z"},
             "bad",
             "Not receiving",
@@ -579,9 +587,9 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
                 self.assertEqual({"outcome": outcome}, response.json())
                 mock_check.assert_called_once_with(self.org, channel)
 
-        assert_check({"status": "ok", "host": "", "repaired": False}, "Webhook is correct")
-        assert_check({"status": "ok", "host": "", "repaired": True}, "Webhook reconnected")
-        assert_check({"status": "invalid_token", "host": "", "repaired": False}, "Unable to fix webhook")
+        assert_check({"status": "ok", "host": ""}, "Webhook is correct")
+        assert_check({"status": "repointed", "host": "push.example.org"}, "Webhook has a problem")
+        assert_check({"status": "invalid_token", "host": ""}, "Webhook has a problem")
         assert_check(requests.ConnectionError("boom"), "Unable to check webhook")
 
         # and only for types that support it
@@ -593,6 +601,50 @@ class ChannelTest(TembaTest, CRUDLTestMixin):
         channel.save(update_fields=("is_enabled",))
         self.assertNotContains(self.client.get(read_url), "Check webhook")
         self.assertEqual(404, self.client.post(check_url).status_code)
+
+    @mock_mailroom
+    def test_reconnect_webhook(self, mr_mocks):
+        channel = self.create_channel("TG", "Telegram", "mybot", config={"auth_token": "123:sesame"})
+        read_url = reverse("channels.channel_read", args=[channel.uuid])
+        reconnect_url = reverse("channels.channel_reconnect_webhook", args=[channel.uuid])
+
+        def set_problem(status):
+            channel.sync_state = {"webhook": {"status": status, "host": ""}}
+            channel.save(update_fields=("sync_state",))
+
+        # not offered when there's nothing wrong, or when the token has been revoked as reconnecting can't fix that
+        self.login(self.admin)
+        self.assertNotContains(self.client.get(read_url), reconnect_url)
+        set_problem("invalid_token")
+        self.assertNotContains(self.client.get(read_url), reconnect_url)
+
+        set_problem("repointed")
+        self.assertContains(self.client.get(read_url), reconnect_url)
+
+        # only admins can use it, not even staff who are servicing
+        self.login(self.editor)
+        self.assertNotContains(self.client.get(read_url), reconnect_url)
+        self.assertEqual(403, self.client.post(reconnect_url).status_code)
+
+        self.login(self.customer_support, choose_org=self.org)
+        self.assertNotContains(self.client.get(read_url), reconnect_url)
+        self.assertEqual(403, self.client.post(reconnect_url).status_code)
+
+        self.login(self.admin2)
+        self.assertNotEqual(200, self.client.post(reconnect_url).status_code)
+
+        self.assertEqual([], mr_mocks.calls["channel_reconnect_webhook"])
+
+        self.login(self.admin)
+        self.assertEqual(405, self.client.get(reconnect_url).status_code)
+
+        response = self.client.post(reconnect_url)
+        self.assertEqual({"outcome": "Reconnected"}, response.json())
+        self.assertEqual([call(self.org, channel)], mr_mocks.calls["channel_reconnect_webhook"])
+
+        for result in ({"status": "invalid_token", "host": ""}, requests.ConnectionError("boom")):
+            with patch("temba.tests.mailroom.TestClient.channel_reconnect_webhook", side_effect=[result]):
+                self.assertEqual({"outcome": "Unable to reconnect"}, self.client.post(reconnect_url).json())
 
     def test_read(self):
         self.set_android_sync(

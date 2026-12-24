@@ -3119,6 +3119,10 @@
   <source>At most 100 contacts are started.</source>
   <target>Se inician como máximo 100 contactos.</target>
 </trans-unit>
+<trans-unit id="s9cb7e40decbb8ce6">
+  <source>Your channel has stopped receiving messages</source>
+  <target>Tu canal ha dejado de recibir mensajes</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

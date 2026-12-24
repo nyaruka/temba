@@ -26,7 +26,7 @@
             {% trans "Its token has been revoked or replaced. Add the channel again with a new token to reconnect it." %}
           {% else %}
             <div class="dash-banner-title">{% trans "Messages aren't being received" %}</div>
-            {% trans "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel." %}
+            {% trans "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel." %}
           {% endif %}
         </div>
         {% if sheets.logs %}
@@ -75,8 +75,35 @@
           <span class="dash-card-note">{{ status.note }}</span>
           <span class="dash-card-more">{{ status.more }}</span>
         </button>
-        {% if check_webhook_url %}
-          <button type="button" class="dash-link dash-card-action" aria-live="polite" onclick="checkWebhook(this)">{% trans "Check webhook" %}</button>
+        {% if reconnect_webhook_url or check_webhook_url %}
+          <div class="dash-card-actions">
+            {% if check_webhook_url %}
+              <button
+                type="button"
+                class="dash-link"
+                aria-live="polite"
+                data-action="{{ check_webhook_url }}"
+                data-busy="{% trans "Checking…" %}"
+                data-failed="{% trans "Unable to check webhook" %}"
+                onclick="runCardAction(this)"
+              >
+                {% trans "Check webhook" %}
+              </button>
+            {% endif %}
+            {% if reconnect_webhook_url %}
+              <button
+                type="button"
+                class="dash-button"
+                aria-live="polite"
+                data-action="{{ reconnect_webhook_url }}"
+                data-busy="{% trans "Reconnecting…" %}"
+                data-failed="{% trans "Unable to reconnect" %}"
+                onclick="runCardAction(this)"
+              >
+                {% trans "Reconnect" %}
+              </button>
+            {% endif %}
+          </div>
         {% endif %}
       </div>
       {# how much of what it sends fails when that's worth a look, in place of how much it's sent #}
@@ -242,38 +269,44 @@
     <temba-channel-logo type="{{ object.channel_type }}" name="{{ object.type.name }}" size="28"></temba-channel-logo>
   </template>
   {% include "includes/dashboard_sheet.html" %}
-  {% if check_webhook_url %}
+  {% if reconnect_webhook_url or check_webhook_url %}
     <script>
-      // how the check went shows for a while in place of the link, on a page refreshed with what it found
-      async function checkWebhook(action) {
-        action.disabled = true;
-        action.textContent = "{% trans "Checking…" %}";
+      // runs an action of the status card, whose button shows how it went for a while, on a page refreshed with what
+      // it changed
+      async function runCardAction(button) {
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = button.dataset.busy;
 
-        const response = await fetchAjax("{{ check_webhook_url }}", {
+        // there's no response if it couldn't be made or was refused
+        const response = await fetchAjax(button.dataset.action, {
           method: "POST"
         });
-        const outcome = response?.ok ? (await response.json()).outcome : null;
+        const outcome = response?.ok ? (await response.json()).outcome : button.dataset.failed;
 
         // they may have gone to another page in the meantime
-        if (!action.isConnected) {
+        if (!button.isConnected) {
           return;
         }
 
-        if (outcome) {
+        if (response?.ok) {
           await spaRequest(window.location.pathname, {
             ignoreHistory: true
           });
-          action = document.querySelector(".dash-card-action");
-          if (!action) {
+
+          // gone if there's no longer anything for it to do, which the card's status says
+          button = document.querySelector(`[data-action="${button.dataset.action}"]`);
+          if (!button) {
             return;
           }
-          action.disabled = true;
-          action.textContent = outcome;
-          await new Promise((resolve) => setTimeout(resolve, 5000));
         }
 
-        action.disabled = false;
-        action.textContent = "{% trans "Check webhook" %}";
+        button.disabled = true;
+        button.textContent = outcome;
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+
+        button.disabled = false;
+        button.textContent = label;
       }
     </script>
   {% endif %}

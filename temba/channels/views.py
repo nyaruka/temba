@@ -48,7 +48,7 @@ from temba.utils.views.mixins import (
     uuid_param,
 )
 
-from .models import Channel, ChannelHealth, ChannelLog
+from .models import Channel, ChannelHealth, ChannelLog, WebhookProblem
 
 logger = logging.getLogger(__name__)
 
@@ -642,6 +642,7 @@ class ChannelCRUDL(SmartCRUDL):
         "syncs",
         "templates",
         "check_webhook",
+        "reconnect_webhook",
     )
 
     class List(BaseListComponentView):
@@ -923,6 +924,17 @@ class ChannelCRUDL(SmartCRUDL):
             if channel.health.cause == ChannelHealth.CAUSE_WEBHOOK:
                 context["webhook_problem"] = channel.webhook_problem
 
+                # a channel whose token has been revoked can only be added again, and staff can't make changes to a
+                # workspace that they're servicing
+                if (
+                    channel.webhook_problem.status == WebhookProblem.STATUS_REPOINTED
+                    and self.has_org_perm(ChannelCRUDL.ReconnectWebhook.permission)
+                    and not self.request.is_servicing
+                ):
+                    context["reconnect_webhook_url"] = reverse(
+                        "channels.channel_reconnect_webhook", args=[channel.uuid]
+                    )
+
             if self.request.user.is_staff and channel.can_check_webhook:
                 context["check_webhook_url"] = reverse("channels.channel_check_webhook", args=[channel.uuid])
 
@@ -1056,13 +1068,10 @@ class ChannelCRUDL(SmartCRUDL):
             by_month.reverse()
             return by_month
 
-    class CheckWebhook(StaffOnlyMixin, PostOnlyMixin, BaseReadView):
+    class BaseWebhookAction(PostOnlyMixin, BaseReadView):
         """
-        Lets staff check straight away that a channel's provider is still sending us its messages, which also points it
-        back at us if it isn't, rather than wait for mailroom's own checks
+        Base for the actions in a channel's status card, which respond with how they went for the card to show
         """
-
-        readonly_servicing = False
 
         def post(self, request, *args, **kwargs):
             channel = self.get_object()
@@ -1070,19 +1079,41 @@ class ChannelCRUDL(SmartCRUDL):
                 raise Http404()
 
             try:
-                result = mailroom.get_client().channel_check_webhook(channel.org, channel)
+                status = self.perform(mailroom.get_client(), channel)["status"]
             except (mailroom.RequestException, requests.RequestException) as e:
-                logger.warning(f"error checking webhook for channel #{channel.id}: {e}")
-                outcome = _("Unable to check webhook")
-            else:
-                if result["repaired"]:
-                    outcome = _("Webhook reconnected")
-                elif result["status"] == "ok":
-                    outcome = _("Webhook is correct")
-                else:
-                    outcome = _("Unable to fix webhook")
+                logger.warning(f"error on webhook action for channel #{channel.id}: {e}")
+                status = None
 
-            return JsonResponse({"outcome": outcome})
+            return JsonResponse({"outcome": self.get_outcome(status)})
+
+    class CheckWebhook(StaffOnlyMixin, BaseWebhookAction):
+        """
+        Lets staff check straight away whether a channel's provider is still sending us its messages, rather than wait
+        for mailroom's own checks. This never changes where they're sent, so can be used when servicing.
+        """
+
+        readonly_servicing = False
+
+        def perform(self, client, channel) -> dict:
+            return client.channel_check_webhook(channel.org, channel)
+
+        def get_outcome(self, status) -> str:
+            if status is None:
+                return _("Unable to check webhook")
+            return _("Webhook is correct") if status == "ok" else _("Webhook has a problem")
+
+    class ReconnectWebhook(BaseWebhookAction):
+        """
+        Makes a channel's provider send us its messages again
+        """
+
+        permission = "channels.channel_claim"
+
+        def perform(self, client, channel) -> dict:
+            return client.channel_reconnect_webhook(channel.org, channel)
+
+        def get_outcome(self, status) -> str:
+            return _("Reconnected") if status == "ok" else _("Unable to reconnect")
 
     class Templates(SpaMixin, BaseReadView):
         """

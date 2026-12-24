@@ -391,6 +391,9 @@ msgstr "Le fournisseur n'accepte plus son jeton, il ne peut donc ni envoyer ni r
 msgid "Disconnected"
 msgstr "Déconnecté"
 
+msgid "The provider is sending its messages to another channel instead."
+msgstr "Le fournisseur envoie plutôt ses messages à un autre canal."
+
 #, python-format
 msgid "The provider is sending its messages to %(host)s instead."
 msgstr "Le fournisseur envoie plutôt ses messages à %(host)s."
@@ -543,6 +546,9 @@ msgstr "Synchronisation des modèles"
 
 msgid "Webhook Check"
 msgstr "Vérification du webhook"
+
+msgid "Webhook Reconnect"
+msgstr "Reconnexion du webhook"
 
 #, python-format
 msgid "%(link)s offers SMS short codes in over 20 countries across Africa through a single account, connected directly to each country's mobile networks. Connect a short code you have with them to message contacts throughout the region."
@@ -1947,14 +1953,17 @@ msgstr "Voir l'activité"
 msgid "Unable to check webhook"
 msgstr "Impossible de vérifier le webhook"
 
-msgid "Webhook reconnected"
-msgstr "Webhook reconnecté"
-
 msgid "Webhook is correct"
 msgstr "Le webhook est correct"
 
-msgid "Unable to fix webhook"
-msgstr "Impossible de corriger le webhook"
+msgid "Webhook has a problem"
+msgstr "Le webhook a un problème"
+
+msgid "Reconnected"
+msgstr "Reconnecté"
+
+msgid "Unable to reconnect"
+msgstr "Impossible de reconnecter"
 
 msgid "Allows Messenger extensions on this domain, e.g. https://example.com."
 msgstr "Autorise les extensions Messenger sur ce domaine, p. ex. https://example.com."
@@ -3090,6 +3099,9 @@ msgstr "Canal déconnecté"
 
 msgid "Channel Android App Outdated"
 msgstr "Application Android du canal obsolète"
+
+msgid "Channel Not Receiving"
+msgstr "Canal ne recevant plus de messages"
 
 msgid "Webhooks Unhealthy"
 msgstr "Webhooks défaillants"
@@ -4442,8 +4454,8 @@ msgstr "Son jeton a été révoqué ou remplacé. Ajoutez à nouveau le canal av
 msgid "Messages aren't being received"
 msgstr "Les messages ne sont pas reçus"
 
-msgid "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel."
-msgstr "La reconnexion automatique a échoué ; une nouvelle tentative aura lieu toutes les heures. Pour l'utiliser ailleurs, supprimez ce canal."
+msgid "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel."
+msgstr "Reconnectez-le pour les recevoir à nouveau ici ou, s'il est maintenant utilisé ailleurs, supprimez ce canal."
 
 msgid "Sending is paused"
 msgstr "L'envoi est en pause"
@@ -4458,8 +4470,17 @@ msgstr "Le téléphone ne s'est pas synchronisé depuis %(since)s"
 msgid "Messages won't be sent or received until it does. Check that it's on and connected to the internet."
 msgstr "Aucun message ne sera envoyé ni reçu d'ici là. Vérifiez qu'il est allumé et connecté à Internet."
 
+msgid "Checking…"
+msgstr "Vérification…"
+
 msgid "Check webhook"
 msgstr "Vérifier le webhook"
+
+msgid "Reconnecting…"
+msgstr "Reconnexion…"
+
+msgid "Reconnect"
+msgstr "Reconnecter"
 
 #, python-format
 msgid "Failures · %(days)s days"
@@ -4539,9 +4560,6 @@ msgstr "Rien au cours des 7 derniers jours."
 
 msgid "Activity"
 msgstr "Activité"
-
-msgid "Checking…"
-msgstr "Vérification…"
 
 msgid "Synced"
 msgstr "Synchronisé"
@@ -5761,6 +5779,10 @@ msgstr "Précédent"
 #, python-format
 msgid "Your <a href=\"%(read_url)s\">Android channel</a> appears to be disconnected and hasn't been seen for some time."
 msgstr "Votre <a href=\"%(read_url)s\">canal Android</a> semble déconnecté et n'a pas donné signe de vie depuis un certain temps."
+
+#, python-format
+msgid "Your channel <a href=\"%(read_url)s\">%(name)s</a> has stopped receiving messages because its provider no longer sends them here."
+msgstr "Votre canal <a href=\"%(read_url)s\">%(name)s</a> ne reçoit plus de messages car son fournisseur ne les envoie plus ici."
 
 #, python-format
 msgid "Your <a href=\"%(read_url)s\">Android channel</a> appears to be still running an old version of the client app."

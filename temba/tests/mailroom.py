@@ -376,7 +376,11 @@ class TestClient(MailroomClient):
 
     @_client_method
     def channel_check_webhook(self, org, channel) -> dict:
-        return {"status": "ok", "host": "", "repaired": False}
+        return {"status": "ok", "host": ""}
+
+    @_client_method
+    def channel_reconnect_webhook(self, org, channel) -> dict:
+        return {"status": "ok", "host": ""}
 
     @_client_method
     def channel_sync_templates(self, org, channel) -> int:

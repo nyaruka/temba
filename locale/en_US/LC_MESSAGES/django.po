@@ -377,6 +377,9 @@ msgstr ""
 msgid "Disconnected"
 msgstr ""
 
+msgid "The provider is sending its messages to another channel instead."
+msgstr ""
+
 #, python-format
 msgid "The provider is sending its messages to %(host)s instead."
 msgstr ""
@@ -528,6 +531,9 @@ msgid "Template Sync"
 msgstr ""
 
 msgid "Webhook Check"
+msgstr ""
+
+msgid "Webhook Reconnect"
 msgstr ""
 
 #, python-format
@@ -1924,13 +1930,16 @@ msgstr ""
 msgid "Unable to check webhook"
 msgstr ""
 
-msgid "Webhook reconnected"
-msgstr ""
-
 msgid "Webhook is correct"
 msgstr ""
 
-msgid "Unable to fix webhook"
+msgid "Webhook has a problem"
+msgstr ""
+
+msgid "Reconnected"
+msgstr ""
+
+msgid "Unable to reconnect"
 msgstr ""
 
 msgid "Allows Messenger extensions on this domain, e.g. https://example.com."
@@ -3066,6 +3075,9 @@ msgid "Channel Disconnected"
 msgstr ""
 
 msgid "Channel Android App Outdated"
+msgstr ""
+
+msgid "Channel Not Receiving"
 msgstr ""
 
 msgid "Webhooks Unhealthy"
@@ -4417,7 +4429,7 @@ msgstr ""
 msgid "Messages aren't being received"
 msgstr ""
 
-msgid "It couldn't be reconnected automatically, which will be tried again every hour. To use it somewhere else, remove this channel."
+msgid "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel."
 msgstr ""
 
 msgid "Sending is paused"
@@ -4433,7 +4445,16 @@ msgstr ""
 msgid "Messages won't be sent or received until it does. Check that it's on and connected to the internet."
 msgstr ""
 
+msgid "Checking…"
+msgstr ""
+
 msgid "Check webhook"
+msgstr ""
+
+msgid "Reconnecting…"
+msgstr ""
+
+msgid "Reconnect"
 msgstr ""
 
 #, python-format
@@ -4512,9 +4533,6 @@ msgid "Nothing in the last 7 days."
 msgstr ""
 
 msgid "Activity"
-msgstr ""
-
-msgid "Checking…"
 msgstr ""
 
 msgid "Synced"
@@ -5721,6 +5739,10 @@ msgstr ""
 
 #, python-format
 msgid "Your <a href=\"%(read_url)s\">Android channel</a> appears to be disconnected and hasn't been seen for some time."
+msgstr ""
+
+#, python-format
+msgid "Your channel <a href=\"%(read_url)s\">%(name)s</a> has stopped receiving messages because its provider no longer sends them here."
 msgstr ""
 
 #, python-format

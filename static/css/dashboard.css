@@ -299,7 +299,7 @@ a.dash-card:focus-visible,
   content: " \2192";
 }
 
-/* a card with an action of its own, which can't go inside the card as that's already a button. It sits over the card's
+/* a card with actions of its own, which can't go inside the card as that's already a button. They sit over the card's
    bottom right corner, level with where the card leads. */
 .dash-card-holder {
   position: relative;
@@ -307,26 +307,54 @@ a.dash-card:focus-visible,
   min-width: 0;
 }
 
-.dash-card-action {
+.dash-card-actions {
   position: absolute;
   right: 16px;
-  bottom: 13px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dash-button {
+  margin: -4px 0;
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: var(--w-medium);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dash-button:hover {
+  background: var(--accent-600);
+}
+
+.dash-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* what it's doing or how it went, rather than something to click */
-.dash-card-action:disabled {
+.dash-card-actions button:disabled {
+  padding-inline: 0;
+  background: none;
   color: var(--text-2);
   cursor: default;
   text-decoration: none;
 }
 
-/* too narrow for both on one line, so the action goes under where the card leads */
+/* too narrow for them on the same line, so they go under where the card leads */
 @container dash (max-width: 720px) {
-  .dash-card-holder:has(> .dash-card-action) > .dash-card {
-    padding-bottom: 34px;
+  .dash-card-holder:has(> .dash-card-actions) > .dash-card {
+    padding-bottom: 42px;
   }
 
-  .dash-card-action {
+  .dash-card-actions {
     right: auto;
     left: 16px;
   }

@@ -480,6 +480,7 @@
 's9bd9d85967b4f4cb': `A tradução automática falhou. Tente novamente.`,
 's9be5daa6ec483891': `não está vazio`,
 's9c3b8b74ed22b9e0': `Atualizar contato`,
+'s9cb7e40decbb8ce6': `Seu canal parou de receber mensagens`,
 's9cfa7823fc62aba3': `Pesquisando…`,
 's9d0fca17d22fa20c': `Configurar resthook`,
 's9d65377afdfb1d2d': `Falha ao salvar`,
