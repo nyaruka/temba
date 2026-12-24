@@ -4432,6 +4432,12 @@ msgstr ""
 msgid "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel."
 msgstr ""
 
+msgid "Reconnecting…"
+msgstr ""
+
+msgid "Reconnect"
+msgstr ""
+
 msgid "Sending is paused"
 msgstr ""
 
@@ -4449,12 +4455,6 @@ msgid "Checking…"
 msgstr ""
 
 msgid "Check webhook"
-msgstr ""
-
-msgid "Reconnecting…"
-msgstr ""
-
-msgid "Reconnect"
 msgstr ""
 
 #, python-format

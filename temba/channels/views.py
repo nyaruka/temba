@@ -1070,7 +1070,7 @@ class ChannelCRUDL(SmartCRUDL):
 
     class BaseWebhookAction(PostOnlyMixin, BaseReadView):
         """
-        Base for the actions in a channel's status card, which respond with how they went for the card to show
+        Base for the actions on a channel's page, which respond with how they went for their button to show
         """
 
         def post(self, request, *args, **kwargs):

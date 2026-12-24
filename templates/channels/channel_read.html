@@ -29,7 +29,21 @@
             {% trans "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel." %}
           {% endif %}
         </div>
-        {% if sheets.logs %}
+        {% if reconnect_webhook_url %}
+          <div class="dash-banner-actions">
+            <button
+              type="button"
+              class="dash-link"
+              aria-live="polite"
+              data-action="{{ reconnect_webhook_url }}"
+              data-busy="{% trans "Reconnecting…" %}"
+              data-failed="{% trans "Unable to reconnect" %}"
+              onclick="runAction(this)"
+            >
+              {% trans "Reconnect" %}
+            </button>
+          </div>
+        {% elif sheets.logs %}
           <div class="dash-banner-actions">
             <button type="button" class="dash-link" data-sheet="logs">{% trans "View logs" %}</button>
           </div>
@@ -75,35 +89,18 @@
           <span class="dash-card-note">{{ status.note }}</span>
           <span class="dash-card-more">{{ status.more }}</span>
         </button>
-        {% if reconnect_webhook_url or check_webhook_url %}
-          <div class="dash-card-actions">
-            {% if check_webhook_url %}
-              <button
-                type="button"
-                class="dash-link"
-                aria-live="polite"
-                data-action="{{ check_webhook_url }}"
-                data-busy="{% trans "Checking…" %}"
-                data-failed="{% trans "Unable to check webhook" %}"
-                onclick="runCardAction(this)"
-              >
-                {% trans "Check webhook" %}
-              </button>
-            {% endif %}
-            {% if reconnect_webhook_url %}
-              <button
-                type="button"
-                class="dash-button"
-                aria-live="polite"
-                data-action="{{ reconnect_webhook_url }}"
-                data-busy="{% trans "Reconnecting…" %}"
-                data-failed="{% trans "Unable to reconnect" %}"
-                onclick="runCardAction(this)"
-              >
-                {% trans "Reconnect" %}
-              </button>
-            {% endif %}
-          </div>
+        {% if check_webhook_url %}
+          <button
+            type="button"
+            class="dash-link dash-card-action"
+            aria-live="polite"
+            data-action="{{ check_webhook_url }}"
+            data-busy="{% trans "Checking…" %}"
+            data-failed="{% trans "Unable to check webhook" %}"
+            onclick="runAction(this)"
+          >
+            {% trans "Check webhook" %}
+          </button>
         {% endif %}
       </div>
       {# how much of what it sends fails when that's worth a look, in place of how much it's sent #}
@@ -271,9 +268,8 @@
   {% include "includes/dashboard_sheet.html" %}
   {% if reconnect_webhook_url or check_webhook_url %}
     <script>
-      // runs an action of the status card, whose button shows how it went for a while, on a page refreshed with what
-      // it changed
-      async function runCardAction(button) {
+      // runs an action whose button shows how it went for a while, on a page refreshed with what it changed
+      async function runAction(button) {
         const label = button.textContent;
         button.disabled = true;
         button.textContent = button.dataset.busy;
@@ -294,7 +290,7 @@
             ignoreHistory: true
           });
 
-          // gone if there's no longer anything for it to do, which the card's status says
+          // gone if there's no longer anything for it to do, which the channel's status says
           button = document.querySelector(`[data-action="${button.dataset.action}"]`);
           if (!button) {
             return;

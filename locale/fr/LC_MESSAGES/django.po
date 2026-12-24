@@ -4457,6 +4457,12 @@ msgstr "Les messages ne sont pas reçus"
 msgid "Reconnect it to receive them here again, or if it's now used somewhere else, remove this channel."
 msgstr "Reconnectez-le pour les recevoir à nouveau ici ou, s'il est maintenant utilisé ailleurs, supprimez ce canal."
 
+msgid "Reconnecting…"
+msgstr "Reconnexion…"
+
+msgid "Reconnect"
+msgstr "Reconnecter"
+
 msgid "Sending is paused"
 msgstr "L'envoi est en pause"
 
@@ -4475,12 +4481,6 @@ msgstr "Vérification…"
 
 msgid "Check webhook"
 msgstr "Vérifier le webhook"
-
-msgid "Reconnecting…"
-msgstr "Reconnexion…"
-
-msgid "Reconnect"
-msgstr "Reconnecter"
 
 #, python-format
 msgid "Failures · %(days)s days"
