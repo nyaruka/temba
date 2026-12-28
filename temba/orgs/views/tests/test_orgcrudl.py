@@ -81,8 +81,9 @@ class OrgCRUDLTest(TembaTest, CRUDLTestMixin):
             ],
         )
 
-        # staff without an org on have the staff section
+        # staff without an org only have the staff section
         self.assertPageMenu(menu_url, self.customer_support, ["Staff"])
+        self.assertPageMenu(f"{menu_url}settings/", self.customer_support, [])
 
         self.assertPageMenu(f"{menu_url}staff/", self.customer_support, ["Workspaces", "Users"])
 

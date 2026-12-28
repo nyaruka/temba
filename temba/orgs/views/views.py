@@ -479,6 +479,9 @@ class OrgCRUDL(SmartCRUDL):
             # how this menu is made up is a wip
             # TODO: remove pragma
             if submenu == "settings":  # pragma: no cover
+                if org is None:
+                    return []
+
                 menu = [
                     self.create_menu_item(
                         menu_id="workspace", name=self.request.org.name, icon="settings", href="orgs.org_workspace"
