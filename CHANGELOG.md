@@ -1,3 +1,6 @@
+## v26.3.294 (2026-12-28)
+ * Return empty workspace settings for staff without an org
+
 ## v26.3.293 (2026-12-24)
  * Sync claimed Android channels after the claim is committed
 
