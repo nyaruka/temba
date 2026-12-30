@@ -2101,6 +2101,9 @@ msgstr ""
 msgid "Import file doesn't contain any records."
 msgstr ""
 
+msgid "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, save it and upload it again."
+msgstr ""
+
 #, python-format
 msgid "Import file contains invalid phone number '%(number)s' on row %(row)s. Ensure phone numbers include a country code."
 msgstr ""
@@ -5081,6 +5084,9 @@ msgid "Add contacts to"
 msgstr ""
 
 msgid "called"
+msgstr ""
+
+msgid "This import failed and no contacts were imported. Check the file and upload it again."
 msgstr ""
 
 #, python-format

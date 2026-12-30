@@ -19,31 +19,38 @@
 {% block content %}
   <div>
     <div class="card">
-      <div class="import-result text-lg mt-2">
-        {% if is_finished %}
-          <temba-icon name="check" class="text-success mr-2"> </temba-icon>
-        {% else %}
-          <temba-icon name="progress_spinner" class="mr-2" spin> </temba-icon>
-        {% endif %}
-        {% blocktrans trimmed with count=info.num_created|intcomma count counter=info.num_created %}
-          Created {{ count }} new contact
-        {% plural %}
-          Created {{ count }} new contacts
-        {% endblocktrans %}
-      </div>
-      <div class="import-result text-lg mt-2">
-        {% if is_finished %}
-          <temba-icon name="check" class="text-success mr-2"> </temba-icon>
-        {% else %}
-          <temba-icon name="progress_spinner" class="mr-2" spin> </temba-icon>
-        {% endif %}
-        {% blocktrans trimmed with count=info.num_updated|intcomma count counter=info.num_updated %}
-          Updated {{ count }} existing contact
-        {% plural %}
-          Updated {{ count }} existing contacts
-        {% endblocktrans %}
-      </div>
-      {% if is_finished and object.group %}
+      {% if is_failed %}
+        <div class="import-result text-lg mt-2">
+          <temba-icon name="alert_warning" class="text-error mr-2"> </temba-icon>
+          {% trans "This import failed and no contacts were imported. Check the file and upload it again." %}
+        </div>
+      {% else %}
+        <div class="import-result text-lg mt-2">
+          {% if is_finished %}
+            <temba-icon name="check" class="text-success mr-2"> </temba-icon>
+          {% else %}
+            <temba-icon name="progress_spinner" class="mr-2" spin> </temba-icon>
+          {% endif %}
+          {% blocktrans trimmed with count=info.num_created|intcomma count counter=info.num_created %}
+            Created {{ count }} new contact
+          {% plural %}
+            Created {{ count }} new contacts
+          {% endblocktrans %}
+        </div>
+        <div class="import-result text-lg mt-2">
+          {% if is_finished %}
+            <temba-icon name="check" class="text-success mr-2"> </temba-icon>
+          {% else %}
+            <temba-icon name="progress_spinner" class="mr-2" spin> </temba-icon>
+          {% endif %}
+          {% blocktrans trimmed with count=info.num_updated|intcomma count counter=info.num_updated %}
+            Updated {{ count }} existing contact
+          {% plural %}
+            Updated {{ count }} existing contacts
+          {% endblocktrans %}
+        </div>
+      {% endif %}
+      {% if is_finished and object.group and not is_failed %}
         <div class="import-result text-lg mt-2">
           <temba-icon name="check" class="text-success mr-2"> </temba-icon>
           {% url 'contacts.contact_group' object.group.uuid as group_url %}

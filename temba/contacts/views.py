@@ -1410,6 +1410,7 @@ class ContactImportCRUDL(SmartCRUDL):
             context = super().get_context_data(**kwargs)
             context["info"] = self.import_info
             context["is_finished"] = self.is_import_finished()
+            context["is_failed"] = self.is_import_failed()
             return context
 
         @cached_property
@@ -1418,3 +1419,11 @@ class ContactImportCRUDL(SmartCRUDL):
 
         def is_import_finished(self):
             return self.import_info["status"] in (ContactImport.STATUS_COMPLETE, ContactImport.STATUS_FAILED)
+
+        def is_import_failed(self):
+            """
+            Whether the import failed without processing any records, i.e. there are no results to show
+            """
+            info = self.import_info
+            num_processed = info["num_created"] + info["num_updated"] + info["num_errored"]
+            return info["status"] == ContactImport.STATUS_FAILED and num_processed == 0

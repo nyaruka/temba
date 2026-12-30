@@ -2124,6 +2124,9 @@ msgstr "Los archivos de importación pueden contener un máximo de %(max)s regis
 msgid "Import file doesn't contain any records."
 msgstr "El archivo de importación no contiene ningún registro."
 
+msgid "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, save it and upload it again."
+msgstr "El archivo de importación no tiene una hoja de cálculo activa. Abra el archivo, seleccione la hoja con sus contactos, guárdelo y vuelva a subirlo."
+
 #, python-format
 msgid "Import file contains invalid phone number '%(number)s' on row %(row)s. Ensure phone numbers include a country code."
 msgstr "El archivo de importación contiene el número de teléfono inválido '%(number)s' en la fila %(row)s. Asegúrese de que los números de teléfono incluyan el código de país."
@@ -5108,6 +5111,9 @@ msgstr "Agregar contactos a"
 
 msgid "called"
 msgstr "llamado"
+
+msgid "This import failed and no contacts were imported. Check the file and upload it again."
+msgstr "Esta importación falló y no se importó ningún contacto. Revise el archivo y vuelva a subirlo."
 
 #, python-format
 msgid "Created %(count)s new contact"
