@@ -1,3 +1,7 @@
+## v26.3.295 (2026-12-30)
+ * Reject contact import files without an active worksheet
+ * Show a failed message for imports that failed without processing any records
+
 ## v26.3.294 (2026-12-28)
  * Return empty workspace settings for staff without an org
 
