@@ -2124,6 +2124,9 @@ msgstr "Les fichiers d'importation peuvent contenir un maximum de %(max)s enregi
 msgid "Import file doesn't contain any records."
 msgstr "Le fichier d'importation ne contient aucun enregistrement."
 
+msgid "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, save it and upload it again."
+msgstr "Le fichier d'importation n'a pas de feuille de calcul active. Ouvrez le fichier, sélectionnez la feuille contenant vos contacts, enregistrez-le et importez-le à nouveau."
+
 #, python-format
 msgid "Import file contains invalid phone number '%(number)s' on row %(row)s. Ensure phone numbers include a country code."
 msgstr "Le fichier d'importation contient le numéro de téléphone invalide '%(number)s' à la ligne %(row)s. Assurez-vous que les numéros de téléphone incluent l'indicatif du pays."

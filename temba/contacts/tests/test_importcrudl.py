@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -22,6 +22,17 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
         # try uploading an empty file
         response = self.client.post(create_url, {"file": self.upload("test-data/imports/empty.xlsx")})
         self.assertFormError(response.context["form"], "file", "Import file doesn't contain any records.")
+
+        # try uploading a file which doesn't have an active worksheet
+        with patch("openpyxl.workbook.workbook.Workbook.active", new_callable=PropertyMock, return_value=None):
+            response = self.client.post(create_url, {"file": self.upload("test-data/imports/simple.xlsx")})
+        self.assertFormError(
+            response.context["form"],
+            "file",
+            "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, save it "
+            "and upload it again.",
+        )
+        self.assertEqual(0, ContactImport.objects.count())
 
         # try uploading a valid XLSX file
         response = self.client.post(create_url, {"file": self.upload("test-data/imports/simple.xlsx")})

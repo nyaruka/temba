@@ -2290,13 +2290,8 @@ class ContactImport(CreatedByMixin):
             workbook = load_workbook(filename=file, read_only=True, data_only=True)
         except Exception:
             raise ValidationError(_("Import file appears to be corrupted."))
-        ws = workbook.active
 
-        # see https://openpyxl.readthedocs.io/en/latest/optimized.html#worksheet-dimensions but even with this we need
-        # to ignore empty columns after the last column with data
-        ws.reset_dimensions()
-
-        data = ws.iter_rows()
+        data = cls._get_active_worksheet(workbook).iter_rows()
 
         try:
             header_row = next(data)
@@ -2306,7 +2301,7 @@ class ContactImport(CreatedByMixin):
         headers = [h.value for h in header_row]
         headers = [str(h).strip() if h else "" for h in headers]
 
-        # ignore empty header columns after the last column with data
+        # resetting the worksheet's dimensions means we can get empty header columns after the last column with data
         max_col = 0
         for h, header in enumerate(headers):
             if header:
@@ -2362,6 +2357,27 @@ class ContactImport(CreatedByMixin):
         file.seek(0)  # seek back to beginning so subsequent reads work
 
         return mappings, num_records
+
+    @staticmethod
+    def _get_active_worksheet(workbook):
+        """
+        Gets the active worksheet of the given workbook, ready to be read. Raises a ValidationError if there isn't one
+        rather than falling back to a different sheet, which might not be the one the user meant to import.
+        """
+        ws = workbook.active
+
+        # active can be none if the file references a non-existent sheet, or it can be a chart sheet which has no rows
+        if ws not in workbook.worksheets:
+            raise ValidationError(
+                _(
+                    "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, "
+                    "save it and upload it again."
+                )
+            )
+
+        # see https://openpyxl.readthedocs.io/en/latest/optimized.html#worksheet-dimensions
+        ws.reset_dimensions()
+        return ws
 
     @classmethod
     def _extract_uuid_and_urns(cls, row, mappings) -> tuple[str, list[tuple[str, str]]]:
@@ -2526,6 +2542,16 @@ class ContactImport(CreatedByMixin):
         self.started_on = timezone.now()
         self.save(update_fields=("status", "started_on"))
 
+        # check we have a sheet to read before creating anything
+        workbook = load_workbook(filename=self.file, read_only=True, data_only=True)
+        try:
+            ws = self._get_active_worksheet(workbook)
+        except ValidationError:
+            self.status = self.STATUS_FAILED
+            self.finished_on = timezone.now()
+            self.save(update_fields=("status", "finished_on"))
+            return
+
         # create new contact fields as necessary
         for item in self.mappings:
             mapping = item["mapping"]
@@ -2538,9 +2564,6 @@ class ContactImport(CreatedByMixin):
             self.save(update_fields=("group",))
 
         # parse each row, creating batches
-        workbook = load_workbook(filename=self.file, read_only=True, data_only=True)
-        ws = workbook.active
-        ws.reset_dimensions()  # see https://openpyxl.readthedocs.io/en/latest/optimized.html#worksheet-dimensions
         data = ws.iter_rows(min_row=2)
 
         urns = []

@@ -1,16 +1,62 @@
+import re
+import zipfile
 from datetime import date, datetime
+from io import BytesIO
 from unittest.mock import call, patch
 from zoneinfo import ZoneInfo
 
+from openpyxl import Workbook
+from openpyxl.chart import BarChart, Reference
+
+from django.core.files.base import ContentFile
 from django.core.validators import ValidationError
 from django.utils import timezone
 
-from temba.contacts.models import ContactField, ContactImport, ContactImportBatch
+from temba.contacts.models import ContactField, ContactGroup, ContactImport, ContactImportBatch
 from temba.mailroom.client.types import URNResult
 from temba.tests import TembaTest, matchers, mock_mailroom
 
 
 class ContactImportTest(TembaTest):
+    NO_WORKSHEET_ERROR = (
+        "Import file doesn't have an active worksheet. Open the file, select the sheet with your contacts, save it and "
+        "upload it again."
+    )
+
+    def _create_workbook(self, *, active: int, chart_sheet: bool = False, dimension: str = None) -> bytes:
+        """
+        Creates a workbook with two importable sheets and optionally a chart sheet after those. The active sheet index
+        and the dimensions of the sheets are written as given, even if they're wrong.
+        """
+        workbook = Workbook()
+        for ws, name, number in (
+            (workbook.active, "Ann", "+250788000001"),
+            (workbook.create_sheet("Second"), "Bob", "+250788000002"),
+        ):
+            ws.append(["URN:Tel", "Name", "Field:Shoe Size"])
+            ws.append([number, name, "42"])
+
+        if chart_sheet:
+            chart = BarChart()
+            chart.add_data(Reference(workbook.worksheets[0], min_col=3, min_row=1, max_row=2))
+            workbook.create_chartsheet("Chart").add_chart(chart)
+
+        saved, patched = BytesIO(), BytesIO()
+        workbook.save(saved)
+
+        with zipfile.ZipFile(saved) as src, zipfile.ZipFile(patched, "w") as dst:
+            for name in src.namelist():
+                data = src.read(name).decode()
+                if name == "xl/workbook.xml":
+                    data, num_subs = re.subn(r'activeTab="\d+"', f'activeTab="{active}"', data)
+                    self.assertEqual(1, num_subs)
+                elif dimension and name.startswith("xl/worksheets/sheet"):
+                    data, num_subs = re.subn(r'<dimension ref="[^"]+"', f'<dimension ref="{dimension}"', data)
+                    self.assertEqual(1, num_subs)
+                dst.writestr(name, data)
+
+        return patched.getvalue()
+
     @mock_mailroom
     def test_parse_errors(self, mr_mocks):
         # try to open an import that is completely empty
@@ -68,6 +114,71 @@ class ContactImportTest(TembaTest):
             with self.assertRaises(ValidationError, msg=f"expected error in {imp_file}") as e:
                 try_to_parse(imp_file)
             self.assertEqual(imp_error, e.exception.messages[0], f"error mismatch for {imp_file}")
+
+    def test_no_active_worksheet(self):
+        for label, content in (
+            ("missing sheet", self._create_workbook(active=5)),
+            ("chart sheet", self._create_workbook(active=2, chart_sheet=True)),
+        ):
+            with self.subTest(label):
+                with self.assertRaises(ValidationError) as e:
+                    ContactImport.try_to_parse(self.org, BytesIO(content), "contacts.xlsx")
+                self.assertEqual([self.NO_WORKSHEET_ERROR], e.exception.messages)
+
+                # if that's somehow the file of a saved import, starting it fails it without creating anything
+                imp = self.create_contact_import("test-data/imports/simple.xlsx")
+                imp.mappings.append(
+                    {
+                        "header": "Field:Shoe Size",
+                        "mapping": {"type": "new_field", "key": "shoe_size", "name": "Shoe Size", "value_type": "T"},
+                    }
+                )
+                imp.file = ContentFile(content, name="contacts.xlsx")
+                imp.save(update_fields=("file", "mappings"))
+
+                with patch("temba.mailroom.client.client.MailroomClient.contact_import") as mock_contact_import:
+                    imp.start()
+
+                mock_contact_import.assert_not_called()
+
+                imp.refresh_from_db()
+                self.assertEqual(ContactImport.STATUS_FAILED, imp.status)
+                self.assertIsNotNone(imp.finished_on)
+                self.assertIsNone(imp.group)
+                self.assertEqual(0, imp.batches.count())
+                self.assertFalse(ContactField.objects.filter(org=self.org, key="shoe_size").exists())
+                self.assertFalse(ContactGroup.objects.filter(org=self.org, name=imp.group_name).exists())
+
+    @mock_mailroom
+    def test_active_worksheet_with_wrong_dimensions(self, mr_mocks):
+        content = self._create_workbook(active=1, dimension="A1")
+
+        mappings, num_records = ContactImport.try_to_parse(self.org, BytesIO(content), "contacts.xlsx")
+        self.assertEqual(["URN:Tel", "Name", "Field:Shoe Size"], [m["header"] for m in mappings])
+        self.assertEqual(1, num_records)
+
+        imp = ContactImport.objects.create(
+            org=self.org,
+            original_filename="contacts.xlsx",
+            file=ContentFile(content, name="contacts.xlsx"),
+            mappings=mappings,
+            num_records=num_records,
+            created_by=self.admin,
+        )
+        imp.start()
+
+        # batches are read from the same sheet
+        self.assertEqual(
+            [
+                {
+                    "_import_row": 2,
+                    "name": "Bob",
+                    "urns": ["tel:+250788000002"],
+                    "fields": {"shoe_size": "42"},
+                }
+            ],
+            imp.batches.get().specs,
+        )
 
     def test_extract_mappings(self):
         # try simple import in different formats
