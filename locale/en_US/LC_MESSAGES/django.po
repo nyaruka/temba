@@ -5086,6 +5086,9 @@ msgstr ""
 msgid "called"
 msgstr ""
 
+msgid "This import failed and no contacts were imported. Check the file and upload it again."
+msgstr ""
+
 #, python-format
 msgid "Created %(count)s new contact"
 msgid_plural "Created %(count)s new contacts"

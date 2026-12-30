@@ -5112,6 +5112,9 @@ msgstr "Ajouter des contacts à"
 msgid "called"
 msgstr "appelé"
 
+msgid "This import failed and no contacts were imported. Check the file and upload it again."
+msgstr "Cette importation a échoué et aucun contact n'a été importé. Vérifiez le fichier et importez-le à nouveau."
+
 #, python-format
 msgid "Created %(count)s new contact"
 msgid_plural "Created %(count)s new contacts"

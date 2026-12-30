@@ -2,6 +2,7 @@ from unittest.mock import PropertyMock, patch
 
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from temba.contacts.models import ContactField, ContactGroup, ContactImport
 from temba.orgs.models import Org
@@ -354,6 +355,27 @@ class ContactImportCRUDLTest(TembaTest, CRUDLTestMixin):
 
         self.assertRequestDisallowed(read_url, [None, self.operator, self.admin2])
         self.assertReadFetch(read_url, [self.editor, self.admin], context_object=imp)
+
+        failed_message = "This import failed and no contacts were imported."
+
+        # an import which failed without processing any records shows that instead of results
+        imp.status = ContactImport.STATUS_FAILED
+        imp.finished_on = timezone.now()
+        imp.save(update_fields=("status", "finished_on"))
+
+        response = self.assertReadFetch(read_url, [self.admin], context_object=imp)
+        self.assertContains(response, failed_message)
+        self.assertNotContains(response, "new contact")
+        self.assertNotContains(response, "existing contact")
+
+        # but if some records were processed, we still show the results
+        imp.batches.create(
+            specs=[], record_start=0, record_end=2, num_created=2, status="F", finished_on=timezone.now()
+        )
+
+        response = self.assertReadFetch(read_url, [self.admin], context_object=imp)
+        self.assertNotContains(response, failed_message)
+        self.assertContains(response, "Created 2 new contacts")
 
     def test_preview_with_field_limit_reached(self):
         """Test that new fields are automatically ignored when field limit is reached"""
