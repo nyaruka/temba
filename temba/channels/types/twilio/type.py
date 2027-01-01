@@ -1,4 +1,6 @@
-from twilio.base.exceptions import TwilioRestException
+import json
+
+from twilio.base.exceptions import TwilioException, TwilioRestException
 
 from django.conf import settings
 from django.urls import re_path, reverse
@@ -10,6 +12,23 @@ from temba.utils.timezones import timezone_to_country_code
 from ...models import Channel, ChannelType
 from .client import TwilioClient
 from .views import SUPPORTED_COUNTRIES, ClaimView, Connect, SearchView, UpdateForm
+
+# returned when an account is no longer active or its auth token is no longer valid
+ERROR_AUTHENTICATION = 20003
+
+
+def is_authentication_error(e: Exception) -> bool:
+    if not isinstance(e, TwilioException):
+        return False
+
+    if hasattr(e, "code"):
+        return e.code == ERROR_AUTHENTICATION
+
+    # failing to fetch a page of a list raises a plain exception whose second argument is the response
+    try:
+        return json.loads(e.args[1].text)["code"] == ERROR_AUTHENTICATION
+    except Exception:
+        return False
 
 
 class TwilioType(ChannelType):
@@ -94,7 +113,10 @@ class TwilioType(ChannelType):
             try:
                 number_sid = channel.config["number_sid"]
                 client.api.incoming_phone_numbers.get(number_sid).update(**number_update_args)
-            except Exception:
+            except Exception as e:
+                if is_authentication_error(e):
+                    raise  # looking up the number would fail the same way
+
                 if client:
                     matching = client.api.incoming_phone_numbers.stream(phone_number=channel.address)
                     first_match = next(matching, None)
@@ -107,10 +129,10 @@ class TwilioType(ChannelType):
                 except TwilioRestException:  # pragma: no cover
                     pass
 
-        except TwilioRestException as e:
-            # we swallow 20003 which means our twilio key is no longer valid
-            if e.code != 20003:
-                raise e
+        except TwilioException as e:
+            # without valid credentials there's nothing we can clean up
+            if not is_authentication_error(e):
+                raise
 
     def get_urls(self):
         return [
