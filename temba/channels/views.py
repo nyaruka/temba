@@ -9,7 +9,7 @@ import phonenumbers
 import requests
 import twilio.base.exceptions
 from smartmin.views import SmartCRUDL, SmartFormView, SmartModelActionView, SmartTemplateView, SmartUpdateView
-from twilio.base.exceptions import TwilioRestException
+from twilio.base.exceptions import TwilioException
 from vonage_http_client.errors import HttpRequestError
 
 from django import forms
@@ -1130,12 +1130,16 @@ class ChannelCRUDL(SmartCRUDL):
 
             try:
                 channel.soft_delete(request.user, raise_twilio_errors=True)
-            except TwilioRestException as e:
-                messages.error(
-                    request,
-                    _("Twilio reported an error removing your channel (error code %(code)s). Please try again later.")
-                    % {"code": e.code},
-                )
+            except TwilioException as e:
+                # not all errors from Twilio's client have a code
+                if code := getattr(e, "code", None):
+                    message = _(
+                        "Twilio reported an error removing your channel (error code %(code)s). Please try again later."
+                    ) % {"code": code}
+                else:
+                    message = _("Twilio reported an error removing your channel. Please try again later.")
+
+                messages.error(request, message)
 
                 response = HttpResponse()
                 response["X-Temba-Success"] = self.cancel_url

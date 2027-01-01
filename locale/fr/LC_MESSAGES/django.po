@@ -1938,6 +1938,9 @@ msgstr "Une erreur s'est produite lors de la connexion à l'API Facebook"
 msgid "Twilio reported an error removing your channel (error code %(code)s). Please try again later."
 msgstr "Twilio a signalé une erreur lors de la suppression de votre canal (code d'erreur %(code)s). Veuillez réessayer plus tard."
 
+msgid "Twilio reported an error removing your channel. Please try again later."
+msgstr "Twilio a signalé une erreur lors de la suppression de votre canal. Veuillez réessayer plus tard."
+
 msgid "Makes channel available for sending. Incoming messages will be archived if not enabled."
 msgstr "Rend le canal disponible pour l'envoi. Les messages entrants seront archivés si cette option n'est pas activée."
 

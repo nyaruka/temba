@@ -3,6 +3,7 @@ from unittest.mock import patch
 from twilio.base.exceptions import TwilioException, TwilioRestException
 from twilio.http.response import Response
 
+from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -482,6 +483,29 @@ class TwilioTypeTest(TembaTest):
 
                 channel.refresh_from_db()
                 self.assertIsNotNone(channel.deleted_on)
+
+        # unless a user is removing the channel, in which case they're told and the channel is kept
+        self.login(self.admin)
+
+        for error, message in (
+            (
+                TwilioRestException(500, "http://twilio", msg="Server Error", code=20500),
+                "Twilio reported an error removing your channel (error code 20500). Please try again later.",
+            ),
+            (
+                page_error(502, "<html>Bad Gateway</html>"),
+                "Twilio reported an error removing your channel. Please try again later.",
+            ),
+        ):
+            with self.subTest(message):
+                channel = create_channel()
+                with patch(f"{phone_numbers}.stream", side_effect=error):
+                    response = self.client.post(reverse("channels.channel_delete", args=[channel.uuid]))
+
+                self.assertEqual(message, [str(m) for m in get_messages(response.wsgi_request)][-1])
+
+                channel.refresh_from_db()
+                self.assertIsNone(channel.deleted_on)
 
     def test_get_error_ref_url(self):
         self.assertEqual("https://www.twilio.com/docs/api/errors/30006", TwilioType().get_error_ref_url(None, "30006"))

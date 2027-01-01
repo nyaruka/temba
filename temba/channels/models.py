@@ -13,7 +13,7 @@ import requests
 from django_countries.fields import CountryField
 from django_valkey import get_valkey_connection
 from phonenumbers import NumberParseException
-from twilio.base.exceptions import TwilioRestException
+from twilio.base.exceptions import TwilioException
 
 from django.conf import settings
 from django.contrib.humanize.templatetags.humanize import intcomma
@@ -981,7 +981,7 @@ class Channel(LegacyIDMixin, OrgAsset, DeletedOnMixin, DependencyMixin):
         # ask the channel type to deactivate - as this usually means calling out to external APIs it can fail
         try:
             self.type.deactivate(self)
-        except TwilioRestException:
+        except TwilioException:
             if raise_twilio_errors:
                 raise
             logger.error("Unable to deactivate a Twilio channel", exc_info=True)
