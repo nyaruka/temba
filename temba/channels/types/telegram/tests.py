@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import requests
+
 from django.urls import reverse
 
 from temba.tests import MockResponse, TembaTest
@@ -81,11 +83,50 @@ class TelegramTypeTest(TembaTest):
 
     @patch("requests.post")
     def test_soft_delete(self, mock_post):
+        mock_post.return_value = MockResponse(200, '{"ok": true, "result": true}')
+
         self.channel.soft_delete(self.admin, interrupt=False)
 
         mock_post.assert_called_once_with(
             f"https://api.telegram.org/bot{self.channel.config['auth_token']}/deleteWebhook"
         )
+
+    @patch("requests.post")
+    def test_deactivate_errors(self, mock_post):
+        token = self.channel.config["auth_token"]
+
+        # a revoked token isn't a problem
+        mock_post.return_value = MockResponse(401, '{"ok": false, "error_code": 401, "description": "Unauthorized"}')
+
+        with self.assertNoLogs("temba.channels.models", level="ERROR"):
+            self.channel.soft_delete(self.admin, interrupt=False)
+
+        self.channel.refresh_from_db()
+        self.assertIsNotNone(self.channel.deleted_on)
+
+        # other errors are logged without the token
+        for kwargs, expected in (
+            ({"return_value": MockResponse(403, "{}")}, "HTTP 403"),
+            ({"return_value": MockResponse(500, "{}")}, "HTTP 500"),
+            (
+                {"side_effect": requests.ConnectionError(f"failed with url: /bot{token}/deleteWebhook")},
+                "ConnectionError",
+            ),
+        ):
+            with self.subTest(expected):
+                channel = self.create_channel("TG", "Telegram", "12345", config={"auth_token": token})
+                mock_post.configure_mock(**{"side_effect": None, **kwargs})
+
+                with self.assertLogs("temba.channels.models", level="ERROR") as logs:
+                    channel.soft_delete(self.admin, interrupt=False)
+
+                # output includes the traceback
+                self.assertEqual(1, len(logs.output))
+                self.assertIn(f"unable to delete Telegram webhook: {expected}", logs.output[0])
+                self.assertNotIn(token, logs.output[0])
+
+                channel.refresh_from_db()
+                self.assertIsNotNone(channel.deleted_on)
 
     def test_get_error_ref_url(self):
         self.assertEqual("https://core.telegram.org/api/errors", TelegramType().get_error_ref_url(None, "420"))

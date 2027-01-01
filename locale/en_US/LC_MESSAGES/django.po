@@ -1915,6 +1915,9 @@ msgstr ""
 msgid "Twilio reported an error removing your channel (error code %(code)s). Please try again later."
 msgstr ""
 
+msgid "Twilio reported an error removing your channel. Please try again later."
+msgstr ""
+
 msgid "Makes channel available for sending. Incoming messages will be archived if not enabled."
 msgstr ""
 

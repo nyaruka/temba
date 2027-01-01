@@ -1,7 +1,9 @@
 from unittest.mock import patch
 
-from twilio.base.exceptions import TwilioRestException
+from twilio.base.exceptions import TwilioException, TwilioRestException
+from twilio.http.response import Response
 
+from django.contrib.messages import get_messages
 from django.urls import reverse
 from django.utils import timezone
 
@@ -433,6 +435,77 @@ class TwilioTypeTest(TembaTest):
             twilio_channel.soft_delete(self.admin, interrupt=False)
             twilio_channel.refresh_from_db()
             self.assertIsNotNone(twilio_channel.deleted_on)
+
+    @patch("temba.channels.types.twilio.type.TwilioClient", MockTwilioClient)
+    def test_deactivate_errors(self):
+        def create_channel(**config):
+            return self.create_channel(
+                "T", "Twilio", "+12065550100", config={"account_sid": "TEST_SID", "auth_token": "TEST_TOKEN", **config}
+            )
+
+        def page_error(status, body):
+            return TwilioException("Unable to fetch page", Response(status, body))
+
+        phone_numbers = "temba.tests.twilio.MockTwilioClient.MockPhoneNumbers"
+        auth_error = TwilioRestException(401, "http://twilio", msg="Authentication Failure", code=20003)
+        auth_page_error = page_error(401, '{"code": 20003, "message": "authentication failed", "status": 401}')
+
+        # if updating the number fails to authenticate, we don't try to look it up
+        channel = create_channel(number_sid="PN123")
+        with patch(f"{phone_numbers}.get", side_effect=auth_error), patch(f"{phone_numbers}.stream") as mock_stream:
+            with self.assertNoLogs("temba.channels.models", level="ERROR"):
+                channel.soft_delete(self.admin, interrupt=False)
+
+        mock_stream.assert_not_called()
+        channel.refresh_from_db()
+        self.assertIsNotNone(channel.deleted_on)
+
+        # without a number SID the lookup is the first thing to fail
+        channel = create_channel()
+        with patch(f"{phone_numbers}.stream", side_effect=auth_page_error):
+            with self.assertNoLogs("temba.channels.models", level="ERROR"):
+                channel.soft_delete(self.admin, interrupt=False)
+
+        channel.refresh_from_db()
+        self.assertIsNotNone(channel.deleted_on)
+
+        # any other failure of the lookup is logged
+        for error in (
+            page_error(403, '{"code": 20403, "message": "forbidden", "status": 403}'),
+            page_error(502, "<html>Bad Gateway</html>"),
+            TwilioException("Page Records can not be deserialized"),
+        ):
+            with self.subTest(str(error)):
+                channel = create_channel()
+                with patch(f"{phone_numbers}.stream", side_effect=error):
+                    with self.assertLogs("temba.channels.models", level="ERROR"):
+                        channel.soft_delete(self.admin, interrupt=False)
+
+                channel.refresh_from_db()
+                self.assertIsNotNone(channel.deleted_on)
+
+        # unless a user is removing the channel, in which case they're told and the channel is kept
+        self.login(self.admin)
+
+        for error, message in (
+            (
+                TwilioRestException(500, "http://twilio", msg="Server Error", code=20500),
+                "Twilio reported an error removing your channel (error code 20500). Please try again later.",
+            ),
+            (
+                page_error(502, "<html>Bad Gateway</html>"),
+                "Twilio reported an error removing your channel. Please try again later.",
+            ),
+        ):
+            with self.subTest(message):
+                channel = create_channel()
+                with patch(f"{phone_numbers}.stream", side_effect=error):
+                    response = self.client.post(reverse("channels.channel_delete", args=[channel.uuid]))
+
+                self.assertEqual(message, [str(m) for m in get_messages(response.wsgi_request)][-1])
+
+                channel.refresh_from_db()
+                self.assertIsNone(channel.deleted_on)
 
     def test_get_error_ref_url(self):
         self.assertEqual("https://www.twilio.com/docs/api/errors/30006", TwilioType().get_error_ref_url(None, "30006"))
