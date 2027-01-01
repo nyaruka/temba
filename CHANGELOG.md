@@ -1,3 +1,8 @@
+## v26.3.296 (2027-01-01)
+ * Return 400s rather than 500s for simulator requests that mailroom rejects as invalid
+ * Tell users removing a Twilio channel about errors which don't have a code
+ * Don't log errors when removing Twilio and Telegram channels whose credentials are no longer valid
+
 ## v26.3.295 (2026-12-30)
  * Reject contact import files without an active worksheet
  * Show a failed message for imports that failed without processing any records
