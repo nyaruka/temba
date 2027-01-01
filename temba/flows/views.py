@@ -1222,7 +1222,11 @@ class FlowCRUDL(SmartCRUDL):
 
             try:
                 return JsonResponse(self._simulate(json_dict))
-            except mailroom.RequestException:
+            except mailroom.RequestException as e:
+                # a 400 means the contact, trigger, session or resume we were given is malformed
+                if e.response.status_code == 400:
+                    return JsonResponse(dict(status="error", description=str(e)), status=400)
+
                 logger.error("Mailroom request failed", exc_info=True)
 
                 return JsonResponse(dict(status="error", description="mailroom error"), status=500)

@@ -2460,11 +2460,25 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
             self.assertEqual(400, response.status_code)
             self.assertEqual("error", response.json()["status"])
 
-        # a mailroom error becomes a 500
-        mr_mocks.exception(mailroom.RequestException("sim/start", {}, MockJsonResponse(400, {"error": "boom"})))
+        # a mailroom validation error is returned as a 400 and not logged as an error
+        mr_mocks.exception(
+            mailroom.RequestException("sim/start", {}, MockJsonResponse(400, {"error": "field 'event' is required"}))
+        )
 
-        response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+        with self.assertNoLogs("temba.flows.views", level="ERROR"):
+            response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({"status": "error", "description": "field 'event' is required"}, response.json())
+
+        # any other mailroom error becomes a 500
+        mr_mocks.exception(mailroom.RequestException("sim/start", {}, MockJsonResponse(500, {"error": "boom"})))
+
+        with self.assertLogs("temba.flows.views", level="ERROR"):
+            response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+
         self.assertEqual(500, response.status_code)
+        self.assertEqual({"status": "error", "description": "mailroom error"}, response.json())
 
         # start a flow
         response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
@@ -2486,10 +2500,23 @@ class FlowCRUDLTest(TembaTest, CRUDLTestMixin):
             "flow": {},
         }
 
-        mr_mocks.exception(mailroom.RequestException("sim/resume", {}, MockJsonResponse(400, {"error": "boom"})))
+        mr_mocks.exception(
+            mailroom.RequestException("sim/resume", {}, MockJsonResponse(400, {"error": "field 'event' is required"}))
+        )
 
-        response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+        with self.assertNoLogs("temba.flows.views", level="ERROR"):
+            response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({"status": "error", "description": "field 'event' is required"}, response.json())
+
+        mr_mocks.exception(mailroom.RequestException("sim/resume", {}, MockJsonResponse(500, {"error": "boom"})))
+
+        with self.assertLogs("temba.flows.views", level="ERROR"):
+            response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
+
         self.assertEqual(500, response.status_code)
+        self.assertEqual({"status": "error", "description": "mailroom error"}, response.json())
 
         response = self.client.post(simulate_url, json.dumps(payload), content_type="application/json")
         self.assertEqual(200, response.status_code)

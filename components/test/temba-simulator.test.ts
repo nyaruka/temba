@@ -427,6 +427,50 @@ describe('temba-simulator', () => {
     );
   });
 
+  it('shows an error when a start is rejected', async () => {
+    mockPOST(
+      /\/flow\/simulate\/.*\//,
+      { status: 'error', description: 'invalid' },
+      {},
+      '400'
+    );
+
+    const simulator: Simulator = await createSimulator();
+    await openSimulator(simulator);
+
+    await waitForMessages(simulator);
+    const chat = simulator.shadowRoot.querySelector('temba-chat') as any;
+    expect(chat.shadowRoot.textContent).to.contain(
+      'Failed to start simulation'
+    );
+  });
+
+  it('shows an error and re-enables input when a resume is rejected', async () => {
+    mockSimulatorStart();
+
+    const simulator: Simulator = await createSimulator();
+    await openSimulator(simulator);
+    await waitForMessages(simulator);
+    const session = (simulator as any).session;
+
+    clearMockPosts();
+    mockPOST(
+      /\/flow\/simulate\/.*\//,
+      { status: 'error', description: 'invalid' },
+      {},
+      '400'
+    );
+
+    await (simulator as any).resume('hello');
+
+    const chat = simulator.shadowRoot.querySelector('temba-chat') as any;
+    await waitForCondition(() =>
+      chat.shadowRoot.textContent.includes('Failed to send message')
+    );
+    expect((simulator as any).sprinting).to.equal(false);
+    expect((simulator as any).session).to.equal(session);
+  });
+
   it('sends a text message', async () => {
     mockSimulatorStart();
 

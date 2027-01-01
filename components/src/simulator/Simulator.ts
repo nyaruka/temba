@@ -4,7 +4,12 @@ import { RapidElement } from '../RapidElement';
 import { FloatingWindow } from '../layout/FloatingWindow';
 import { css, PropertyValueMap, PropertyValues } from 'lit';
 import { property } from 'lit/decorators.js';
-import { postJSON, cookieProperty, generateUUIDv7 } from '../utils';
+import {
+  postJSON,
+  cookieProperty,
+  generateUUIDv7,
+  WebResponse
+} from '../utils';
 import { getStore } from '../store/Store';
 import { AppState, fromStore, zustand } from '../store/AppState';
 import { FlowDefinition } from '../store/flow-definition';
@@ -1237,7 +1242,7 @@ export class Simulator extends RapidElement {
 
     const generation = this.sessionGeneration;
     try {
-      const response = await postJSON(this.endpoint, body);
+      const response = await this.postSimulation(body);
       if (generation !== this.sessionGeneration) {
         return;
       }
@@ -1263,6 +1268,16 @@ export class Simulator extends RapidElement {
         this.events = [...this.events, errorEvent];
       }
     }
+  }
+
+  private async postSimulation(body: any): Promise<WebResponse> {
+    const response = await postJSON(this.endpoint, body);
+
+    // postJSON only rejects on server errors, but a rejected request has no session to render either
+    if (response.status >= 400) {
+      throw response;
+    }
+    return response;
   }
 
   private updateRunContext(runContext: RunContext, msgInEvt?: ContactEvent) {
@@ -2115,7 +2130,7 @@ export class Simulator extends RapidElement {
 
     const generation = this.sessionGeneration;
     try {
-      const response = await postJSON(this.endpoint, body);
+      const response = await this.postSimulation(body);
 
       // add a small delay before showing the reply to simulate typing
       await new Promise((resolve) => setTimeout(resolve, 400));
